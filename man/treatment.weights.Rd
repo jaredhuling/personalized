@@ -17,6 +17,8 @@ arms a vector gives observed-arm probabilities and only supports population weig
 }
 \value{
 A list containing raw weights, the target and arm-specific diagnostics.
+For overlap weighting, \code{target.weights} gives the relative mass of
+each patient in the overlap population.
 }
 \description{
 Inverse probability and generalized overlap weights
@@ -25,7 +27,8 @@ Inverse probability and generalized overlap weights
 Population weights are 1 / p(A | X). Overlap weights multiply these
 by the reciprocal sum of inverse probabilities across arms. No normalization
 by arm is applied. Effective sample size is the squared sum of weights divided
-by their sum of squares. Check covariate balance separately.
+by their sum of squares. See \code{\link{covariate.balance}} for comparisons
+of covariate means.
 }
 \examples{
 treatment.weights(c(0, 1, 0, 1), c(.2, .3, .5, .8), "overlap")

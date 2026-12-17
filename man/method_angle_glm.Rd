@@ -4,7 +4,7 @@
 \alias{method_angle_glm}
 \alias{logistic_loss_angle}
 \alias{poisson_loss_angle}
-\title{Angle-based logistic and Poisson regression}
+\title{Angle-based benefit scores for binary and count outcomes}
 \description{
 For three or more treatments use \code{logistic_loss_angle} for a binary
 outcome and \code{poisson_loss_angle} for a count. We use the scalar linear
@@ -22,8 +22,10 @@ of the fitted predictors at fixed \eqn{F} does not.
 
 \section{Penalty}{
 
-We use a ridge penalty on the treatment-covariate interactions and leave the
-treatment main effects unpenalized. Scale covariates as appropriate before
+With \code{augment.func = TRUE} we use \link{linear_augmentation},
+set \eqn{g=0} and apply a ridge penalty to all coefficients. Without
+this correction we penalize only the treatment-covariate interactions.
+Scale covariates as appropriate before
 fitting. The penalty shrinks all interactions and does not perform variable
 selection.
 }

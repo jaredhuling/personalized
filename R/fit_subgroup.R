@@ -10,7 +10,9 @@
 #' @param y The response vector
 #' @param trt Treatment assignment vector. The first observed factor level or
 #' smallest sorted value is the default reference.
-#' @param target Population inverse weighting or generalized overlap weighting.
+#' @param target With propensity scores, population inverse weighting or
+#' generalized overlap weighting. With balancing weights, leave this argument
+#' at its default and specify the target via \code{target.weights}.
 #' See \code{\link{treatment.weights}}. Overlap requires method weighting.
 #' @param tau Common horizon for right-censored restricted means. Specify before
 #' evaluation when possible. See \code{\link{subgroup.effects}} for the default.
@@ -18,12 +20,37 @@
 #' \code{match.id} that returns treatment assignment probabilities. For two
 #' treatments, a scalar or vector gives the probability of the second level
 #' regardless of the reference treatment. For example, in a trial with equal
-#' allocation, we can use \code{function(x, trt) 0.5}.
+#' allocation, use \code{create.propensity.function(probabilities = 0.5)}.
+#' If both \code{propensity.func} and \code{weights} are omitted, we use
+#' the observed treatment proportions. See
+#' \code{\link{create.propensity.function}} for estimation conditional on
+#' the covariates.
 #'
 #' For three or more treatments, supply a matrix with one column per treatment.
 #' Name the columns by treatment or supply them in treatment order. For
 #' population weighting, a vector of probabilities of the treatments
 #' received also suffices. Overlap weighting requires the full matrix.
+#' @param weights For \code{method = "weighting"}, nonnegative balancing
+#' weights for the treatments received or a function of \code{x} and
+#' \code{trt} that computes them. Specify by name and omit
+#' \code{propensity.func}. We rescale the weights to sum to the sample size
+#' within each treatment. Each treatment must have positive total weight.
+#' A-learning and the zero correction for logistic or Poisson loss require
+#' treatment probabilities.
+#'
+#' We call the function once per sample, without outcomes. A function may
+#' also declare \code{match.id} and \code{target.weights} arguments. It
+#' returns a vector or a list with component \code{weights} and optional
+#' components \code{target.weights} and \code{converged}. When present,
+#' \code{converged} must be \code{TRUE}. Use a function for validation or
+#' cross-fitting of the rule. See \link{method_weighting}.
+#' @param target.weights Nonnegative weights defining the target covariate
+#' distribution for \code{weights}. The default assigns equal mass to all
+#' patients. Specify these by name or return them from the weight function.
+#' The balancing weights should already represent this target. We use
+#' \code{target.weights} for \code{\link{covariate.balance}} and pass them
+#' to weight functions that declare the argument. We do not multiply the
+#' balancing weights by them.
 #' @param loss Loss function and model for the benefit score. The default is
 #' \code{"sq_loss_lasso"}. See \link{personalized_methods} for the index.
 #' Each loss name is a help topic, e.g., \code{?sq_loss_group_angle}.
@@ -32,8 +59,6 @@
 #' or Poisson loss for two or more treatments.}
 #' \item{\link{method_gam}, \link{method_xgboost}}{Additive models or
 #' gradient boosted trees for the same three losses and two treatments.}
-#' \item{\link{method_poisson_augmented}}{Linear augmentation of the Poisson
-#' loss using estimated means under both treatments.}
 #' \item{\link{method_cox}}{Cox regression for right-censored outcomes.}
 #' \item{\link{method_owl_logistic}, \link{method_owl_hinge}}{Outcome weighted
 #' classification by logistic regression or support vector machines.}
@@ -48,27 +73,27 @@
 #' @param match.id A character, factor or integer vector identifying the
 #' matched set for each observation. For example, \code{c(1, 1, 1, 2, 2, 2, 2)}
 #' identifies sets of size three and four. Members of a matched set remain
-#' together during resampling. If \code{propensity.func} is omitted, we use
-#' the overall treatment proportions. When assignment probabilities vary by
+#' together during resampling. When assignment probabilities vary by
 #' matched set, specify them in \code{propensity.func}.
-#' @param augment.func A function of the response \code{y}, covariates
-#' \code{x} and treatment \code{trt} that returns predictions from an
-#' outcome model. It can also be
-#' a function of \code{x} and \code{y}. Optional arguments \code{match.id}
-#' and \code{pi.x} specify the matched sets and the probability of assigning the second treatment for
-#' binary A-learning with squared, logistic or Poisson loss. Otherwise
-#' \code{pi.x} is NULL for equal arm averaging.
-#' For \code{poisson_loss_augmented}, return a matrix of nonnegative
-#' fitted means with one column named for each treatment. The default for
-#' this loss is \code{create.augmentation.function("poisson", scale = "arm.means")}.
-#' For the other losses, return a common prediction for each patient by
-#' averaging predictions across arms. For \code{sq_loss_group_angle} with
-#' tuning, the function must also accept \code{newx} and use the training
-#' sample to predict the common mean at these covariates. The package
-#' helper supports this argument. Other logistic and Poisson regressions
-#' use a link offset. OWL and squared error angle learning subtract the
-#' response-scale prediction. A Cox offset is a working model assumption.
-#' See \code{\link{create.augmentation.function}}.
+#' @param augment.func By default (\code{NULL}) we omit augmentation.
+#' Set \code{TRUE} to estimate a cross-fitted outcome model appropriate
+#' for the selected loss. For logistic and Poisson lasso, angle and
+#' XGBoost fits we use a linear correction estimated from the response
+#' probabilities or mean counts under each treatment. With squared error
+#' or outcome weighted learning we subtract a common fitted mean. With
+#' additive logistic or Poisson models and Cox regression we use a
+#' common link offset. Supply a function for a custom loss.
+#'
+#' Alternatively, use \code{\link{create.augmentation.function}} or a
+#' function of \code{x} and \code{y} with optional \code{trt},
+#' \code{match.id} and \code{pi.x} arguments. For binary A-learning
+#' \code{pi.x} gives the probability of assigning the second treatment.
+#' For the logistic and Poisson corrections, return a matrix of fitted
+#' means with columns named by treatment. A vector supplies a common
+#' offset on the link scale. For squared error or outcome weighted
+#' learning return a common prediction on the response scale. With
+#' \code{sq_loss_group_angle} and tuning, also accept \code{newx} to
+#' predict for new patients. The package helper supports this argument.
 #'
 #' For squared error loss, one option is a regression of the outcome on
 #' the covariates alone.
@@ -95,12 +120,18 @@
 #' }
 #' }
 #'
-#' For logistic loss we use the fitted linear predictor as the offset.
+#' To supply a common logit offset we can return the fitted linear predictor.
 #' \preformatted{augment.func <- function(x, y) {
 #'         bmod <- glm(y ~ x, family = binomial())
 #'         return(predict(bmod, type = "link"))
 #'     }
 #'  }
+#' @param correction Choice of linear augmentation for logistic or
+#' Poisson lasso, angle and XGBoost fits. The default uses the pilot
+#' correction for \code{augment.func = TRUE} or a matrix of arm means.
+#' Set \code{"zero"} for the approximation at zero. Specifying either
+#' \code{"pilot"} or \code{"zero"} requests the correction even when
+#' \code{augment.func} is omitted. See \link{linear_augmentation}.
 #' @param fit.custom.loss A function that minimizes a user-specified weighted
 #' loss for two treatments. See \link{method_custom} for interpretation.
 #'
@@ -170,15 +201,19 @@
 #' @param reference.trt Reference treatment. The default is the first
 #' observed factor level or the smallest sorted value. Outcome weighted
 #' learning uses the first level regardless of this argument.
+#' @param keep.nuisance If \code{TRUE}, retain the fits from the propensity
+#' and augmentation helpers for prediction on new patients. With cross-fitting
+#' this requires an additional fit on the full training sample for each helper.
+#' Specify \code{FALSE} to omit these fits and the treatment-specific
+#' predictions. The predictions used to fit the benefit score are unchanged.
 #' @param retcall If \code{TRUE} (the default), the fitted object retains
 #' the call and the data, including the design matrix. These are required
-#' for \code{\link{validate.subgroup}}.
+#' for \code{\link{crossfit.subgroup}} and \code{\link{validate.subgroup}}.
 #' @param ... Options passed to the fitting function.
-#' For \code{poisson_loss_augmented}, supply \code{correction} and a single
-#' \code{lambda} (default 1). We add \code{lambda} times half the squared
-#' coefficient norm to the sum of losses using the original fitting weights.
-#' We stop when the largest absolute derivative divided by the sample size
-#' is at most \code{thresh} (default 1e-8), with \code{maxit = 100}.
+#' For the corrected logistic and Poisson lasso and angle fits, see
+#' \link{linear_augmentation} for the penalty and tuning arguments.
+#' A single \code{lambda} fits a fixed penalty. For the corrected lasso
+#' \code{ridge} defaults to 1 and \code{alpha} defaults to 1.
 #'
 #' For \code{sq_loss_group_angle}, supply a positive \code{lambda} to fit
 #' without tuning or a vector to choose by cross-validation. The objective
@@ -193,9 +228,9 @@
 #' by their training means and sample standard deviations within each fit.
 #' The default is \code{FALSE}. Coefficients are on the original scale.
 #' The group optimality tolerance is \code{thresh = 1e-7}, with
-#' \code{maxit = 5000} per penalty. Both new methods use dense matrices.
+#' \code{maxit = 5000} per penalty. The group lasso and linearly corrected regressions use dense matrices.
 #'
-#' For the penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
+#' For the remaining penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
 #' For the additive fits see \code{\link[mgcv]{gam}}. Use \code{method.gam}
 #' to specify its smoothing parameter selection method.
 #' See \link{method_xgboost} for tree parameters and early stopping,
@@ -214,15 +249,22 @@
 #'
 #' For references specific to the selected loss see \link{personalized_methods}.
 #' @return An object of class \code{"subgroup_fitted"}.
-#' \item{weights, weight.diagnostics}{Evaluation weights and their per-arm diagnostics.}
+#' \item{weight.type}{Source of weights, \code{"propensity"} or
+#' \code{"balancing"}.}
+#' \item{weights, weight.diagnostics}{Analysis weights and their diagnostics
+#' by treatment. A-learning uses these weights only for evaluation.}
+#' \item{target, target.weights}{Target population and relative mass of each
+#' patient in the target. For population inverse weighting, equal masses
+#' are implicit and \code{target.weights} is \code{NULL}.}
 #' \item{threshold}{Numeric cutoff learned on training data.}
 #' \item{augmentation}{Common offset or residual adjustment when fitted.}
-#' \item{linear.correction}{For \code{poisson_loss_augmented}, the fitted
-#' linear correction for each training observation.}
+#' \item{correction, linear.correction}{For a linearly augmented fit,
+#' the correction method and the value subtracted from each response.}
 #' \item{predict}{A function that returns predicted benefit scores }
-#' \item{model}{The underlying fit. For the augmented Poisson regression,
-#' a list with the penalty, coefficients, correction method, iteration count,
-#' objective and maximum absolute derivative per observation. For scalar
+#' \item{model}{The underlying fit. Corrected lasso and angle fits
+#' report the penalties, coefficients and convergence diagnostics.
+#' With tuning they include \code{foldid}, validation predictions
+#' (\code{fit.preval}) and validation errors (\code{cvm}). For scalar
 #' group lasso, a list with the coefficient path, penalties, selected
 #' \code{lambda.min}, iterations and optimality residuals (\code{kkt}).
 #' Tuned fits also include fold assignments, fold penalties, held-out
@@ -244,7 +286,12 @@
 #' \item{reference.trt}{Reference treatment used in the fit.}
 #' \item{trts}{All treatment levels}
 #' \item{trt.received}{The vector of treatment assignments}
-#' \item{pi.x}{A vector of propensity scores}
+#' \item{pi.x}{A vector of propensity scores or \code{NULL} with balancing weights.}
+#' \item{nuisance}{When requested, a list with components \code{propensity}
+#' and \code{outcome}. Each is a \code{\link{fit.nuisance}} result or
+#' \code{NULL} for an omitted outcome model or an ordinary callback.
+#' For example, \code{predict(fit$nuisance$outcome, newx)} gives the fitted
+#' outcome means by treatment for an uncensored response.}
 #' \item{y}{A vector of outcomes}
 #' \item{benefit.scores}{Loss-specific benefit scores. Use treatment.effects for outcome contrasts}
 #' \item{recommended.trts}{Treatment recommended for each patient.}
@@ -475,10 +522,16 @@ fit.subgroup <- function(x,
                          retcall               = TRUE,
                          target = c("population", "overlap"),
                          tau = NULL,
-                         ...)
+                         keep.nuisance = TRUE,
+                         ...,
+                         weights = NULL,
+                         target.weights = NULL,
+                         correction = NULL)
 {
 
-    loss   <- match.arg(loss, all_losses)
+    if (!is.logical(keep.nuisance) || length(keep.nuisance) != 1L || is.na(keep.nuisance))
+        stop("keep.nuisance must be TRUE or FALSE")
+    loss <- match_loss(loss)
     if ("offset" %in% names(list(...))) stop("Supply the training offset through augment.func")
     method <- match.arg(method)
 
@@ -621,17 +674,26 @@ fit.subgroup <- function(x,
 
     is.owl <- startsWith(loss, "owl_")
     angle <- endsWith(loss, "_angle")
-    linear.poisson <- loss == "poisson_loss_augmented"
+    legacy <- loss %in% legacy_augmented
+    if (!is.null(correction)) correction <- match.arg(correction, c("pilot", "zero"))
+    aug <- resolve_augmentation(augment.func, loss, family, correction)
+    augment.func <- aug$fun
+    linear.aug <- aug$linear
     target <- match.arg(target)
+    if (!is.null(weights)) {
+        if (!is.null(propensity.func)) stop("Supply exactly one of weights and propensity.func")
+        if (method != "weighting") stop("Balancing weights require method = 'weighting'. A-learning requires probabilities.")
+        if (target != "population") stop("Use target.weights to specify the target of balancing weights")
+        if (identical(correction, "zero"))
+            stop("correction = 'zero' requires assignment probabilities. Use the pilot correction with balancing weights.")
+    } else if (!is.null(target.weights)) stop("target.weights requires balancing weights")
     if (is.factor(trt)) trt <- droplevels(trt)
     unique.trts <- treatment_levels(trt)
     n.trts <- length(unique.trts)
-    if (linear.poisson) {
-        if (n.trts != 2L) stop("Linear Poisson augmentation requires two treatments")
-        if (is.null(augment.func))
-            augment.func <- create.augmentation.function("poisson", scale = "arm.means")
-    }
+    if (legacy && family == "poisson" && n.trts != 2L)
+        stop("Linear Poisson augmentation requires two treatments")
     if (angle && n.trts < 3L) stop("Angle losses require at least three treatments")
+    if (legacy && n.trts > 2L) angle <- TRUE
     if (n.trts > 2L && method == "a_learning" && !is.owl)
         stop("A-learning not available for multiple treatments")
     if (target == "overlap" && method != "weighting")
@@ -682,12 +744,12 @@ fit.subgroup <- function(x,
 
 
     if (anyNA(match.id)) stop("match.id cannot contain missing values")
-    if (is.null(propensity.func)) propensity.func <- empirical_propensity
+    if (is.null(weights) && is.null(propensity.func)) propensity.func <- empirical_propensity
     attr(trt, "unique.trts") <- unique.trts
     larger.outcome.better <- as.logical(larger.outcome.better[1])
     retcall               <- as.logical(retcall[1])
 
-    # save the passed arguments for later use in validate.subgroupu()
+    # save the passed arguments for later use in validate.subgroup()
     # and plot.subgroup_fitted() functions
     if (retcall)
     {
@@ -700,32 +762,48 @@ fit.subgroup <- function(x,
         this.call     <- NULL
     }
 
-    prop.args <- names(formals(propensity.func))
-    if (!setequal(prop.args, c("x", "trt")) && !setequal(prop.args, c("x", "trt", "match.id")))
-        stop("propensity.func must accept x, trt and optionally match.id")
-    pi.x <- if ("match.id" %in% prop.args && !is.null(match.id)) {
-        propensity.func(x = x, trt = trt, match.id = match.id)
-    } else propensity.func(x = x, trt = trt)
-
-    probabilities <- check_probabilities(pi.x, trt, unique.trts)
-    pi.x <- propensity_vector(probabilities, trt, unique.trts)
-    weighting <- treatment.weights(trt, probabilities, target)
+    outcome.model <- NULL
+    if (is.null(weights)) {
+        weighting <- propensity_design(x, trt, unique.trts, propensity.func, target, match.id)
+    } else {
+        weighting <- training_balance(x, trt, weights, target.weights, match.id)
+    }
+    pi.x <- weighting$pi.x
+    prop.model <- weighting$model
     wts <- if (method == "a_learning") rep(1, length(trt)) else weighting$weights
 
     extra.args <- NULL
-    B.x <- NULL
+    B.x <- adjustment <- NULL
     y.adj <- y
     if (!is.null(augment.func)) {
         scale <- attr(augment.func, "scale")
-        expected <- if (linear.poisson) "arm.means" else
+        expected <- if (linear.aug) "arm.means" else
             if (is.owl || startsWith(loss, "sq_loss")) "response" else "link"
         gaussian <- identical(attr(augment.func, "family"), "gaussian")
-        if (!is.null(scale) && scale != expected &&
-            (!gaussian || linear.poisson || scale == "arm.means"))
+        convert <- linear.aug && !legacy && !is.null(attr(augment.func, "nuisance"))
+        if (!convert && !is.null(scale) && scale != expected &&
+            (!gaussian || linear.aug || scale == "arm.means"))
             stop("Use ", expected, " scale for augmentation with this loss")
         center <- if (method == "a_learning" && family != "cox") pi.x else NULL
-        values <- augmentation_values(augment.func, x, y, trt, center, match.id, by.arm = linear.poisson)
-        if (!linear.poisson) {
+        spec <- attr(augment.func, "nuisance")
+        if (!is.null(spec)) {
+            if (spec$role != "outcome") stop("Expected an outcome learner")
+            outcome.model <- nuisance_training(spec, x, trt, y, match.id)
+            values <- if (linear.aug) nuisance_scale(outcome.model, outcome.model$training, "response")
+                      else combine_arms(outcome.model$training, spec$scale, center)
+        } else {
+            # A custom function can supply either a vector of offsets or
+            # a matrix of response means with one named column per arm.
+            by.arm <- if (aug$detect) NA else linear.aug
+            values <- augmentation_values(augment.func, x, y, trt, center, match.id, by.arm = by.arm)
+            if (aug$detect) linear.aug <- is.matrix(values)
+        }
+        if (linear.aug) {
+            if (is.null(correction)) correction <- "pilot"
+            probabilities <- if (n.trts > 2L) weighting$probabilities else pi.x
+            adjustment <- arm_correction(values, probabilities, method, family, correction)
+            y.adj <- y - adjustment
+        } else {
             B.x <- values
             if (is.owl || loss == "sq_loss_angle") y.adj <- y - B.x else extra.args <- list(offset = B.x)
         }
@@ -837,10 +915,10 @@ fit.subgroup <- function(x,
         } else
         {
             trt.y <- trt
-            y.wt  <- y.adj - min(y.adj)
+            y.wt  <- pmax(0, y.adj - min(y.adj[wts > 0]))
         }
 
-        if (!any(y.wt > 0)) stop("Outcome weights are all zero")
+        if (!any(y.wt > 0 & wts > 0)) stop("Outcome weights are all zero")
         trt.y <- factor(trt.y, levels = unique.trts)
         fitted.model <- do.call(fit_fun, c(list(x = x.tilde, trt = trt, n.trts = n.trts,
                                                 y = trt.y, wts = drop(wts) * drop(y.wt),
@@ -848,8 +926,18 @@ fit.subgroup <- function(x,
                                                 match.id = match.id, trt.multiplier = trt.multiplier, ...), extra.args) )
     } else
     {
-        if (linear.poisson) {
-            fitted.model <- fit_poisson_augmented(x.tilde, y, wts, values, pi.x, method, ...)
+        if (linear.aug) {
+            training <- correction_training(x, y, trt, match.id, probabilities, method, family,
+                                             correction, augment.func)
+            if (endsWith(loss, "_xgboost"))
+                extra.args <- list(corrected.training = training, observed = y)
+        }
+        if (linear.aug && (angle || legacy)) {
+            fitted.model <- fit_corrected_ridge(x.tilde, y, y.adj, wts, family, trt, unique.trts,
+                                                reference.idx, match.id, training, legacy, ...)
+        } else if (linear.aug && endsWith(loss, "_lasso")) {
+            fitted.model <- fit_corrected_lasso(x.tilde, y, y.adj, wts, family, trt,
+                unique.trts, reference.idx, match.id, training, ...)
         } else if (loss == "sq_loss_group_angle") {
             fitted.model <- fit_group_angle(x, y, trt, unique.trts, reference.idx, wts, match.id,
                                             B.x, augment.func, ...)
@@ -925,7 +1013,14 @@ fit.subgroup <- function(x,
 
 
     fitted.model$augmentation <- B.x
-    fitted.model$target <- target
+    if (linear.aug) {
+        fitted.model$linear.correction <- adjustment
+        fitted.model$correction <- correction
+        if (!endsWith(loss, "_xgboost")) fitted.model$model$correction <- correction
+    }
+    fitted.model$target <- weighting$target
+    fitted.model$target.weights <- weighting$target.weights
+    fitted.model$weight.type <- if (is.null(weights)) "propensity" else "balancing"
     fitted.model$weights <- weighting$weights
     fitted.model$weight.diagnostics <- weighting$diagnostics
     fitted.model$nobs <- dims[1L]
@@ -972,6 +1067,13 @@ fit.subgroup <- function(x,
                                                           larger.outcome.better, reference.trt,
                                                           weights = weighting$weights, tau = tau)
     fitted.model$individual.trt.effects <- suppressWarnings(treatment.effects.subgroup_fitted(fitted.model))
+    if (keep.nuisance) {
+        # Additional fits for prediction should not influence the folds or
+        # tuning parameters selected for the benefit score.
+        fitted.model$nuisance <- list(
+            propensity = complete_nuisance(prop.model, propensity.func, x, trt, NULL, match.id),
+            outcome = complete_nuisance(outcome.model, augment.func, x, trt, y, match.id))
+    }
     class(fitted.model) <- "subgroup_fitted"
     fitted.model
 }

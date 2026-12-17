@@ -66,7 +66,7 @@ test_that("the count helper predicts both arms and excludes each assessment set"
     expect_error(fit.subgroup(x, y, a, loss = "poisson_loss_augmented",
                               augment.func = create.augmentation.function("poisson")), "arm.means")
     expect_error(fit.subgroup(x, y, rep(1:3, 60), loss = "poisson_loss_augmented"), "two treatments")
-    expect_error(poisson_ridge(cbind(1, x), y, rep(1, 180), 1, 1e-12, 1), "converge")
+    expect_error(augmented_ridge(cbind(1, x), y, rep(1, 180), 1, 1e-12, 1, "poisson"), "converge")
 })
 
 test_that("group lasso agrees with the orthogonal simplex solution", {

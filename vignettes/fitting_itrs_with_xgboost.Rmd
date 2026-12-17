@@ -175,12 +175,13 @@ set.seed(413)
 event <- as.integer(y > median(y))
 binary <- fit.subgroup(x, event, trt, propensity.func = prop.func,
                        loss = "logistic_loss_xgboost",
-                       augment.func = create.augmentation.function("binomial",
-                           nfolds.crossfit = 3, cv.glmnet.args = list(nfolds = 3)),
+                       augment.func = TRUE,
                        params = list(max_depth = 2, eta = .05, nthread = 1),
                        nfold = 3, nrounds = 25, early_stopping_rounds = 5)
 binary$best.iter
 head(treatment.effects(binary)$delta)
 ```
 
-For a count outcome we can use `poisson_loss_xgboost` with a log offset. Both losses can also be used with A-learning. For either method, we estimate the benefit score as a function of the covariates alone. For example, with the weighting method, we multiply the predicted score by 1 or $-1$ according to the treatment received and add the offset before evaluating the loss. The inverse probability weights enter both derivatives of the loss used to fit the trees and the criterion used to select the number of trees. To assess the performance of the resulting rule, we refit the outcome model and the treatment rule on each training sample.
+With `augment.func = TRUE` we estimate the probability of the event under each treatment. For weighting the correction is $c=(u_0+u_1-1)/2$, where $u_a$ denotes the fitted probability under treatment $a$. We replace $Y$ by $Y-c$ in the first derivative of the logistic loss. The second derivative is unchanged. We re-estimate the outcome regression in each training sample and use the original outcomes in the validation criterion for selecting the number of trees. The inverse probability weights enter both derivatives and the validation criterion.
+
+For a count outcome, `poisson_loss_xgboost` with `augment.func = TRUE` uses the corresponding correction based on the estimated mean counts. Both losses can also be used with A-learning. A function returning a single link prediction per patient specifies an offset for either loss. See `?linear_augmentation`. To assess the performance of the resulting rule, we refit the outcome model and the treatment rule on each training sample.

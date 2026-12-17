@@ -23,10 +23,18 @@
 treatment.effects <- function(x, ...) UseMethod("treatment.effects")
 
 
+# Retain exact names from earlier fits for prediction and refitting. The
+# methods index lists the underlying losses independently of augmentation.
+legacy_augmented <- c("logistic_loss_augmented", "poisson_loss_augmented")
+
+match_loss <- function(loss) {
+    if (length(loss) == 1L && loss %in% legacy_augmented) return(loss)
+    match.arg(loss, all_losses)
+}
+
 all_losses <- c("sq_loss_lasso",
                 "logistic_loss_lasso",
                 "poisson_loss_lasso",
-                "poisson_loss_augmented",
                 "cox_loss_lasso",
                 "owl_logistic_loss_lasso",
                 "owl_logistic_flip_loss_lasso",
@@ -64,18 +72,20 @@ treatment.effects.default <- function(x, ...)
 #' @param loss The loss used to obtain the scores. See \link{personalized_methods}.
 #' @param method The method used to obtain the scores, either \code{"weighting"}
 #' or \code{"a_learning"}.
-#' @param pi.x For logistic and Poisson A-learning, supply the probability of
-#' the second treatment level for new patients to \code{treatment.effects()}.
-#' The lower level function \code{treat.effects()} takes the probability of
-#' the comparison treatment, which depends on the choice of reference.
+#' @param pi.x For new patients with logistic or Poisson A-learning,
+#' \code{treatment.effects()} uses the fitted probability of the second
+#' treatment level. Supply this probability directly to override the fit
+#' or if the model is unavailable. The lower level function
+#' \code{treat.effects()} takes the probability of the comparison treatment,
+#' which depends on the choice of reference.
 #' @rdname treatment.effects
 #' @export
-#' @param offset Common link-scale augmentation, one value per row. Supply it
-#' for logistic and Poisson fits with an offset on new patients. For training
-#' observations the fitted model already contains these offsets.
+#' @param offset Common link offset for logistic or Poisson regression.
+#' For new patients, supply this quantity to override the fitted offset
+#' or if the model used to estimate the offset is unavailable.
 treat.effects <- function(benefit.scores, loss = all_losses, method = c("weighting", "a_learning"),
                           pi.x = NULL, ..., offset = 0) {
-    loss <- match.arg(loss, all_losses)
+    loss <- match_loss(loss)
     method <- match.arg(method)
     b <- benefit.scores
     multi <- NCOL(b) > 1L
@@ -88,7 +98,10 @@ treat.effects <- function(benefit.scores, loss = all_losses, method = c("weighti
             stop("Expected one finite offset per observation")
         if (loss == "poisson_loss_augmented" && (multi || any(offset != 0)))
             stop("Linear Poisson augmentation requires two treatments and zero offset")
+        if (loss == "logistic_loss_augmented" && any(offset != 0))
+            stop("Linear logistic augmentation requires zero offset")
         if (multi) {
+            if (method == "a_learning") stop("A-learning requires two treatments")
             # b_j = f_j - f_ref and sum(f) = 0
             ref <- -rowSums(b) / (NCOL(b) + 1L)
             comp <- b + ref
@@ -124,12 +137,14 @@ treat.effects <- function(benefit.scores, loss = all_losses, method = c("weighti
 #' @seealso \code{\link[personalized]{print.individual_treatment_effects}} for printing of objects returned by
 #' \code{treat.effects} or \code{treatment.effects}
 #' @param newx Matrix of predictors for new patients in training order.
-#' By default, effects are computed for the training observations. For
-#' logistic or Poisson fits with an offset, evaluate the same common offset
-#' function on the new predictors and supply the resulting values. A
-#' cross-fitted vector of training offsets cannot be reused for new patients.
-#' With \code{poisson_loss_augmented} we use zero offset for all patients.
-#' For A-learning supply \code{pi.x} when predicting on new patients.
+#' With \code{newx}, we evaluate the propensity and augmentation models
+#' retained by \code{\link{fit.subgroup}} on the new covariates as needed.
+#' In A-learning a supplied \code{pi.x} also determines the weights used to
+#' average the fitted linear predictors when computing the offset. For
+#' \link{linear_augmentation} the offset is zero. The correction
+#' is used only in fitting.
+#' Omitting \code{newx} gives effects for the training observations using
+#' their stored offsets and assignment probabilities.
 #' @rdname treatment.effects
 #' @export
 #' @examples
@@ -209,15 +224,26 @@ treatment.effects.subgroup_fitted <- function(x, newx = NULL, ..., offset = NULL
     } else {
         b <- predict(x, newx)
         canonical <- grepl("^(logistic|poisson)_loss", x$loss)
-        if (canonical && !is.null(x$augmentation) && is.null(offset))
-            stop("Supply the common link offset for the new patients")
+        centered <- canonical && x$method == "a_learning"
         if (!is.null(offset) && (!canonical || is.null(x$augmentation)))
             stop("Supply a new offset only for a logistic or Poisson model fitted with an offset")
-        if (canonical && x$method == "a_learning" && is.null(pi.x))
-            stop("Supply pi.x for the new patients")
+        if (centered && is.null(pi.x) && !is.null(x$nuisance$propensity))
+            pi.x <- predict(x$nuisance$propensity, newx)[, 2L]
+        if (canonical && !is.null(x$augmentation) && is.null(offset)) {
+            if (is.null(x$nuisance$outcome))
+                stop("Supply the common link offset for the new patients")
+            if (centered && is.null(pi.x)) stop("Supply pi.x for the new patients")
+            link <- predict(x$nuisance$outcome, newx, type = "link")
+            offset <- combine_arms(link, "link", if (centered) pi.x)
+        }
+        if (centered && is.null(pi.x)) stop("Supply pi.x for the new patients")
     }
+    subgroup_contrasts(x, b, offset, pi.x)
+}
+
+subgroup_contrasts <- function(x, b, offset, pi.x) {
     if (is.null(offset)) offset <- 0
-    if (x$n.trts == 2L && x$reference.trt == x$trts[2L]) pi.x <- 1 - pi.x
+    if (x$n.trts == 2L && x$reference.trt == x$trts[2L] && !is.null(pi.x)) pi.x <- 1 - pi.x
     treat.effects(b, x$loss, x$method, pi.x, offset = offset)
 }
 

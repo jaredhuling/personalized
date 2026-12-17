@@ -20,6 +20,11 @@ is \eqn{wm^2 h'(v)}. Here \eqn{m} is the treatment multiplier and \eqn{w} is
 the fitting weight. The tree prediction estimates the benefit score. For
 example, twice the score estimates the mean difference under weighting with
 squared error loss.
+
+With \code{augment.func = TRUE} and logistic or Poisson loss we use
+\link{linear_augmentation}. We set \eqn{g=0} and replace \eqn{y} by
+\eqn{y-c} in the gradient. We re-estimate the outcome model in each
+training sample and use the original outcomes in the validation loss.
 }
 
 \section{Tuning}{

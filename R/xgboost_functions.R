@@ -21,7 +21,8 @@ fit_sq_loss_xgboost <- function(x, y, trt, n.trts, wts, family, match.id, trt.mu
                                 params = list(max_depth = 3, eta = 0.05, nthread = 2,
                                               subsample = 0.623, colsample_bytree = 0.8),
                                 nrounds = 500L, nfold = 5L, early_stopping_rounds = 50L,
-                                offset = rep(0, length(y)), verbose = FALSE, folds = NULL, ...) {
+                                offset = rep(0, length(y)), verbose = FALSE, folds = NULL, ...,
+                                corrected.training = NULL, observed = y) {
     if (missing(early_stopping_rounds)) warning("'early_stopping_rounds' not set, defaulting to 50")
     if (missing(verbose) && !is.null(params$verbose)) verbose <- params$verbose
     params$verbose <- params$objective <- params$eval_metric <- NULL
@@ -42,6 +43,17 @@ fit_sq_loss_xgboost <- function(x, y, trt, n.trts, wts, family, match.id, trt.mu
         if (!is.null(match.id) && any(tapply(id, match.id, function(z) length(unique(z))) > 1L))
             stop("folds must keep each match.id intact")
     }
+    # Refit the outcome model once per training set, before growing any trees.
+    # Each vector is indexed by the original row number, including for shuffled folds.
+    if (!is.null(corrected.training)) {
+        responses <- lapply(seq_along(folds), function(j) {
+            train <- which(id != j)
+            if (length(unique(trt[train])) != n.trts) stop("A tuning fold is missing a treatment")
+            r <- numeric(n)
+            r[train] <- corrected.training(train)
+            r
+        })
+    }
     # Public xgb.cv slices labels alongside features. Use exact row keys so that
     # outcomes, offsets and multipliers follow arbitrary fold order. Only our
     # callbacks consume labels. Disable automatic intercept fitting and metrics.
@@ -50,7 +62,15 @@ fit_sq_loss_xgboost <- function(x, y, trt, n.trts, wts, family, match.id, trt.mu
                                  nthread = params$nthread)
     calculate <- function(preds, dtrain, metric = FALSE) {
         i <- as.integer(xgboost::getinfo(dtrain, "label"))
-        boost_loss(as.numeric(preds), y[i], trt.multiplier[i], wts[i], offset[i], family, metric)
+        response <- if (metric) observed else y
+        if (!metric && !is.null(corrected.training) && length(i) < n) {
+            # The objective sees all rows except the omitted fold. Validation
+            # metrics always use observed outcomes, including for two folds.
+            omitted <- which(tabulate(id[i], length(folds)) == 0L)
+            if (length(omitted) != 1L) stop("Expected exactly one omitted fold")
+            response <- responses[[omitted]]
+        }
+        boost_loss(as.numeric(preds), response[i], trt.multiplier[i], wts[i], offset[i], family, metric)
     }
     evaluate <- function(preds, dtrain) calculate(preds, dtrain, TRUE)
     cv <- xgboost::xgb.cv(params = params, data = data, nrounds = nrounds,

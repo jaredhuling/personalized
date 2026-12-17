@@ -11,7 +11,7 @@
 #' For right-censored outcomes we integrate the weighted Kaplan-Meier
 #' curves to the common horizon \code{tau}. See \link{method_cox}.
 #' Use \code{\link{policy.value}} to estimate the mean under a fixed rule
-#' on independent randomized data with fully observed outcomes.
+#' in an independent sample with fully observed outcomes.
 #' @references Huling JD and Yu M (2021). \doi{10.18637/jss.v098.i05}.
 #'
 #' Chen PY and Tsiatis AA (2001), for background on differences in
@@ -34,7 +34,9 @@
 #' @importFrom stats median weighted.mean poisson
 #' @param weights Optional analysis weights, overriding inverse probabilities.
 #' @param tau Common restricted mean survival horizon. The default is the minimum
-#' of the largest observed times in nonempty receipt by recommendation cells.
+#' of the largest observed times among patients with positive weight in each
+#' combination of treatment received and treatment recommended. We omit
+#' combinations with zero total weight when determining the horizon.
 #' For comparisons across studies or resamples supply a prespecified horizon.
 #' @export
 subgroup.effects <- function(benefit.scores, y, trt, pi.x, cutpoint = 0,
@@ -52,7 +54,12 @@ subgroup.effects <- function(benefit.scores, y, trt, pi.x, cutpoint = 0,
     survival <- inherits(y, "Surv")
     if (survival) {
         if (attr(y, "type") != "right") stop("Only right-censored outcomes are supported")
-        if (is.null(tau)) tau <- min(tapply(y[, 1], list(trt, rec), max), na.rm = TRUE)
+        if (is.null(tau)) {
+            keep <- weights > 0
+            if (!any(keep)) stop("Positive weight is required to determine the survival horizon")
+            last <- tapply(y[keep, 1], list(trt[keep], rec[keep]), max)
+            tau <- min(last, na.rm = TRUE)
+        }
         if (length(tau) != 1L || !is.finite(tau) || tau <= 0) stop("Invalid survival horizon")
     } else y <- drop(y)
     average <- function(idx) {

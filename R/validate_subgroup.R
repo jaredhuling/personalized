@@ -33,9 +33,17 @@
 #' See \code{\link{subgroup.effects}} for the definitions and
 #' \code{\link{policy.value}} for evaluation of a fixed treatment rule.
 #'
-#' We estimate cutoffs in each training sample and retain the original
-#' design weights for observations in the evaluation sample. Estimation
-#' of the propensity scores must exclude the outcome. The standard deviations
+#' We estimate cutoffs in each training sample. For balancing weights,
+#' \code{fit.subgroup()} requires a weight function for validation. We
+#' compute the weights separately in each training and test sample. For
+#' bootstrap bias correction we recompute the weights in each bootstrap
+#' sample and retain the original weights for the original sample. When
+#' weights depend on sample characteristics, e.g., stratum frequencies,
+#' compute those quantities within the function.
+#'
+#' For propensity score weighting we retain the original design weights
+#' for observations in the evaluation sample. Both weight functions and
+#' propensity score models must exclude outcomes. The standard deviations
 #' describe variation across replications. They do not quantify sampling
 #' uncertainty in the value of the estimated treatment rule. Empty cells
 #' yield missing estimates.
@@ -52,7 +60,7 @@
 #' \item{boot.results.quantiles}{Results for each replication and quantile.}
 #' \item{valid.replicates}{Number of finite estimates of each subgroup effect
 #' at the cutoff specified in \code{fit.subgroup()}.}
-#' \item{target}{Target population.}
+#' \item{target, weight.type}{Target population and source of the weights.}
 #' \item{tau}{Time horizon for restricted mean survival, when applicable.}
 #' \item{family}{Outcome family.}
 #' \item{loss}{Loss used to fit the benefit score.}
@@ -148,6 +156,7 @@ validate.subgroup <- function(model,
     method <- match.arg(method)
     if (!inherits(model, "subgroup_fitted") || is.null(model$call))
         stop("Supply a fit.subgroup() model fitted with retcall = TRUE")
+    check_refit_weights(model)
     if (length(B) != 1L || !is.finite(B) || B < 2 || B != as.integer(B))
         stop("B must be an integer of at least two")
     if (!is.finite(train.fraction) || train.fraction <= 0 || train.fraction >= 1)
@@ -260,7 +269,7 @@ validate.subgroup <- function(model,
                 avg.quantile.results = summary.stats.quantile,
                 se.quantile.results  = summary.stats.quantile.se,
                 boot.results.quantiles = boot.list.quantiles,
-                target = model$target, tau = tau,
+                target = model$target, weight.type = model$weight.type, tau = tau,
                 valid.replicates = colSums(is.finite(boot.list[[1]])),
                 family       = model$family,     # model family
                 loss         = model$loss,       # model loss
@@ -296,6 +305,34 @@ validation_effects <- function(fit, scores, y, trt, weights, q, tau) {
     })
 }
 
+# Balancing weights are joint functions of the current sample. A vector
+# computed before the split cannot reconstruct the design for either subset.
+check_refit_weights <- function(model) {
+    if (!is.null(model$call$weights) && !is.function(model$call$weights))
+        stop("Refitting requires a balancing weight function. Fit with weights = function(x, trt) ...")
+}
+
+refit_subgroup <- function(model, idx, keep.nuisance = FALSE) {
+    args <- model$call
+    if (!is.null(args$match.id)) args$match.id <- droplevels(args$match.id[idx])
+    args$x <- args$x[idx, , drop = FALSE]
+    args$trt <- model$trt.received[idx]
+    if (!identical(treatment_levels(args$trt), model$trts)) stop("A resample lacks a treatment arm")
+    args$y <- model$y[idx]
+    args$retcall <- FALSE
+    args$keep.nuisance <- keep.nuisance
+    if (!is.null(args$target.weights)) args$target.weights <- args$target.weights[idx]
+    args$augment.func <- subset_nuisance(args$augment.func, idx)
+    args$propensity.func <- subset_nuisance(args$propensity.func, idx)
+    if (!is.null(args$foldid)) args$foldid <- as.integer(factor(args$foldid[idx]))
+    if (!is.null(args$folds)) {
+        id <- integer(model$nobs)
+        for (j in seq_along(args$folds)) id[args$folds[[j]]] <- j
+        args$folds <- split(seq_along(idx), id[idx])
+    }
+    do.call(fit.subgroup, args)
+}
+
 validation_replicate <- function(model, fraction, q, tau, bootstrap, original) {
     args <- model$call
     x <- args$x
@@ -306,25 +343,20 @@ validation_replicate <- function(model, fraction, q, tau, bootstrap, original) {
     if (!size) stop("Empty training sample")
     sample <- units[sample.int(length(units), size, replace = bootstrap)]
     idx <- unlist(sample, use.names = FALSE)
-    if (!is.null(args$match.id)) args$match.id <- rep(seq_along(sample), lengths(sample))
-    args$x <- x[idx, , drop = FALSE]
-    args$trt <- model$trt.received[idx]
-    if (!identical(treatment_levels(args$trt), model$trts)) stop("A resample lacks a treatment arm")
-    args$y <- model$y[idx]
-    args$retcall <- FALSE
-    args$augment.func <- subset_nuisance(args$augment.func, idx)
-    args$propensity.func <- subset_nuisance(args$propensity.func, idx)
-    if (!is.null(args$foldid)) args$foldid <- as.integer(factor(args$foldid[idx]))
-    if (!is.null(args$folds)) {
-        id <- integer(n)
-        for (j in seq_along(args$folds)) id[args$folds[[j]]] <- j
-        args$folds <- split(seq_along(idx), id[idx])
-    }
-    fit <- do.call(fit.subgroup, args)
+    fit <- refit_subgroup(model, idx)
     test <- if (bootstrap) seq_len(n) else setdiff(seq_len(n), idx)
     scores <- fit$predict(x[test, , drop = FALSE])
+    test.weights <- model$weights[test]
+    if (!bootstrap && !is.null(args$weights)) {
+        a <- model$trt.received[test]
+        if (!identical(treatment_levels(a), model$trts))
+            stop("A validation split lacks a treatment arm. Increase the size of the smaller split.")
+        test.id <- if (!is.null(args$match.id)) droplevels(args$match.id[test])
+        test.weights <- training_balance(x[test, , drop = FALSE], a, args$weights,
+                                         args$target.weights[test], test.id)$weights
+    }
     effects <- validation_effects(fit, scores, model$y[test], model$trt.received[test],
-                                  model$weights[test], q, tau)
+                                  test.weights, q, tau)
     if (bootstrap) {
         apparent <- validation_effects(fit, fit$benefit.scores, fit$y, fit$trt.received,
                                        fit$weights, q, tau)

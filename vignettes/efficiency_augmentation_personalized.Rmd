@@ -141,11 +141,11 @@ valmod.aug
 
 ## Choice of augmentation scale {#choosing-an-augmentation-scale}
 
-For a binary outcome, we estimate the difference in event probabilities under the two treatments. With squared error loss the augmentation term is a common prediction on the probability scale. With logistic loss it is an offset on the logit scale. We include treatment-covariate interactions in the outcome model to allow the fitted associations with the covariates to differ by treatment.
+We define the event as a positive value of the continuous outcome simulated above. The treatment effect of interest is the difference in event probabilities under treatments 1 and 0. With squared error loss the augmentation term is a common prediction on the probability scale. For the logistic lasso fit below we use an offset on the logit scale. We include treatment-covariate interactions in the outcome model to allow the fitted associations with the covariates to differ by treatment.
 
 ```{r binary-offset}
 set.seed(101)
-event <- as.integer(y > median(y))
+event <- as.integer(y > 0)
 g <- create.augmentation.function("binomial", nfolds.crossfit = 3,
                                    cv.glmnet.args = list(nfolds = 3))
 binary.fit <- fit.subgroup(x, event, trt, propensity.func = prop.func,
@@ -163,15 +163,41 @@ Let $l_0(x)$ and $l_1(x)$ denote the fitted logits and $p(x)$ the probability of
 
 When using outcome weighted learning or squared error angle-based direct learning, we subtract the augmentation term from the outcome. For binary or count outcomes, we therefore specify `scale = "response"` in `create.augmentation.function()`. Subtracting a prediction evaluated at the observed treatment can remove the treatment effect of interest.
 
+## Linear augmentation for binary outcomes
+
+A common offset changes the treatment score corresponding to a given risk difference. Alternatively, we can use the same two fitted response probabilities to modify the estimating equation while retaining the interpretation of the score obtained without an offset.
+
+Let $u_a(x)$ denote the fitted probability of the event under treatment $a$. For a patient with treatment score $v$ we replace the logistic loss by
+
+$$\log\{1+\exp(v)\}-\{Y-c(x)\}v.$$
+
+Under weighting, $v=(2A-1)f(x)$. Since the weighted conditional mean of $2A-1$ is zero with correct treatment probabilities, adding $c(x)v$ to the loss before weighting leaves the expected loss unchanged. In particular, the estimated risk difference is $h\{f(x)\}-h\{-f(x)\}$, where $h$ is the inverse logit. No value of $c(x)$ is needed at prediction.
+
+For the default pilot correction we choose a preliminary score $t$ such that $h(t)-h(-t)=u_1-u_0$. At this score the fitted residual means $u_1-h(t)$ and $u_0-h(-t)$ coincide. Their common value is $c=(u_0+u_1-1)/2$. For example, if the two fitted probabilities are 0.10 and 0.30, the correction is $-0.30$. We add 0.30 to the response in either treatment group. The difference in the conditional means is unchanged. The resulting response can exceed one, so we use a positive ridge penalty on all coefficients, including the treatment main effect.
+
+With `augment.func = TRUE` and `logistic_loss_lasso` we estimate the probabilities using a penalized logistic regression. The lasso penalty on the slopes of the benefit score allows for variable selection. We use cross-validation to select this penalty, re-estimating the outcome regression in each training sample.
+
+```{r linear-logistic}
+set.seed(317)
+adjusted <- fit.subgroup(x, event, trt, propensity.func = prop.func,
+                         loss = "logistic_loss_lasso", augment.func = TRUE,
+                         nfolds = 3, nlambda = 12)
+u <- predict(adjusted$nuisance$outcome)
+head(cbind(u, correction = adjusted$linear.correction,
+           risk.difference = treatment.effects(adjusted)$delta))
+```
+
+With `correction = "zero"` we use the approximation for small interactions of [Chen et al. (2017, Web Appendix B)](https://doi.org/10.1111/biom.12676), $c=(1-p)u_1+pu_0-1/2$. With equal randomization this agrees with the pilot correction under weighting. In an observational study the two corrections will generally differ. For A-learning and for more than two treatments, see `?linear_augmentation`.
+
 ## Linear augmentation for count outcomes
 
-For a count outcome, consider the difference in the expected number of hospitalizations over one year under the two treatments. Denote the estimated mean count under treatment $a$ by $u_a$ and the probability of receiving treatment 1 by $p$.
+For a count outcome, the treatment effect of interest in this example is the difference in the expected number of hospitalizations over one year under the two treatments. Denote the estimated mean count under treatment $a$ by $u_a$ and the probability of receiving treatment 1 by $p$.
 
 For a Poisson loss, adding an offset $g$ to the linear predictor $v$ changes the curvature of the loss. In particular, the second derivative changes from $\exp(v)$ to $\exp(g+v)$. Consequently, when the benefit score is restricted to be linear in the covariates, the choice of offset can affect which treatment we would recommend.
 
 An alternative is to add $cv$ to the loss before weighting, where $c$ is a function of the covariates. For the weighting method $v=(2A-1)f(x)$, and for A-learning $v=(A-p)f(x)$. With the correct treatment probabilities the additional term has conditional expectation zero after accounting for the weights. Thus, the population minimizer is unchanged even if we restrict the form of $f$.
 
-In Web Appendix B of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676), the authors derive a choice of $c$ to reduce the variability of the estimating equation when the assignment probabilities are known. Evaluating their expression at $f=0$ gives $c=(1-p)u_1+pu_0-1$ for the Poisson loss. We can use this approximation by specifying `correction = "zero"`. By default we first find the score for which the difference in the two fitted means is $u_1-u_0$. We then evaluate the correction at this pilot score and hold it fixed. For example, under weighting we obtain
+In Web Appendix B of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676), the authors derive a choice of $c$ to reduce the variability of the estimating equation when the assignment probabilities are known. Evaluating their expression at $f=0$ gives $c=(1-p)u_1+pu_0-1$ for the Poisson loss. This approximation corresponds to `correction = "zero"`. By default we first find the score for which the difference in the two fitted means is $u_1-u_0$. We then evaluate the correction at this pilot score and hold it fixed. For example, under weighting we obtain
 $$
 c=\frac{u_1+u_0}{2}-\sqrt{1+\frac{(u_1-u_0)^2}{4}}.
 $$
@@ -184,12 +210,114 @@ arm.means <- create.augmentation.function("poisson", scale = "arm.means",
                                           nfolds.crossfit = 3,
                                           cv.glmnet.args = list(nfolds = 3))
 count.fit <- fit.subgroup(x, count, trt, propensity.func = prop.func,
-                          loss = "poisson_loss_augmented", augment.func = arm.means,
-                          larger.outcome.better = FALSE)
+                          loss = "poisson_loss_lasso", augment.func = arm.means,
+                          nfolds = 3, nlambda = 12, larger.outcome.better = FALSE)
 head(count.fit$linear.correction)
 head(treatment.effects(count.fit, newx = x[1:6, ])$delta)
 ```
 
-Since fewer hospitalizations are preferable, a positive estimated difference favors treatment 0. For weighting we estimate the difference by $\exp\{f(x)\}-\exp\{-f(x)\}$. When applying the rule to new patients we only need their covariates. For A-learning, to estimate the difference in mean counts we also supply the probabilities of receiving the second treatment through `pi.x` in `treatment.effects()`.
+Since fewer hospitalizations are preferable, a positive estimated difference favors treatment 0. For weighting we estimate the difference by $\exp\{f(x)\}-\exp\{-f(x)\}$. When applying the rule to new patients we only need their covariates. With A-learning, `treatment.effects()` uses the fitted propensity score model to estimate the probability of receiving the second treatment.
 
-The adjusted response $Y-c$ can be negative. To ensure that a finite solution exists, we add $\lambda\|\beta\|^2/2$ to the sum of the corrected losses, including the treatment main effect in the penalty. We use a fixed positive `lambda` with a default of 1. The variance calculation with known probabilities does not imply that the resulting penalized estimator will give more precise estimates of treatment effects in a particular analysis.
+The adjusted response $Y-c$ can be negative. To ensure that a finite solution exists we add $\rho\|\beta\|^2/2$ to the sum of the corrected losses in addition to the lasso penalty on the slopes. Here $\beta$ includes the treatment main effect and `ridge` specifies $\rho$ (default 1). The variance calculation with known probabilities does not imply that the resulting penalized estimator will give more precise estimates of treatment effects in a particular analysis.
+
+# Estimation of the propensity score and treatment-specific means {#nuisance}
+
+In the [binary outcome example](#choosing-an-augmentation-scale) the estimand is the conditional risk difference $\Delta(x)=\mu_1(x)-\mu_0(x)$, where $\mu_a(x)$ denotes the probability of the event under treatment $a$ among patients with covariates $x$. We use the estimated propensity score to weight the observations and the estimated event probabilities to form the offset. We refer to the propensity score model and the outcome regression as *nuisance models* since both enter the estimation of the benefit score.
+
+## Estimation of the risk difference for new patients
+
+We estimate $\Delta(x)$ for three additional patients. The first estimate, `benefit.model`, is obtained from the fitted benefit score and the common offset. The second, `outcome.model`, is the difference in the two fitted probabilities from the outcome regression.
+
+```{r new-patients}
+set.seed(190)
+newx <- matrix(rnorm(3 * n.vars, sd = 3), nrow = 3)
+outcome <- binary.fit$nuisance$outcome
+mu <- predict(outcome, newx)
+eta <- predict(outcome, newx, type = "link")
+f <- predict(binary.fit, newx)
+g.new <- rowMeans(eta)
+rd <- treatment.effects(binary.fit, newx)$delta
+
+round(cbind(offset = g.new, score = f, benefit.model = rd,
+            outcome.model = mu[, "1"] - mu[, "0"]), 3)
+```
+
+```{r verify-risk-differences, include=FALSE}
+stopifnot(isTRUE(all.equal(as.numeric(rd),
+    as.numeric(plogis(g.new + f) - plogis(g.new - f)))))
+```
+
+For the second patient the estimated risk difference from the benefit score is `r round(rd[2], 3)`, which favors treatment `r as.integer(rd[2] > 0)`. The corresponding estimate from the outcome regression is `r round(mu[2, "1"] - mu[2, "0"], 3)`, which favors treatment `r as.integer(mu[2, "1"] > mu[2, "0"])`. The two procedures estimate the same risk difference using different criteria. In the outcome regression we estimate the treatment-specific log odds jointly by penalized logistic regression. In estimating the benefit score we hold the common offset fixed and minimize the inverse probability weighted logistic loss.
+
+For logistic A-learning, `treatment.effects()` also uses the fitted propensity score model to estimate the probability of treatment 1 for each new patient. When a user-specified function returns only the training offsets or probabilities, estimation of the risk difference for new patients requires the corresponding values of `offset` or `pi.x`.
+
+## Cross-fitted and full sample predictions
+
+The columns `omitted` and `full` below give two estimates of the probability of the event under treatment 1 for each of the first six training observations. For patient $i$ in fold $k$, `predict(outcome)` gives the estimate obtained by excluding all patients in fold $k$ from model fitting and tuning. The call `predict(outcome, x)` uses the model fitted to all observations.
+
+```{r training-predictions}
+head(cbind(fold = outcome$foldid,
+           omitted = predict(outcome)[, "1"],
+           full = predict(outcome, x)[, "1"]))
+```
+
+We use the cross-fitted predictions to form the offsets for estimation of the benefit score. By default, `fit.subgroup()` retains a separate model fitted to the full sample for subsequent prediction. Specifying `keep.nuisance = FALSE` omits the additional fit.
+
+## User-specified outcome regression
+
+In the following logistic regression we include an interaction of treatment with the first covariate and a quadratic term for the second covariate. The function `fit.logits()` fits the model to the supplied observations and returns a function of `newx`. Each column of the resulting matrix gives the fitted log odds under the treatment indicated by the column name.
+
+```{r custom-outcome}
+fit.logits <- function(x, y, trt) {
+    dat <- data.frame(y, trt, x1 = x[, 1], x2 = x[, 2])
+    fit <- glm(y ~ trt * x1 + x2 + I(x2^2), family = binomial(), data = dat)
+    function(newx) {
+        d <- data.frame(x1 = newx[, 1], x2 = newx[, 2])
+        cbind("0" = predict(fit, transform(d, trt = 0), type = "link"),
+              "1" = predict(fit, transform(d, trt = 1), type = "link"))
+    }
+}
+
+set.seed(113)
+fold <- sample(rep(1:5, length.out = nrow(x)))
+custom <- create.augmentation.function("binomial", learner = fit.logits,
+                                       foldid.crossfit = fold)
+reg <- fit.nuisance(custom, x, trt, event)
+predict(reg, newx)
+```
+
+The function `fit.nuisance()` fits the outcome regression separately. By default, `predict(reg, newx)` returns probabilities. The argument `type = "link"` gives the fitted log odds. Specifying `augment.func = custom` in `fit.subgroup()` incorporates this regression into estimation of the benefit score. Any variable selection or tuning in `fit.logits()` should use only the observations supplied to the function.
+
+## Known and estimated treatment probabilities
+
+A user-specified propensity score model has the same form as the outcome model above, except that the fitting function takes `x` and `trt` as arguments. For two treatments, the prediction function may return a vector of probabilities of assignment to the second treatment level. For three or more treatments, it returns a matrix with a column named for each treatment.
+
+In a randomized trial with equal allocation to two treatments the propensity score is known. The corresponding specification is `create.propensity.function(probabilities = 0.5)`. For a trial with allocation probabilities of 0.25, 0.25 and 0.50 for treatments A, B and C, respectively, the specification is `create.propensity.function(probabilities = c(A = 0.25, B = 0.25, C = 0.5))`.
+
+## Cross-fitting the treatment rule {#rule-crossfit}
+
+Cross-fitting the outcome regression excludes patient $i$ from estimation of the offset for that patient. The outcome for patient $i$ still contributes to estimation of the benefit score. In `crossfit.subgroup()` we exclude the entire fold containing patient $i$ from estimation of both nuisance functions, selection of the tuning parameters and estimation of the treatment rule.
+
+```{r rule-predictions}
+set.seed(919)
+cv <- crossfit.subgroup(binary.fit, foldid = fold)
+head(data.frame(fold = cv$foldid, risk.difference = cv$delta,
+                treatment = cv$recommended.trts))
+```
+
+Each of the five rules in this example is estimated using 400 of the 500 patients. Within each training sample, the partitions used to estimate the nuisance functions and select the penalties can differ.
+
+| Argument | Use of the omitted observations |
+|:--|:--|
+| `foldid` in `crossfit.subgroup()` | Prediction of the benefit score and recommended treatment |
+| `foldid.crossfit` in either nuisance model function | Prediction of assignment probabilities or outcomes for estimation of the benefit score |
+| `cv.glmnet.args$foldid` | Evaluation of the tuning criterion for the nuisance model |
+| `foldid` in `fit.subgroup()` for the lasso | Evaluation of the tuning criterion for the benefit score |
+
+With matched data we assign all members of a matched set to the same fold. The model specification is held fixed across training samples. Since the estimated rules can differ across folds and the training samples overlap, the confidence interval in `policy.value()` for a fixed rule evaluated on independent data does not apply to the pooled predictions.
+
+## Balancing weights and outcome augmentation
+
+With `fit.subgroup(x, y, trt, weights = balance, augment.func = aug)`, the function `balance(x, trt)` computes the weights jointly for all patients in the training sample. Only the outcome regression is cross-fitted for augmentation. We use the same balancing weights across its folds. When we cross-fit the rule itself, we recompute the weights in each outer training sample.
+
+For evaluation of a fixed rule in an independent sample, `policy.value()` uses balancing weights computed from the covariates and treatment assignments in the evaluation sample. Here too, the weights remain fixed across folds used for outcome regression. The sections on balancing weights in `vignette("methods", package = "personalized")` give examples of both calculations.

@@ -14,8 +14,8 @@ a help topic, e.g., \code{?sq_loss_group_angle}.
 \section{Treatment assignment}{
 
 \describe{
-\item{\link{method_weighting}}{Inverse probability weighting and overlap
-weighting for two or more treatments.
+\item{\link{method_weighting}}{Inverse probability weights, overlap
+weights and balancing weights for two or more treatments.
 \code{weighting}}
 \item{\link{method_a_learning}}{Centering the treatment indicator for two
 treatments.
@@ -23,10 +23,11 @@ treatments.
 }
 See \code{\link{create.propensity.function}} for propensity score
 estimation, \code{\link{treatment.weights}} for weights and effective sample
-sizes and \code{\link{check.overlap}} for graphical diagnostics.
+sizes, \code{\link{covariate.balance}} for comparisons of covariate means
+and \code{\link{check.overlap}} for graphical diagnostics.
 }
 
-\section{Regression methods}{
+\section{Models for the benefit score}{
 
 \describe{
 \item{\link{method_lasso}}{Penalized linear benefit scores for continuous,
@@ -47,9 +48,6 @@ logistic and Poisson losses.
 \code{sq_loss_xgboost},
 \code{logistic_loss_xgboost},
 \code{poisson_loss_xgboost}}
-\item{\link{method_poisson_augmented}}{A linear correction to the Poisson
-loss using fitted means under both treatments.
-\code{poisson_loss_augmented}}
 \item{\link{method_cox}}{Penalized Cox regression for right-censored
 outcomes.
 \code{cox_loss_lasso}}
@@ -80,6 +78,10 @@ linear or additive scores.
 
 \section{Angle-based methods for three or more treatments}{
 
+We estimate a score for each treatment and compare the scores with
+that of a common reference treatment. The reference determines which
+contrasts we report. The choice of reference does not affect the
+estimated scores in the angle-based methods.
 \describe{
 \item{\link{method_angle_multivariate}}{Multivariate squared error with a
 group lasso penalty.
@@ -93,8 +95,25 @@ penalty.
 \code{logistic_loss_angle},
 \code{poisson_loss_angle}}
 }
-Penalized linear regression, Cox regression and outcome weighted multinomial
-logistic regression also accommodate three or more treatments.
+For three or more treatments we can also estimate
+\link[=method_lasso]{linear benefit scores} using modified covariates,
+fit a \link[=method_cox]{Cox model} or use
+\link[=method_owl_logistic]{outcome weighted multinomial classification}.
+}
+
+\section{Propensity scores and outcome regression}{
+
+Set \code{augment.func = TRUE} to use the default outcome regression
+for the selected loss. See \link{linear_augmentation} for logistic
+and Poisson losses and \link{create.augmentation.function} for
+specifying the outcome regression.
+
+\code{\link{fit.nuisance}} estimates assignment probabilities or
+conditional means under each treatment. By default, \code{\link{fit.subgroup}}
+retains these models when we use \code{\link{create.propensity.function}}
+and \code{\link{create.augmentation.function}}. For predictions from
+a rule estimated without each patient's fold, see
+\code{\link{crossfit.subgroup}}.
 }
 
 \section{Interpretation and evaluation}{
@@ -105,7 +124,10 @@ available. \code{\link{subgroup.effects}} compares treatments within
 subgroups. \code{\link{summarize.subgroups}} describes the patients in each
 subgroup. \code{\link{validate.subgroup}} assesses the fitting procedure by
 resampling. \code{\link{policy.value}} estimates the mean outcome under a
-fixed rule using independent randomized data.
+fixed rule or compares two rules in a specified target population.
+For fixed rules it provides balance diagnostics within recommendation
+groups and intervals for rule values and differences. For cross-fitted
+rules it reports point estimates.
 }
 
 \examples{

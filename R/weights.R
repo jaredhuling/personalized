@@ -45,10 +45,13 @@ empirical_propensity <- function(x, trt, match.id = NULL) {
 #' arms a vector gives observed-arm probabilities and only supports population weighting.
 #' @param target Use the full population or tilt toward mutual overlap.
 #' @return A list containing raw weights, the target and arm-specific diagnostics.
+#' For overlap weighting, \code{target.weights} gives the relative mass of
+#' each patient in the overlap population.
 #' @details Population weights are 1 / p(A | X). Overlap weights multiply these
 #' by the reciprocal sum of inverse probabilities across arms. No normalization
 #' by arm is applied. Effective sample size is the squared sum of weights divided
-#' by their sum of squares. Check covariate balance separately.
+#' by their sum of squares. See \code{\link{covariate.balance}} for comparisons
+#' of covariate means.
 #' @seealso \link{method_weighting}, \code{\link{create.propensity.function}}
 #' and \code{\link{check.overlap}}.
 #' @references Li F and Li F (2019). Propensity score weighting for causal
@@ -69,13 +72,43 @@ treatment.weights <- function(trt, pi.x, target = c("population", "overlap")) {
     w <- 1 / e
     if (target == "overlap") {
         if (!is.matrix(p)) stop("Multi-arm overlap weights require all treatment probabilities")
-        w <- w / rowSums(1 / p)
+        denominator <- rowSums(1 / p)
+        w <- w / denominator
     }
     if (any(!is.finite(w) | w <= 0)) stop("Invalid treatment weights")
-    diag <- do.call(rbind, lapply(arms, function(a) {
-        v <- w[trt == a]
-        data.frame(treatment = a, n = length(v), total = sum(v),
-                   max = max(v), ess = 1 / sum((v / sum(v))^2))
-    }))
-    list(weights = w, target = target, diagnostics = diag)
+    result <- list(weights = w, target = target, diagnostics = weight_diagnostics(trt, arms, w))
+    if (target == "overlap") result$target.weights <- 1 / denominator
+    result
+}
+
+propensity_design <- function(x, trt, arms, propensity.func, target, match.id) {
+    prop.model <- NULL
+    prop.spec <- attr(propensity.func, "nuisance")
+    if (identical(propensity.func, empirical_propensity)) {
+        # Estimate marginal allocation once in each training sample.
+        freq <- stats::setNames(tabulate(match(trt, arms), nbins = length(arms)) / length(trt),
+                                as.character(arms))
+        prop.spec <- attr(create.propensity.function(probabilities = freq), "nuisance")
+    }
+    if (!is.null(prop.spec)) {
+        if (prop.spec$role != "propensity") stop("Expected a propensity learner")
+        prop.model <- nuisance_training(prop.spec, x, trt, NULL, match.id)
+        pi.x <- prop.model$training
+    } else {
+        prop.args <- names(formals(propensity.func))
+        if (!setequal(prop.args, c("x", "trt")) && !setequal(prop.args, c("x", "trt", "match.id")))
+            stop("propensity.func must accept x, trt and optionally match.id")
+        pi.x <- if ("match.id" %in% prop.args && !is.null(match.id)) {
+            propensity.func(x = x, trt = trt, match.id = match.id)
+        } else propensity.func(x = x, trt = trt)
+    }
+
+    probabilities <- check_probabilities(pi.x, trt, arms)
+    pi.x <- propensity_vector(probabilities, trt, arms)
+    weighting <- treatment.weights(trt, probabilities, target)
+    # Keep the full matrix locally for corrections involving every arm.
+    weighting$probabilities <- probabilities
+    weighting$pi.x <- pi.x
+    weighting$model <- prop.model
+    weighting
 }

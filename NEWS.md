@@ -6,18 +6,26 @@
 * XGBoost now uses observation weights to fit each tree. Previously, the weights affected only the cross-validation error.
 * For two treatments, supplying a propensity score matrix now yields the same weights as supplying the probability of the second treatment. A-learning also uses the correct probability when the reference is reversed.
 * Logistic and Poisson models now include the fitted offset when estimating risk differences and differences in mean counts.
-* Validation uses the training sample cutoff and keeps matched sets together. Restricted mean survival times are compared over a common follow-up period.
+* Validation uses the training sample cutoff and keeps matched sets together. The default horizon for restricted mean survival now uses only patients with positive weight.
 
 Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.subgroup()` before prediction, estimation of treatment effects or validation.
 
 ## New features
 
+* `fit.subgroup()` accepts balancing weights and gives each treatment equal total weight. Validation recomputes the weights separately in each training and test sample.
+* `covariate.balance()` compares covariate means before and after weighting, both between treatments and relative to the target population.
+* `treatment.effects()` now uses saved outcome and propensity models to estimate risk differences and differences in mean counts for new patients.
+* `fit.nuisance()` returns cross-fitted predictions and a model for new patients. Both nuisance model helpers accept custom learners and prespecified folds.
+* `create.propensity.function()` accepts known randomization probabilities.
+* `crossfit.subgroup()` estimates each patient's benefit score and recommendation with that patient's fold excluded from fitting and tuning.
 * Added a methods index (`?personalized_methods`) and help for each loss, e.g., `?sq_loss_group_angle`.
-* Added angle-based regression for multiple treatments. With squared error, the scalar regression supports ridge and group lasso penalties.
-* Added linear augmentation for Poisson loss with two treatments. It uses fitted means under both treatments and requires no offset for prediction.
+* Added angle-based benefit scores for three or more treatments. The scalar squared error loss supports ridge and group lasso penalties.
+* `augment.func = TRUE` selects outcome augmentation by loss. Logistic and Poisson lasso, angle and XGBoost fits use treatment-specific predictions to correct the loss.
 * Added logistic and Poisson losses for XGBoost.
 * Added multinomial propensity scores, overlap weights and effective sample sizes by treatment.
-* Added `policy.value()` to estimate the mean outcome under a fixed rule or compare two rules on independent randomized data.
+* `policy.value()` estimates mean outcomes and differences between rules in a population or subgroup. It supports cross-fitted propensity scores and outcome regressions.
+* `policy.value()` uses `cobalt` to assess balance within each recommendation group when `balance = TRUE`.
+* For fixed rules, `policy.value()` offers population intervals and, with augmented balancing weights, intervals conditional on the observed covariates and treatments.
 
 # personalized 0.2.8
 

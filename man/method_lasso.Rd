@@ -15,8 +15,10 @@ prognostic and have little bearing on the choice of treatment.
 
 Use \code{sq_loss_lasso} for squared error, \code{logistic_loss_lasso} for
 binary outcomes and \code{poisson_loss_lasso} for counts. The corresponding
-inverse links are the identity, inverse logit and exponential. The outcome
-model supplied to \code{augment.func} enters on the link scale.
+inverse links are the identity, inverse logit and exponential. For
+logistic and Poisson losses, \code{augment.func = TRUE} specifies
+\link{linear_augmentation}. In this case \eqn{g=0} below. A function
+returning a common link prediction supplies an offset \eqn{g}.
 }
 
 \section{Two treatments}{
@@ -24,7 +26,9 @@ model supplied to \code{augment.func} enters on the link scale.
 With weighting the comparison and reference linear predictors are
 \eqn{g(x)+f(x)} and \eqn{g(x)-f(x)}, where \eqn{g(x)} is the offset. With
 A-learning they are \eqn{g(x)+(1-p(x))f(x)} and \eqn{g(x)-p(x)f(x)}. Apply
-the inverse link to each before taking their difference.
+the inverse link to each before taking their difference. For new patients
+\code{\link{treatment.effects}} evaluates the retained nuisance models to
+obtain the offset and, for A-learning, the probability of treatment.
 }
 
 \section{Three or more treatments}{
@@ -38,8 +42,11 @@ interactions we select. For selection across treatments see
 
 \section{Tuning}{
 
-Arguments such as \code{alpha}, \code{nfolds} and \code{foldid} are passed
-to \code{\link[glmnet]{cv.glmnet}}. The treatment main effects are
+With linear augmentation we penalize the slopes by the lasso and
+include a ridge penalty on all coefficients. See \link{linear_augmentation}
+for the tuning parameters. In the absence of a linear correction we
+pass \code{alpha}, \code{nfolds} and \code{foldid} to
+\code{\link[glmnet]{cv.glmnet}} and leave the treatment main effects
 unpenalized. A linear model can miss interactions for which the benefit
 varies nonlinearly with a covariate.
 }

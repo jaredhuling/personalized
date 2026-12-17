@@ -3,9 +3,9 @@
 \name{method_weighting}
 \alias{method_weighting}
 \alias{weighting}
-\title{Weighting by the inverse probability of treatment}
+\title{Weighting for a common target population}
 \description{
-With \code{method = "weighting"}, a patient who receives treatment \eqn{a}
+With inverse probability weighting, a patient who receives treatment \eqn{a}
 contributes weight \eqn{b(x)/p_a(x)}, where \eqn{p_a(x)} is the conditional
 probability of receiving treatment \eqn{a}. Thus, given the covariates, each
 treatment contributes equally in expectation.
@@ -19,7 +19,8 @@ minimizer is the conditional mean difference.
 
 \section{Three or more treatments}{
 
-Specify the probability of the observed treatment for each patient or supply
+For inverse probability weighting specify the probability of the observed
+treatment for each patient or supply
 a matrix with a column for each treatment. The latter is required for
 overlap weights. See \link{method_lasso} and \link{method_angle_scalar} for
 two ways of coding treatment.
@@ -34,12 +35,36 @@ marginal comparisons changes accordingly. With a restricted model for the
 score, the fitted rule can also change.
 }
 
+\section{Balancing weights}{
+
+Alternatively, we can choose weights for the patients receiving each
+treatment to approximate a common target distribution of the covariates.
+For example, energy balancing weights minimize a distance between
+distributions (Huling and Mak, 2024). In \code{\link{fit.subgroup}},
+supply the weights directly or specify a function that computes them.
+Given weights \eqn{v_i} for the treatments received, we use
+\deqn{w_i = n v_i / \sum_{j:A_j=A_i} v_j,}
+where \eqn{n} is the sample size. Each treatment then contributes the
+same total weight regardless of the original scale. This normalization
+reproduces inverse weighting by the observed treatment proportions when
+the weights are constant within treatments.
+
+For a target other than the empirical distribution, supply the relative
+mass of each patient in that target via \code{target.weights}.
+Agreement of a few covariate means alone does not ensure that the
+treatment groups represent the same covariate distribution. See
+\code{\link{covariate.balance}} for comparisons within subgroups.
+}
+
 \references{
 Chen S, Tian L, Cai T and Yu M (2017), Section 2 and Web Appendix G.
 \doi{10.1111/biom.12676}.
 
 Li F and Li F (2019). Propensity score weighting for causal inference with
 multiple treatments. \doi{10.1214/19-AOAS1282}.
+
+Huling JD and Mak S (2024). Energy balancing of covariate distributions.
+\doi{10.1515/jci-2022-0029}.
 }
 \seealso{
 \link{fit.subgroup}, \link{personalized_methods},

@@ -22,8 +22,10 @@ reference:
   - title: Main Functions
     contents:
     - fit.subgroup
+    - crossfit.subgroup
     - validate.subgroup
     - treatment.weights
+    - covariate.balance
     - policy.value
 
   - title: Methods for subgroup identification
@@ -34,7 +36,7 @@ reference:
     - method_lasso
     - method_gam
     - method_xgboost
-    - method_poisson_augmented
+    - linear_augmentation
     - method_cox
     - method_owl_logistic
     - method_owl_hinge
@@ -66,6 +68,7 @@ reference:
 
   - title: Utilities
     contents:
+    - fit.nuisance
     - create.propensity.function
     - create.augmentation.function
     - weighted.ksvm

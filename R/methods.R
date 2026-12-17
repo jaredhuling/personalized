@@ -11,8 +11,8 @@
 #'
 #' @section Treatment assignment:
 #' \describe{
-#' \item{\link{method_weighting}}{Inverse probability weighting and overlap
-#' weighting for two or more treatments.
+#' \item{\link{method_weighting}}{Inverse probability weights, overlap
+#' weights and balancing weights for two or more treatments.
 #' \code{weighting}}
 #' \item{\link{method_a_learning}}{Centering the treatment indicator for two
 #' treatments.
@@ -20,9 +20,10 @@
 #' }
 #' See \code{\link{create.propensity.function}} for propensity score
 #' estimation, \code{\link{treatment.weights}} for weights and effective sample
-#' sizes and \code{\link{check.overlap}} for graphical diagnostics.
+#' sizes, \code{\link{covariate.balance}} for comparisons of covariate means
+#' and \code{\link{check.overlap}} for graphical diagnostics.
 #'
-#' @section Regression methods:
+#' @section Models for the benefit score:
 #' \describe{
 #' \item{\link{method_lasso}}{Penalized linear benefit scores for continuous,
 #' binary and count outcomes.
@@ -42,9 +43,6 @@
 #' \code{sq_loss_xgboost},
 #' \code{logistic_loss_xgboost},
 #' \code{poisson_loss_xgboost}}
-#' \item{\link{method_poisson_augmented}}{A linear correction to the Poisson
-#' loss using fitted means under both treatments.
-#' \code{poisson_loss_augmented}}
 #' \item{\link{method_cox}}{Penalized Cox regression for right-censored
 #' outcomes.
 #' \code{cox_loss_lasso}}
@@ -71,6 +69,10 @@
 #' }
 #'
 #' @section Angle-based methods for three or more treatments:
+#' We estimate a score for each treatment and compare the scores with
+#' that of a common reference treatment. The reference determines which
+#' contrasts we report. The choice of reference does not affect the
+#' estimated scores in the angle-based methods.
 #' \describe{
 #' \item{\link{method_angle_multivariate}}{Multivariate squared error with a
 #' group lasso penalty.
@@ -84,8 +86,23 @@
 #' \code{logistic_loss_angle},
 #' \code{poisson_loss_angle}}
 #' }
-#' Penalized linear regression, Cox regression and outcome weighted multinomial
-#' logistic regression also accommodate three or more treatments.
+#' For three or more treatments we can also estimate
+#' \link[=method_lasso]{linear benefit scores} using modified covariates,
+#' fit a \link[=method_cox]{Cox model} or use
+#' \link[=method_owl_logistic]{outcome weighted multinomial classification}.
+#'
+#' @section Propensity scores and outcome regression:
+#' Set \code{augment.func = TRUE} to use the default outcome regression
+#' for the selected loss. See \link{linear_augmentation} for logistic
+#' and Poisson losses and \link{create.augmentation.function} for
+#' specifying the outcome regression.
+#'
+#' \code{\link{fit.nuisance}} estimates assignment probabilities or
+#' conditional means under each treatment. By default, \code{\link{fit.subgroup}}
+#' retains these models when we use \code{\link{create.propensity.function}}
+#' and \code{\link{create.augmentation.function}}. For predictions from
+#' a rule estimated without each patient's fold, see
+#' \code{\link{crossfit.subgroup}}.
 #'
 #' @section Interpretation and evaluation:
 #' Use \code{\link{predict.subgroup_fitted}} to obtain recommendations and
@@ -94,7 +111,10 @@
 #' subgroups. \code{\link{summarize.subgroups}} describes the patients in each
 #' subgroup. \code{\link{validate.subgroup}} assesses the fitting procedure by
 #' resampling. \code{\link{policy.value}} estimates the mean outcome under a
-#' fixed rule using independent randomized data.
+#' fixed rule or compares two rules in a specified target population.
+#' For fixed rules it provides balance diagnostics within recommendation
+#' groups and intervals for rule values and differences. For cross-fitted
+#' rules it reports point estimates.
 #'
 #' @references
 #' Huling JD and Yu M (2021). Subgroup identification using the personalized
@@ -118,12 +138,12 @@
 #' head(predict(fit, x, type = "trt.group"))
 NULL
 
-#' Weighting by the inverse probability of treatment
+#' Weighting for a common target population
 #'
 #' @name method_weighting
 #' @aliases weighting
 #' @description
-#' With \code{method = "weighting"}, a patient who receives treatment \eqn{a}
+#' With inverse probability weighting, a patient who receives treatment \eqn{a}
 #' contributes weight \eqn{b(x)/p_a(x)}, where \eqn{p_a(x)} is the conditional
 #' probability of receiving treatment \eqn{a}. Thus, given the covariates, each
 #' treatment contributes equally in expectation.
@@ -134,7 +154,8 @@ NULL
 #' minimizer is the conditional mean difference.
 #'
 #' @section Three or more treatments:
-#' Specify the probability of the observed treatment for each patient or supply
+#' For inverse probability weighting specify the probability of the observed
+#' treatment for each patient or supply
 #' a matrix with a column for each treatment. The latter is required for
 #' overlap weights. See \link{method_lasso} and \link{method_angle_scalar} for
 #' two ways of coding treatment.
@@ -146,12 +167,33 @@ NULL
 #' marginal comparisons changes accordingly. With a restricted model for the
 #' score, the fitted rule can also change.
 #'
+#' @section Balancing weights:
+#' Alternatively, we can choose weights for the patients receiving each
+#' treatment to approximate a common target distribution of the covariates.
+#' For example, energy balancing weights minimize a distance between
+#' distributions (Huling and Mak, 2024). In \code{\link{fit.subgroup}},
+#' supply the weights directly or specify a function that computes them.
+#' Given weights \eqn{v_i} for the treatments received, we use
+#' \deqn{w_i = n v_i / \sum_{j:A_j=A_i} v_j,}
+#' where \eqn{n} is the sample size. Each treatment then contributes the
+#' same total weight regardless of the original scale. This normalization
+#' reproduces inverse weighting by the observed treatment proportions when
+#' the weights are constant within treatments.
+#'
+#' For a target other than the empirical distribution, supply the relative
+#' mass of each patient in that target via \code{target.weights}.
+#' Agreement of a few covariate means alone does not ensure that the
+#' treatment groups represent the same covariate distribution. See
+#' \code{\link{covariate.balance}} for comparisons within subgroups.
 #' @references
 #' Chen S, Tian L, Cai T and Yu M (2017), Section 2 and Web Appendix G.
 #' \doi{10.1111/biom.12676}.
 #'
 #' Li F and Li F (2019). Propensity score weighting for causal inference with
 #' multiple treatments. \doi{10.1214/19-AOAS1282}.
+#'
+#' Huling JD and Mak S (2024). Energy balancing of covariate distributions.
+#' \doi{10.1515/jci-2022-0029}.
 #'
 #' @seealso \link{fit.subgroup}, \link{personalized_methods},
 #' \link{method_a_learning}, \link{treatment.weights}, \link{check.overlap}
@@ -180,7 +222,7 @@ NULL
 #' The package uses inverse probability weights for subgroup comparisons.
 #'
 #' @section Restrictions:
-#' Use weighting for three or more treatments, overlap weights and outcome
+#' Use weighting for three or more treatments, overlap or balancing weights and outcome
 #' weighted learning. For binary treatments the propensity function always
 #' returns the probability of the second level when its output is a vector. The
 #' package accounts for the choice of reference.
@@ -207,14 +249,18 @@ NULL
 #' @section Outcome and loss:
 #' Use \code{sq_loss_lasso} for squared error, \code{logistic_loss_lasso} for
 #' binary outcomes and \code{poisson_loss_lasso} for counts. The corresponding
-#' inverse links are the identity, inverse logit and exponential. The outcome
-#' model supplied to \code{augment.func} enters on the link scale.
+#' inverse links are the identity, inverse logit and exponential. For
+#' logistic and Poisson losses, \code{augment.func = TRUE} specifies
+#' \link{linear_augmentation}. In this case \eqn{g=0} below. A function
+#' returning a common link prediction supplies an offset \eqn{g}.
 #'
 #' @section Two treatments:
 #' With weighting the comparison and reference linear predictors are
 #' \eqn{g(x)+f(x)} and \eqn{g(x)-f(x)}, where \eqn{g(x)} is the offset. With
 #' A-learning they are \eqn{g(x)+(1-p(x))f(x)} and \eqn{g(x)-p(x)f(x)}. Apply
-#' the inverse link to each before taking their difference.
+#' the inverse link to each before taking their difference. For new patients
+#' \code{\link{treatment.effects}} evaluates the retained nuisance models to
+#' obtain the offset and, for A-learning, the probability of treatment.
 #'
 #' @section Three or more treatments:
 #' We use weighting and constrain the treatment scores to sum to zero. We
@@ -224,8 +270,11 @@ NULL
 #' \link{method_angle_scalar}.
 #'
 #' @section Tuning:
-#' Arguments such as \code{alpha}, \code{nfolds} and \code{foldid} are passed
-#' to \code{\link[glmnet]{cv.glmnet}}. The treatment main effects are
+#' With linear augmentation we penalize the slopes by the lasso and
+#' include a ridge penalty on all coefficients. See \link{linear_augmentation}
+#' for the tuning parameters. In the absence of a linear correction we
+#' pass \code{alpha}, \code{nfolds} and \code{foldid} to
+#' \code{\link[glmnet]{cv.glmnet}} and leave the treatment main effects
 #' unpenalized. A linear model can miss interactions for which the benefit
 #' varies nonlinearly with a covariate.
 #'
@@ -298,6 +347,11 @@ NULL
 #' example, twice the score estimates the mean difference under weighting with
 #' squared error loss.
 #'
+#' With \code{augment.func = TRUE} and logistic or Poisson loss we use
+#' \link{linear_augmentation}. We set \eqn{g=0} and replace \eqn{y} by
+#' \eqn{y-c} in the gradient. We re-estimate the outcome model in each
+#' training sample and use the original outcomes in the validation loss.
+#'
 #' @section Tuning:
 #' Supply one set of tree parameters in \code{params}, e.g.,
 #' \code{list(max_depth = 2, eta = 0.05)}. Use \code{nrounds}, \code{nfold} and
@@ -317,46 +371,125 @@ NULL
 #' \link{method_lasso}, \link{method_gam}, \link{treatment.effects}
 NULL
 
-#' Poisson loss with a linear augmentation term
+#' Linear augmentation of logistic and Poisson losses
 #'
-#' @name method_poisson_augmented
-#' @aliases poisson_loss_augmented
+#' @name linear_augmentation
+#' @aliases logistic_loss_augmented poisson_loss_augmented
+#' method_logistic_augmented method_poisson_augmented
 #' @description
-#' For counts and two treatments, \code{poisson_loss_augmented} uses estimates
-#' of both treatment-specific means to adjust the estimating equation. The
-#' fitted rule can be applied without fitting or evaluating an outcome model in
-#' new patients.
+#' In \code{\link{fit.subgroup}}, use \code{augment.func = TRUE} with
+#' logistic or Poisson loss to estimate a difference in response probabilities
+#' or mean counts, respectively. The lasso, angle and XGBoost fits use a
+#' common correction to the loss. The additive models use a link offset.
 #'
-#' @section Correction:
-#' Let \eqn{u_a} denote the fitted mean under treatment \eqn{a}, \eqn{p} the
-#' probability of the comparison treatment and \eqn{m_a} the treatment
-#' multiplier. Define \eqn{r_a=u_a-\exp(m_a t)}. The fit replaces \eqn{Y} by
-#' \eqn{Y-c}, where \eqn{c=(1-p)r_1+p r_0}. With \code{correction = "pilot"} we
-#' choose \eqn{t} so that \eqn{\exp(m_1 t)-\exp(m_0 t)=u_1-u_0}. With
-#' \code{correction = "zero"} we set \eqn{t=0}.
+#' @section Outcome regression:
+#' The default outcome regression uses \code{\link{create.augmentation.function}}
+#' with \code{family = "binomial"} for logistic loss and \code{"poisson"}
+#' for Poisson loss. Specify \code{scale = "arm.means"} to supply a separate
+#' mean for each treatment. A custom function can return a numeric matrix
+#' with one column named for each treatment. Probabilities must be in
+#' \eqn{[0,1]} and mean counts must be nonnegative.
 #'
-#' @section Outcome model and penalty:
-#' Supply fitted arm means with \code{create.augmentation.function("poisson",
-#' scale = "arm.means")} (the default) or return a matrix with a column named
-#' for each treatment. The adjusted outcome can be negative. A positive ridge
-#' penalty on all coefficients, including the treatment main effect, bounds the
-#' objective below. The penalty parameter \code{lambda} defaults to 1 on the
-#' summed loss scale.
+#' A common link prediction from a function is used as an offset. To use
+#' the treatment-specific predictions from a package helper instead, set
+#' \code{correction = "pilot"} or \code{"zero"} in \code{fit.subgroup}.
+#' The correction enters only during estimation. For A-learning we also
+#' need the assignment probability to predict a treatment effect.
 #'
-#' @section Interpretation:
-#' The correction is common to both arms. With the true treatment probabilities
-#' its contribution to the population score equation is zero. Its effect on
-#' precision depends on the quality of the fitted means and the pilot. The
-#' package implements the pilot and ridge choices described here. See
-#' \link{method_lasso} for Poisson regression with a common offset.
+#' @section Two treatments:
+#' Write \eqn{u_a} for the estimated mean under treatment \eqn{a},
+#' \eqn{p} for the probability of treatment 1 (the second level),
+#' \eqn{m_a} for the treatment multiplier and \eqn{h} for the inverse
+#' link. With weighting the multipliers are -1 and 1. With A-learning
+#' they are \eqn{-p} and \eqn{1-p}. The derivative of the corrected loss
+#' with respect to the linear predictor \eqn{v} is \eqn{h(v)-Y+c}.
+#' The contribution of the correction to the expected score equation
+#' is zero under correct treatment probabilities, even for a restricted
+#' class of benefit scores. An offset can change the best approximation
+#' within that class.
+#'
+#' For \code{correction = "pilot"} we first find \eqn{t} satisfying
+#' \eqn{h(m_1 t)-h(m_0 t)=u_1-u_0}. The common correction is
+#' \eqn{c=u_a-h(m_a t)}. For logistic weighting this simplifies to
+#' \eqn{(u_0+u_1-1)/2}. For \code{correction = "zero"} we use the
+#' approximation of Chen et al. at zero, \eqn{(1-p)u_1+p u_0-h(0)}.
+#' These corrections need not yield the same precision when estimating
+#' a treatment effect. The estimated difference in means at a score
+#' \eqn{f} is \eqn{h(m_1 f)-h(m_0 f)}.
+#'
+#' @section Three or more treatments:
+#' With weighting we use the constraint that the arm scores sum to zero.
+#' The pilot solves \eqn{\sum_a h^{-1}(u_a-c)=0}. For a fitted risk
+#' difference of magnitude one the limiting correction is zero. The
+#' approximation at zero averages \eqn{u_a-h(0)} with weights proportional
+#' to the reciprocal assignment probabilities. This minimizes the trace
+#' of the conditional score covariance in simplex coordinates at zero
+#' when the means and treatment probabilities are known. It requires
+#' the full matrix of treatment probabilities. The pilot under weighting
+#' is also available with balancing weights.
+#'
+#' @section Estimation:
+#' The corrected response \eqn{Y-c} can fall outside the support of the
+#' original outcome. For a linear benefit score we include a positive
+#' ridge penalty on all coefficients, including the treatment main effects,
+#' so that the objective has a finite minimizer.
+#'
+#' With \code{logistic_loss_lasso} and \code{poisson_loss_lasso} the
+#' coefficient of half the squared norm in the summed loss is \code{ridge}
+#' (default 1). We also penalize the slopes using \code{lambda} times
+#' an elastic net penalty on the weighted average loss scale. The mixing
+#' parameter \code{alpha} defaults to 1 for the lasso. Set \code{lambda = 0}
+#' for the ridge penalty alone. With \code{alpha = 0} and no supplied
+#' \code{lambda} we use only \code{ridge}. By default we scale the modified
+#' covariates by their weighted standard deviations. Use \code{standardize = FALSE}
+#' for the original units. Supply \code{penalty.factor} in design column
+#' order for the elastic net penalty. Its factors for treatment main effects
+#' are set to zero. For an automatic path we use \code{nlambda = 30} fractions
+#' of the largest penalty required to set all penalized slopes to zero,
+#' down to \code{lambda.min.ratio = 0.01}.
+#'
+#' With \code{logistic_loss_angle} and \code{poisson_loss_angle},
+#' \code{lambda} controls the ridge penalty on the summed loss. The default
+#' grid has \code{nlambda = 12} values equally spaced on the log scale
+#' from the sample size to 0.1. The original covariates are unscaled.
+#'
+#' For either fit, supply a single \code{lambda} to omit tuning or a
+#' vector to specify the grid. With multiple values we refit the outcome
+#' regression in each training split. We use \code{nfolds = 5} by default.
+#' Supply \code{foldid} for fixed folds without matched sets. With matched
+#' sets the folds keep each set intact. The validation criterion uses
+#' the original outcomes and \code{type.measure = "deviance"},
+#' \code{"mse"} or \code{"mae"}. The first criterion is the canonical
+#' loss up to a constant and scale. The solver uses \code{thresh} and
+#' \code{maxit}. See \link{method_xgboost} for the tree fitting options.
+#'
+#' @section Earlier specifications:
+#' Calls using \code{logistic_loss_augmented} or \code{poisson_loss_augmented}
+#' retain their original fixed ridge fit. With two treatments the same
+#' fit is obtained using the corresponding lasso loss with
+#' \code{augment.func = TRUE}, \code{lambda = 0}, \code{standardize = FALSE}
+#' and \code{ridge} equal to the previous \code{lambda}. For three or
+#' more treatments use \code{logistic_loss_angle} with the original
+#' positive \code{lambda}.
 #'
 #' @references
-#' Chen S, Tian L, Cai T and Yu M (2017), Web Appendix B, for linear
-#' augmentation and the efficiency calculation near zero.
+#' Chen S, Tian L, Cai T and Yu M (2017), Section 2.3 and Web Appendix B,
+#' for the two-treatment calculation and approximation at zero.
 #' \doi{10.1111/biom.12676}.
 #'
-#' @seealso \link{fit.subgroup}, \link{personalized_methods},
-#' \link{create.augmentation.function}, \link{treatment.effects}
+#' Qi Z, Liu D, Fu H and Liu Y (2020), for simplex coding.
+#' \doi{10.1080/01621459.2018.1529597}.
+#'
+#' @seealso \link{fit.subgroup}, \link{treatment.effects},
+#' \link{method_lasso}, \link{method_angle_glm}, \link{method_xgboost}
+#' @examples
+#' set.seed(123)
+#' x <- matrix(rnorm(450), 150, 3)
+#' trt <- rep(1:3, 50)
+#' y <- rbinom(150, 1, plogis(x[, 1] + (trt - 2) * x[, 2]))
+#' fit <- fit.subgroup(x, y, trt, loss = "logistic_loss_angle",
+#'                     augment.func = TRUE, lambda = 1)
+#' head(treatment.effects(fit)$delta)
 NULL
 
 #' Penalized Cox regression for right-censored outcomes
@@ -566,7 +699,7 @@ NULL
 #' \link{create.augmentation.function}
 NULL
 
-#' Angle-based logistic and Poisson regression
+#' Angle-based benefit scores for binary and count outcomes
 #'
 #' @name method_angle_glm
 #' @aliases logistic_loss_angle poisson_loss_angle
@@ -584,8 +717,10 @@ NULL
 #' of the fitted predictors at fixed \eqn{F} does not.
 #'
 #' @section Penalty:
-#' We use a ridge penalty on the treatment-covariate interactions and leave the
-#' treatment main effects unpenalized. Scale covariates as appropriate before
+#' With \code{augment.func = TRUE} we use \link{linear_augmentation},
+#' set \eqn{g=0} and apply a ridge penalty to all coefficients. Without
+#' this correction we penalize only the treatment-covariate interactions.
+#' Scale covariates as appropriate before
 #' fitting. The penalty shrinks all interactions and does not perform variable
 #' selection.
 #'

@@ -2,45 +2,58 @@
 % Please edit documentation in R/augmentation_utils.R
 \name{create.augmentation.function}
 \alias{create.augmentation.function}
-\title{Creation of augmentation functions}
+\title{Outcome regression for augmentation}
 \usage{
 create.augmentation.function(
   family,
   crossfit = TRUE,
   nfolds.crossfit = 10,
   cv.glmnet.args = NULL,
-  scale = c("link", "response", "arm.means")
+  scale = c("link", "response", "arm.means"),
+  learner = NULL,
+  foldid.crossfit = NULL
 )
 }
 \arguments{
 \item{family}{One of gaussian, binomial, poisson or cox.}
 
-\item{crossfit}{A logical value indicating whether to use cross-fitting (\code{TRUE}) or not (\code{FALSE}).
-Cross-fitting is more computationally intensive, but helps to prevent overfitting, see Chernozhukov, et al. (2018)}
+\item{crossfit}{If \code{TRUE}, fit the model without each fold in turn
+and predict for the omitted observations.}
 
-\item{nfolds.crossfit}{An integer specifying the number of folds to use for cross-fitting. Must be greater than 1}
+\item{nfolds.crossfit}{Number of folds for cross-fitting, at least two.}
 
-\item{cv.glmnet.args}{A list of NAMED arguments to pass to the \code{\link[glmnet]{cv.glmnet}} function. For
-example, \code{cv.glmnet.args = list(type.measure = "mse", nfolds = 10)}. See \code{\link[glmnet]{cv.glmnet}} and \code{\link[glmnet]{glmnet}}
-for all possible options.}
+\item{cv.glmnet.args}{Named arguments to \code{\link[glmnet]{cv.glmnet}}
+for the default learner, e.g., \code{list(nfolds = 5)}. Each training
+sample must contain at least three tuning folds.}
 
 \item{scale}{Average arm predictions on the link scale for a common canonical
 offset. For residual learning with squared error, angle or OWL loss use
 response-scale means. With Gaussian outcomes these coincide.
-For \code{poisson_loss_augmented} specify \code{"arm.means"} to return
+For a linear correction to logistic or Poisson loss,
+specify \code{"arm.means"} to return
 a matrix of fitted means with columns named for the treatments. The helper
 uses deviance by default to tune the outcome model.}
+
+\item{learner}{Optional function for fitting a custom model to the training
+observations. See \code{\link{fit.nuisance}} for the prediction interface.}
+
+\item{foldid.crossfit}{Optional fold label for each observation. These labels
+determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
+The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.}
 }
 \value{
-A function which can be passed to the \code{augment.func} argument of the \code{\link[personalized]{fit.subgroup}} function.
+A function for the \code{augment.func} argument of
+\code{\link{fit.subgroup}}.
 }
 \description{
-Creates an augmentation function that optionally uses cross-fitting
+Creates a function that estimates the outcome under each
+treatment. With the default learner we fit a penalized regression including
+treatment, covariates and their interactions and use \code{lambda.min}.
 }
 \details{
 By default the returned function averages predictions equally across
 treatments. For binary A-learning with squared, logistic or Poisson loss,
-fit.subgroup passes the second-arm probability as \code{pi.x}, which weights
+\code{fit.subgroup()} passes the second treatment probability as \code{pi.x}, which weights
 the second prediction by this probability and the first by its complement.
 With \code{scale = "arm.means"} the predictions are kept separate
 regardless of \code{pi.x}. When \code{match.id} is supplied both outer
@@ -48,6 +61,8 @@ and inner folds respect groups. For predictions on a separate sample,
 call the returned function with \code{newx} as an additional argument.
 The outcome model is then fitted to all the training observations and
 evaluated at \code{newx}. If supplied, \code{pi.x} refers to those rows.
+To reuse the fit, call \code{\link{fit.nuisance}} or extract
+\code{fit$nuisance$outcome} from a subgroup model.
 }
 \examples{
 library(personalized)
@@ -105,5 +120,6 @@ Double/debiased machine learning for treatment and structural parameters \doi{10
 }
 \seealso{
 \code{\link{fit.subgroup}}, \code{\link{create.propensity.function}},
-\link{method_poisson_augmented} and \link{method_angle_scalar}.
+\link{linear_augmentation}
+and \link{method_angle_scalar}.
 }

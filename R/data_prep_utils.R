@@ -4,7 +4,7 @@ create.design.matrix.binary.trt.split <- function(x, pi.x, trt, method, referenc
     if (is.null(reference.trt)) reference.trt <- arms[1L]
     if (!reference.trt %in% arms) stop("Invalid reference treatment")
     active <- as.numeric(trt != reference.trt)
-    if (reference.trt == arms[2L]) pi.x <- 1 - pi.x
+    if (method == "a_learning" && reference.trt == arms[2L]) pi.x <- 1 - pi.x
     list(x = cbind(1, x), trt.multiplier = if (method == "weighting") 2 * active - 1 else active - pi.x)
 }
 

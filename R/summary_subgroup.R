@@ -14,10 +14,14 @@ summary.subgroup_fitted <- function(object, digits = max(getOption('digits')-3, 
 {
     print.subgroup_fitted(object, digits, ...)
 
+    if (endsWith(object$loss, "_xgboost")) return(summary(object$model))
     if (inherits(object$model, "cv.glmnet")) cf <- coef(object$model, s = "lambda.min")
-    else if (!object$loss %in% c("sq_loss_group_angle", "poisson_loss_augmented"))
+    else if (object$loss != "sq_loss_group_angle" && is.null(object$linear.correction))
         return(summary(object$model))
-    if (object$loss == "poisson_loss_augmented") {
+    if (inherits(object$model, "corrected_lasso") && object$n.trts > 2L) {
+        beta <- object$contrast.coefficients
+        cat("Benefit score coefficients with", object$correction, "correction\n")
+    } else if (!is.null(object$linear.correction) && object$n.trts == 2L) {
         beta <- matrix(object$coefficients, ncol = 1L,
                        dimnames = list(names(object$coefficients), "Score"))
         cat("Benefit score coefficients with", object$model$correction, "correction\n")
@@ -47,6 +51,11 @@ summary.subgroup_fitted <- function(object, digits = max(getOption('digits')-3, 
         colnames(beta) <- paste0(object$comparison.trts, "-vs-", object$reference.trt)
         rownames(beta) <- c("(Intercept)", object$var.names)
         cat("Benefit score coefficients\n")
+    }
+    if (!is.null(object$linear.correction) && !inherits(object$model, "corrected_lasso")) {
+        # Ridge does not select predictors.
+        print(round(beta, digits), ...)
+        return(invisible(beta))
     }
     active <- rowSums(beta != 0) > 0L
     cat(sum(active[-1L]), "of", nrow(beta) - 1L, "predictors selected\n")

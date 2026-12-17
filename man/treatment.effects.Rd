@@ -34,22 +34,26 @@ treat.effects(
 \item{method}{The method used to obtain the scores, either \code{"weighting"}
 or \code{"a_learning"}.}
 
-\item{pi.x}{For logistic and Poisson A-learning, supply the probability of
-the second treatment level for new patients to \code{treatment.effects()}.
-The lower level function \code{treat.effects()} takes the probability of
-the comparison treatment, which depends on the choice of reference.}
+\item{pi.x}{For new patients with logistic or Poisson A-learning,
+\code{treatment.effects()} uses the fitted probability of the second
+treatment level. Supply this probability directly to override the fit
+or if the model is unavailable. The lower level function
+\code{treat.effects()} takes the probability of the comparison treatment,
+which depends on the choice of reference.}
 
-\item{offset}{Common link-scale augmentation, one value per row. Supply it
-for logistic and Poisson fits with an offset on new patients. For training
-observations the fitted model already contains these offsets.}
+\item{offset}{Common link offset for logistic or Poisson regression.
+For new patients, supply this quantity to override the fitted offset
+or if the model used to estimate the offset is unavailable.}
 
 \item{newx}{Matrix of predictors for new patients in training order.
-By default, effects are computed for the training observations. For
-logistic or Poisson fits with an offset, evaluate the same common offset
-function on the new predictors and supply the resulting values. A
-cross-fitted vector of training offsets cannot be reused for new patients.
-With \code{poisson_loss_augmented} we use zero offset for all patients.
-For A-learning supply \code{pi.x} when predicting on new patients.}
+With \code{newx}, we evaluate the propensity and augmentation models
+retained by \code{\link{fit.subgroup}} on the new covariates as needed.
+In A-learning a supplied \code{pi.x} also determines the weights used to
+average the fitted linear predictors when computing the offset. For
+\link{linear_augmentation} the offset is zero. The correction
+is used only in fitting.
+Omitting \code{newx} gives effects for the training observations using
+their stored offsets and assignment probabilities.}
 }
 \value{
 A list with the estimated conditional mean difference in \code{delta}

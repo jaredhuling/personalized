@@ -23,6 +23,7 @@ License: GPL-2
 Encoding: UTF-8
 LazyData: true
 Suggests:
+    cobalt,
     knitr,
     rmarkdown,
     testthat,

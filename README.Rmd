@@ -41,7 +41,7 @@ See `?personalized_methods` for an index of the methods in `fit.subgroup()`. Eac
 
 ## Development version
 
-When we fit a logistic or Poisson regression with an offset, the estimated treatment effect depends on both the benefit score and the offset. Use `treatment.effects(fit)` to obtain estimated differences in probabilities or mean counts. Both losses are available with gradient boosted trees for binary treatments. For counts, `poisson_loss_augmented` uses a linear correction based on the estimated mean under each treatment. We only need these estimates when fitting the model.
+With `augment.func = TRUE` in `fit.subgroup()`, the choice of loss determines how we use the estimated outcome under each treatment. For example, with `loss = "logistic_loss_lasso"` we use the fitted probabilities to calculate a linear correction to the logistic loss. We need these probabilities only when fitting the score. With a log odds offset we also need the offset when estimating risk differences for new patients. See `?linear_augmentation` and `?treatment.effects`.
 
 For three or more treatments, `sq_loss_angle` fits the multivariate regression of Qi, Liu, Fu and Liu (2020). The options `sq_loss_rd_angle`, `logistic_loss_angle` and `poisson_loss_angle` use simplex contrasts in a penalized regression for the observed response. With `sq_loss_group_angle` we can select covariates jointly across treatments in the scalar squared error regression.
 

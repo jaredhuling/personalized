@@ -28,7 +28,7 @@ The package uses inverse probability weights for subgroup comparisons.
 
 \section{Restrictions}{
 
-Use weighting for three or more treatments, overlap weights and outcome
+Use weighting for three or more treatments, overlap or balancing weights and outcome
 weighted learning. For binary treatments the propensity function always
 returns the probability of the second level when its output is a vector. The
 package accounts for the choice of reference.

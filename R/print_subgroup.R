@@ -19,7 +19,14 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
     cat("method:   ", x$method, "\n")
     cat("cutpoint: ", x$cutpoint, "\n")
 
-    if (!is.null(x$augment.func))
+    if (!is.null(x$linear.correction)) {
+        correction <- if (is.null(x$correction)) x$model$correction else x$correction
+        cat("Linear correction ", correction, "\n")
+        if (inherits(x$model, "corrected_lasso")) {
+            cat("Selected penalty ", x$model$lambda.min, "\n")
+            cat("Ridge stabilization ", x$model$ridge, "\n")
+        } else if (!endsWith(x$loss, "_xgboost")) cat("Ridge penalty ", x$model$lambda, "\n")
+    } else if (!is.null(x$augment.func))
     {
         func.name <- as.character(substitute(x$augment.func))
         func.name <- func.name[length(func.name)]
@@ -27,6 +34,7 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
             func.name,
             "\n")
     }
+    if (identical(x$weight.type, "balancing")) cat("Balancing weights with equal treatment totals\n")
     if (!is.null(x$propensity.func))
     {
         func.name <- as.character(substitute(x$propensity.func))
@@ -167,6 +175,7 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
 {
 
     if (!is.null(x$target)) cat("Target population ", x$target, "\n")
+    if (identical(x$weight.type, "balancing")) cat("Balancing weights recomputed in each resample\n")
     if (!is.null(x$tau)) cat("Restricted mean horizon ", x$tau, "\n")
     if (!is.null(which.quant))
     {

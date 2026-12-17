@@ -253,7 +253,7 @@ summary(subgrp.model2)
 
 ### Binary outcomes
 
-We dichotomize the simulated response at zero and fit a linear benefit score using logistic loss.
+We dichotomize the simulated response at zero and fit a linear benefit score using logistic loss. With `augment.func = TRUE` we use the fitted response probabilities under each treatment to calculate a linear correction to this loss. The correction enters only in fitting the score. See `?linear_augmentation`.
 ```{r binary_example}
 # create binary outcomes
 y.binary <- 1 * (xbeta + rnorm(n.obs, sd = 2) > 0 )
@@ -274,7 +274,7 @@ subgrp.bin <- fit.subgroup(x = x, y = y.binary,
 
 ### Count outcomes
 
-For a count outcome, `poisson_loss_lasso` fits a linear score. For two treatments we can also fit additive models or boosted trees, or use the linear augmentation in `poisson_loss_augmented`. See `?method_poisson_augmented` for how this differs from including an offset.
+For a count outcome, `poisson_loss_lasso` fits a linear score. For two treatments we can also fit additive models or boosted trees. With `augment.func = TRUE` the lasso and boosted trees use a linear correction to the Poisson loss and the additive models use a log offset.
 
 ### Time-to-event outcomes
 

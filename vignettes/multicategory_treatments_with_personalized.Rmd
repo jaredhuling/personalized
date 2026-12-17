@@ -240,6 +240,28 @@ head(treatment.effects(rd)$delta)
 
 For binary and count outcomes we can also use simplex coding in the modified covariates regression in Section 2.4 of [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05). For the logistic loss see [Qi et al. (2020, equations 18 and 22)](https://doi.org/10.1080/01621459.2018.1529597). In `personalized` we use a scalar response and a ridge penalty for both losses. The corresponding options are `logistic_loss_angle` and `poisson_loss_angle`. In these models a difference between arm scores is on the scale of the linear predictor. We use `treatment.effects()` to obtain differences on the outcome scale.
 
+## Estimation of risk differences with linear augmentation
+
+Suppose we are interested in differences in the probabilities of a positive response under the three treatments. With `logistic_loss_angle` and `augment.func = TRUE` we first estimate each patient's response probability under each treatment. For fitted probabilities $u_1,u_2,u_3$, the default correction $c$ solves
+
+$$\sum_{a=1}^3 \mathrm{logit}(u_a-c)=0.$$
+
+This equation follows from the constraint that the three treatment scores sum to zero. We subtract $c$ from the observed binary outcome in the logistic loss and hold it fixed when estimating the scores. The correction is common to all treatments, so it cancels from the differences in the conditional means. The adjusted response may lie outside the unit interval. We use a ridge penalty on all coefficients, including treatment main effects. In the following example we specify the outcome regression to use three folds for cross-fitting and fix the ridge penalty at 1.
+
+```{r logistic-augmentation}
+set.seed(812)
+event <- as.integer(y > 0)
+prob <- create.augmentation.function("binomial", scale = "arm.means",
+                                      nfolds.crossfit = 3,
+                                      cv.glmnet.args = list(nfolds = 3))
+binary <- fit.subgroup(x, event, trt, propensity.func = ps,
+                       loss = "logistic_loss_angle", augment.func = prob,
+                       lambda = 1, target = "overlap")
+head(treatment.effects(binary)$delta)
+```
+
+The two columns give estimated differences in response probabilities relative to the first treatment. If $s_a$ is the centered score for treatment $a$, the comparison with treatment 1 is $\mathrm{expit}(s_a)-\mathrm{expit}(s_1)$. No outcome regression is needed to evaluate this difference for a new patient. See `?linear_augmentation` for the extension of the two-treatment correction of [Chen et al. (2017, Web Appendix B)](https://doi.org/10.1111/biom.12676).
+
 ## Selection of treatment effect modifiers
 
 With three treatments, each covariate has two coefficients in the scalar regression. The [group lasso penalty of Yuan and Lin (2006)](https://doi.org/10.1111/j.1467-9868.2005.00532.x) on the Euclidean norm of each pair of coefficients allows us to select covariates jointly across treatment comparisons. This norm is unchanged by a rotation of the simplex, so the penalty does not depend on the choice of reference treatment.

@@ -2,71 +2,258 @@
 % Please edit documentation in R/policy_value.R
 \name{policy.value}
 \alias{policy.value}
-\title{Evaluate a fixed treatment rule on independent randomized data}
+\title{Estimation of the value of a treatment rule}
 \usage{
 policy.value(
   y,
   trt,
   rule,
-  pi.x,
+  pi.x = NULL,
   outcome.mean = NULL,
   comparator = NULL,
-  conf.level = 0.95
+  conf.level = 0.95,
+  newx = NULL,
+  weights = NULL,
+  target.weights = NULL,
+  subgroup = NULL,
+  match.id = NULL,
+  balance = FALSE,
+  inference = c("auto", "population", "conditional")
 )
 }
 \arguments{
-\item{y}{Finite numeric outcomes from independent evaluation observations.}
+\item{y}{Vector of finite numeric outcomes in the evaluation sample.}
 
-\item{trt}{Treatment received. Factor levels determine arm order, otherwise
-sorted observed levels are used.}
+\item{trt}{Treatments received. The order is given by the observed factor
+levels or, for other vectors, the sorted values.}
 
-\item{rule}{Recommended treatment per observation, e.g. from
-\code{predict(fit, x.test, type = "trt.group")}, or a single fixed arm.}
+\item{rule}{A single treatment, a vector of recommendations in evaluation
+sample order, a \code{\link{fit.subgroup}} model estimated in an independent
+sample, or the complete result of \code{\link{crossfit.subgroup}}.}
 
-\item{pi.x}{Known assignment probabilities. Use a named matrix with one
-column per treatment or, for binary trials, a scalar or vector of probabilities
-for the second arm.}
+\item{pi.x}{Assignment probabilities in the evaluation sample. For two
+treatments a scalar or vector refers to the second treatment level. For
+any number of treatments a matrix has one column per treatment, preferably
+named by treatment. Alternatively, supply a function from
+\code{\link{create.propensity.function}} with known probabilities or
+\code{crossfit = TRUE}. Supply exactly one of \code{pi.x} and \code{weights}.}
 
-\item{outcome.mean}{Optional numeric matrix of predictions on the outcome
-scale, with columns named by treatment, from a model fitted independently
-of the evaluation outcomes.}
+\item{outcome.mean}{Predictions on the outcome scale, with one row per
+patient and one column named for each treatment. Alternatively, an
+independently fitted outcome regression from \code{\link{fit.nuisance}}
+or a function from \code{\link{create.augmentation.function}} for
+cross-fitting in the evaluation sample. By default we use the outcome
+regression from \code{rule} if available. Explicit \code{NULL} omits
+augmentation. Both rules use the same predictions.}
 
-\item{comparator}{Optional second fixed rule. Returns rule minus comparator
-using the same observations for both.}
+\item{comparator}{Optional comparison rule in the same form as \code{rule}.
+Two cross-fitted rules must use the same outer folds.}
 
-\item{conf.level}{Level for the pointwise large-sample normal interval.}
+\item{conf.level}{Confidence level for a pointwise normal interval.
+Use \code{NULL} for point estimation only.}
+
+\item{newx}{Evaluation covariate matrix in training order. Required for a
+fitted rule, nuisance model fitting or prediction, a balancing weight
+function or balance assessment.}
+
+\item{weights}{Nonnegative balancing weights for the observed treatments
+or a function of \code{x} and \code{trt} returning these weights. The
+function receives the full evaluation covariate matrix \code{newx} and
+treatment assignments once. Weight construction must exclude outcomes.
+The function may also accept \code{match.id} and \code{target.weights}
+and return a list as in \code{\link{fit.subgroup}}.}
+
+\item{target.weights}{Nonnegative weights specifying the target distribution
+of covariates when using \code{weights}. The default assigns equal mass to
+all patients. Each treatment group should be balanced to this same target.}
+
+\item{subgroup}{Logical indicator of membership in a prespecified subgroup
+defined by baseline covariates. By default all patients are included.}
+
+\item{match.id}{Matched set identifiers for cross-fitting an outcome
+regression in the evaluation sample or for the weight function. Members
+of a set remain together during cross-fitting.}
+
+\item{balance}{With \code{TRUE}, use \code{cobalt::bal.tab()} to assess
+balance within each recommendation group. Alternatively, supply a named
+list of options for \code{stats}, \code{thresholds}, \code{binary},
+\code{continuous}, \code{abs}, \code{int} or \code{poly}.}
+
+\item{inference}{With \code{"auto"}, report an interval for a fixed rule
+with known assignment probabilities and any outcome regression fitted
+independently of the evaluation data. We treat numeric \code{pi.x} as
+known and supplied outcome predictions as independent in this case.
+With \code{"population"}, allow cross-fitted nuisance estimates or
+augmented balancing weights under the conditions below.
+With \code{"conditional"}, use augmented balancing weights for the
+target distribution of the observed covariates, conditioning on the
+evaluation covariates and assignments.}
 }
 \value{
-A list containing the estimate, standard error, interval, observation
-scores and numbers agreeing with each policy. A degenerate score gives
-missing uncertainty estimates.
+A list with the following components.
+\item{estimate, values}{The requested contrast or value and the estimated
+mean under each rule.}
+\item{std.error, conf.int, conf.level, interval.unavailable}{Standard error,
+confidence limits, requested level and reason for omitting an interval
+(\code{NULL} when reported). Unavailable estimates of uncertainty are
+\code{NA}.}
+\item{n, index, target.mass}{Subgroup size, row indices and fraction of
+total target weight in the subgroup.}
+\item{scores}{Individual contributions in subgroup order, scaled so their
+mean equals \code{estimate}. With balancing weights these contributions
+depend on the full sample.}
+\item{augmented}{Indicator of outcome regression augmentation.}
+\item{agreements, diagnostics}{Agreement counts by rule and a table by
+rule and recommended treatment. The table includes counts, target shares,
+sums of unnormalized agreement weights and effective sample sizes among
+patients who received the recommendation.}
+\item{balance}{When requested, lists indexed by \code{rule} or
+\code{comparator}, then by treatment label. Entries are \code{bal.tab}
+objects suitable for \code{cobalt::love.plot()}, or \code{NULL} for
+zero target mass or no positive agreement weight.}
+\item{residual.weights}{Coefficient of each observed outcome residual in
+the estimate or difference, in subgroup order.}
+\item{inference, variance.components}{Requested inference option and, for
+augmented balancing weight intervals, variance estimates for the residual
+and covariate terms. The latter is zero for conditional inference.}
+\item{foldid}{Fold indicators in the original sample order when
+cross-fitting in the evaluation sample.}
 }
 \description{
-Estimate the population mean outcome under a fixed rule, or its
-difference from another rule, using inverse probability or augmented inverse
-probability weighting. Higher values indicate higher outcomes.
+Estimates the mean outcome under a treatment rule or the
+difference in means under two rules. The target population can be restricted
+to a prespecified subgroup. For a comparison we subtract the value of
+\code{comparator} from that of \code{rule}, regardless of whether larger
+or smaller outcomes are preferable.
 }
 \details{
-Requires iid evaluation observations, consistency, randomization,
-positivity and finite nonzero score variance. Fix rules, cutoffs, and outcome
-models before evaluation. For a rule d the observation score is
-\eqn{m_d(X) + I(A=d(X))(Y-m_d(X))/p_A(X)}. The default uses zero for m.
-The standard error is the sample SD of scores (paired differences for a
-contrast) divided by the square root of sample size. This describes
-uncertainty conditional on the trained rule. Estimated probabilities,
-clustered designs, censoring and rule selection on evaluation data require
-separate arguments. Rare agreements can give poor normal approximations.
+For a fixed rule \eqn{d}, the estimand is the mean potential
+outcome under treatment \eqn{d(X)} in the target population. Identification
+requires consistency, conditional exchangeability and positivity.
+The rule and any cutoff are fixed before evaluation.
+
+With \code{pi.x}, we average
+\eqn{m_{d(X)}(X) + I\{A=d(X)\}\{Y-m_A(X)\}/p_A(X)}
+among subgroup members, where \eqn{m_a} is the outcome prediction for
+treatment \eqn{a} and \eqn{p_a} is its assignment probability. Without
+augmentation we set \eqn{m_a=0}. See Dudik et al. (2011), equation (1).
 }
+\section{Balancing weights}{
+
+For a fixed rule we first average the predicted outcome under the rule
+using the target weights within the subgroup. For each recommended
+treatment we then compute a weighted mean residual among patients in the
+subgroup who received the recommended treatment. We average these
+residual means using the target fraction for each recommendation.
+For each recommendation with positive target mass, the total weight
+among patients who received the recommended treatment must be positive.
+Multiplying the balancing weights in one treatment arm by a
+positive constant leaves the estimate unchanged.
+
+The normalization is specific to each recommendation. The weighted
+covariate distribution among patients receiving each recommendation
+should represent that of the corresponding target group. Balance in the
+full sample alone need not imply this condition. See Kallus (2018),
+Section 2.1, for the general weighted residual estimator.
+}
+
+\section{Balance within recommendation groups}{
+
+Among the patients for whom the rule recommends treatment \eqn{a},
+we compare those who received \eqn{a} with the entire recommendation
+group. Both groups are restricted to the specified subgroup.
+In each \code{cobalt} table, group 0 is the target and group 1 comprises
+patients who received the recommended treatment. A patient in group 1
+also contributes to group 0. We use the same target weights before and
+after weighting group 1. By default, differences in continuous covariate
+means are standardized using the target standard deviation and differences
+in proportions are on the original scale. See Greifer (2026).
+}
+
+\section{Cross-fitting}{
+
+When we estimate both assignment probabilities and outcome means in the
+evaluation sample, the two models use the same folds. A partition supplied
+to either helper applies to both. Otherwise, the numbers of folds must
+agree. With a cross-fitted rule we use its outer folds.
+Supplying an outcome regression function estimates the treatment-specific
+means on the other folds of the evaluation sample. The balancing weights
+remain fixed throughout. For \code{rule = crossfit.subgroup(fit)}, supply
+\code{pi.x} and the observations in the original order. We pool the
+predictions for the omitted folds, giving each fold weight proportional
+to its number of subgroup members. The estimand pertains to the rules
+estimated on the respective training samples. See Montoya et al. (2023),
+Section 2.2, for the distinction between targets.
+}
+
+\section{Inference}{
+
+Intervals apply to rules specified in advance or estimated independently
+of the evaluation data. We assume independent, identically distributed
+patients, adequate overlap and finite, nonzero asymptotic variance. For
+matched observations and rules cross-fitted in the evaluation sample we
+report point estimates only.
+
+With assignment probabilities, we divide the sample standard deviation
+of the contributions by the square root of the subgroup size. For two
+rules we use paired differences. With estimated probabilities,
+population inference requires outcome predictions, consistent nuisance
+estimates and a product of their root mean squared errors of smaller
+order than the inverse square root of the sample size. See Narita et al.
+(2021), Section 3.2. Use \code{conf.level = NULL} if externally supplied
+estimates do not meet the conditions for inference.
+
+With balancing weights, both intervals require consistent outcome
+predictions, sufficiently dispersed weights and negligible imbalance
+in the outcome prediction errors within recommendation groups. For
+conditional inference we sum squared residuals multiplied by squared
+residual coefficients. For two rules we first subtract their coefficients.
+For population inference we also estimate the variance due to sampling
+the covariates. The target weights must be equal or given by a prespecified
+function of the covariates supplied as a vector to \code{target.weights}.
+We omit population intervals for targets returned by the weight function.
+A recommendation with a single positive agreement weight precludes
+these intervals. A balance table alone cannot establish the conditions
+for inference.
+See \code{vignette("methods", package = "personalized")} for the formulas,
+assumptions and relation to Athey et al. (2018).
+}
+
 \examples{
-policy.value(c(1, 2, 4, 5, 2, 3), rep(0:1, 3), c(0, 0, 1, 1, 1, 0),
-             pi.x = 0.5, comparator = 0)
+y <- c(1, 2, 4, 5, 2, 3)
+a <- rep(0:1, 3)
+d <- c(0, 0, 1, 1, 1, 0)
+policy.value(y, a, d, pi.x = 0.5, comparator = 0)$conf.int
+u <- cbind("0" = rep(2, 6), "1" = rep(3, 6))
+policy.value(y, a, d, weights = c(2, 1, 1, 3, 1, 1),
+             outcome.mean = u, comparator = 0)$diagnostics
+if (requireNamespace("cobalt", quietly = TRUE)) {
+    v <- policy.value(y, a, d, pi.x = 0.5, newx = cbind(z = 1:6),
+                      balance = TRUE)
+    v$balance$rule[["1"]]
+}
 }
 \references{
 Dudik M, Langford J and Li L (2011). Doubly robust policy
-evaluation and learning, equation (1).
-\url{https://arxiv.org/abs/1103.4601}.
+evaluation and learning. \url{https://arxiv.org/abs/1103.4601}.
+
+Kallus N (2018). Balanced policy evaluation and learning.
+\url{https://proceedings.neurips.cc/paper/2018/hash/6616758da438b02b8d360ad83a5b3d77-Abstract.html}.
+
+Montoya LM, van der Laan MJ, Skeem JL and Petersen ML (2023).
+Estimators for the value of the optimal dynamic treatment rule with
+application to criminal justice interventions. \doi{10.1515/ijb-2020-0128}.
+
+Narita Y, Yasui S and Yata K (2021). Debiased off-policy evaluation
+for recommendation systems. \doi{10.1145/3460231.3474231}.
+
+Athey S, Imbens GW and Wager S (2018). Approximate residual balancing.
+\doi{10.1111/rssb.12268}.
+
+Greifer N (2026). cobalt: Covariate balance tables and plots.
+\doi{10.32614/CRAN.package.cobalt}.
 }
 \seealso{
-\link{personalized_methods}, \code{\link{subgroup.effects}} and
-\code{\link{validate.subgroup}}.
+\link{personalized_methods}, \code{\link{subgroup.effects}},
+\code{\link{covariate.balance}}, \code{\link{validate.subgroup}}.
 }

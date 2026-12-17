@@ -39,7 +39,9 @@ the first observed factor level or the smallest sorted value.}
 \item{weights}{Optional analysis weights, overriding inverse probabilities.}
 
 \item{tau}{Common restricted mean survival horizon. The default is the minimum
-of the largest observed times in nonempty receipt by recommendation cells.
+of the largest observed times among patients with positive weight in each
+combination of treatment received and treatment recommended. We omit
+combinations with zero total weight when determining the horizon.
 For comparisons across studies or resamples supply a prespecified horizon.}
 }
 \description{
@@ -55,7 +57,7 @@ The overall contrast pools patients by agreement with the rule.
 For right-censored outcomes we integrate the weighted Kaplan-Meier
 curves to the common horizon \code{tau}. See \link{method_cox}.
 Use \code{\link{policy.value}} to estimate the mean under a fixed rule
-on independent randomized data with fully observed outcomes.
+in an independent sample with fully observed outcomes.
 }
 \references{
 Huling JD and Yu M (2021). \doi{10.18637/jss.v098.i05}.

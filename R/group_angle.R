@@ -126,9 +126,15 @@ angle_cv <- function(x, y, trt, v, w, match.id, augment.func, foldid, grid, rela
                 stop("For group lasso tuning, augment.func must accept newx. ",
                      "Use create.augmentation.function() or supply a single lambda.")
             fun <- subset_nuisance(augment.func, train)
-            outcome <- outcome - augmentation_values(fun, z, y[train], trt[train], NULL, match.id[train])
-            mean.test <- augmentation_values(fun, z, y[train], trt[train], NULL,
-                                             match.id[train], newx = newx)
+            if (!is.null(attr(fun, "nuisance"))) {
+                g <- fit.nuisance(fun, z, trt[train], y[train], match.id[train])
+                outcome <- outcome - rowMeans(predict(g))
+                mean.test <- rowMeans(predict(g, newx))
+            } else {
+                outcome <- outcome - augmentation_values(fun, z, y[train], trt[train], NULL, match.id[train])
+                mean.test <- augmentation_values(fun, z, y[train], trt[train], NULL,
+                                                 match.id[train], newx = newx)
+            }
         }
         fit <- angle_path(z, outcome, v[train, , drop = FALSE], w[train], grid,
                           relative, thresh, maxit, standardize)

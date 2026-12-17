@@ -29,7 +29,10 @@ fit_angle <- function(x, y, trt, arms, reference, wts, match.id, ...) {
 }
 
 angle_design <- function(x, v) {
-    z <- cbind(1, x)
+    angle_blocks(cbind(1, x), v)
+}
+
+angle_blocks <- function(z, v) {
     do.call(cbind, lapply(seq_len(ncol(v)), function(j) z * v[, j]))
 }
 

@@ -2,23 +2,37 @@
 % Please edit documentation in R/augmentation_utils.R
 \name{create.propensity.function}
 \alias{create.propensity.function}
-\title{Creation of propensity fitting function}
+\title{Propensity score estimation}
 \usage{
 create.propensity.function(
   crossfit = TRUE,
   nfolds.crossfit = 10,
-  cv.glmnet.args = NULL
+  cv.glmnet.args = NULL,
+  learner = NULL,
+  foldid.crossfit = NULL,
+  probabilities = NULL
 )
 }
 \arguments{
-\item{crossfit}{A logical value indicating whether to use cross-fitting (\code{TRUE}) or not (\code{FALSE}).
-Cross-fitting is more computationally intensive, but helps to prevent overfitting, see Chernozhukov, et al. (2018)}
+\item{crossfit}{If \code{TRUE}, fit the model without each fold in turn
+and predict for the omitted observations.}
 
-\item{nfolds.crossfit}{An integer specifying the number of folds to use for cross-fitting. Must be greater than 1}
+\item{nfolds.crossfit}{Number of folds for cross-fitting, at least two.}
 
-\item{cv.glmnet.args}{A list of NAMED arguments to pass to the \code{\link[glmnet]{cv.glmnet}} function. For
-example, \code{cv.glmnet.args = list(type.measure = "mse", nfolds = 10)}. See \code{\link[glmnet]{cv.glmnet}} and \code{\link[glmnet]{glmnet}}
-for all possible options.}
+\item{cv.glmnet.args}{Named arguments to \code{\link[glmnet]{cv.glmnet}}
+for the default learner, e.g., \code{list(nfolds = 5)}. Each training
+sample must contain at least three tuning folds.}
+
+\item{learner}{Optional function for fitting a custom model to the training
+observations. See \code{\link{fit.nuisance}} for the prediction interface.}
+
+\item{foldid.crossfit}{Optional fold label for each observation. These labels
+determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
+The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.}
+
+\item{probabilities}{Known randomization probabilities. Supply a scalar for
+the second of two treatment levels or a vector named by treatment. These
+probabilities require no estimation or cross-fitting.}
 }
 \value{
 A function returning probabilities for the second binary level
@@ -26,7 +40,15 @@ or a named matrix for more arms. Invalid probabilities raise an error.
 Pass the function to the \code{propensity.func} argument of \code{\link{fit.subgroup}}.
 }
 \description{
-Creates a propensity function that optionally uses cross-fitting
+Creates a function for estimating or supplying assignment
+probabilities. The optional \code{newx} argument of the returned function
+gives predictions from a model fitted to the full training sample.
+}
+\details{
+By default we fit logistic regression for two treatments and
+multinomial regression otherwise. We use \code{lambda.1se}. To reuse
+the fitted model, call \code{\link{fit.nuisance}} or extract
+\code{fit$nuisance$propensity} from a subgroup model.
 }
 \examples{
 library(personalized)

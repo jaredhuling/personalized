@@ -20,7 +20,11 @@ fit.subgroup(
   retcall = TRUE,
   target = c("population", "overlap"),
   tau = NULL,
-  ...
+  keep.nuisance = TRUE,
+  ...,
+  weights = NULL,
+  target.weights = NULL,
+  correction = NULL
 )
 }
 \arguments{
@@ -35,7 +39,11 @@ smallest sorted value is the default reference.}
 \code{match.id} that returns treatment assignment probabilities. For two
 treatments, a scalar or vector gives the probability of the second level
 regardless of the reference treatment. For example, in a trial with equal
-allocation, we can use \code{function(x, trt) 0.5}.
+allocation, use \code{create.propensity.function(probabilities = 0.5)}.
+If both \code{propensity.func} and \code{weights} are omitted, we use
+the observed treatment proportions. See
+\code{\link{create.propensity.function}} for estimation conditional on
+the covariates.
 
 For three or more treatments, supply a matrix with one column per treatment.
 Name the columns by treatment or supply them in treatment order. For
@@ -50,8 +58,6 @@ Each loss name is a help topic, e.g., \code{?sq_loss_group_angle}.
 or Poisson loss for two or more treatments.}
 \item{\link{method_gam}, \link{method_xgboost}}{Additive models or
 gradient boosted trees for the same three losses and two treatments.}
-\item{\link{method_poisson_augmented}}{Linear augmentation of the Poisson
-loss using estimated means under both treatments.}
 \item{\link{method_cox}}{Cox regression for right-censored outcomes.}
 \item{\link{method_owl_logistic}, \link{method_owl_hinge}}{Outcome weighted
 classification by logistic regression or support vector machines.}
@@ -68,28 +74,28 @@ treatments. Outcome weighted learning requires weighting.}
 \item{match.id}{A character, factor or integer vector identifying the
 matched set for each observation. For example, \code{c(1, 1, 1, 2, 2, 2, 2)}
 identifies sets of size three and four. Members of a matched set remain
-together during resampling. If \code{propensity.func} is omitted, we use
-the overall treatment proportions. When assignment probabilities vary by
+together during resampling. When assignment probabilities vary by
 matched set, specify them in \code{propensity.func}.}
 
-\item{augment.func}{A function of the response \code{y}, covariates
-\code{x} and treatment \code{trt} that returns predictions from an
-outcome model. It can also be
-a function of \code{x} and \code{y}. Optional arguments \code{match.id}
-and \code{pi.x} specify the matched sets and the probability of assigning the second treatment for
-binary A-learning with squared, logistic or Poisson loss. Otherwise
-\code{pi.x} is NULL for equal arm averaging.
-For \code{poisson_loss_augmented}, return a matrix of nonnegative
-fitted means with one column named for each treatment. The default for
-this loss is \code{create.augmentation.function("poisson", scale = "arm.means")}.
-For the other losses, return a common prediction for each patient by
-averaging predictions across arms. For \code{sq_loss_group_angle} with
-tuning, the function must also accept \code{newx} and use the training
-sample to predict the common mean at these covariates. The package
-helper supports this argument. Other logistic and Poisson regressions
-use a link offset. OWL and squared error angle learning subtract the
-response-scale prediction. A Cox offset is a working model assumption.
-See \code{\link{create.augmentation.function}}.
+\item{augment.func}{By default (\code{NULL}) we omit augmentation.
+Set \code{TRUE} to estimate a cross-fitted outcome model appropriate
+for the selected loss. For logistic and Poisson lasso, angle and
+XGBoost fits we use a linear correction estimated from the response
+probabilities or mean counts under each treatment. With squared error
+or outcome weighted learning we subtract a common fitted mean. With
+additive logistic or Poisson models and Cox regression we use a
+common link offset. Supply a function for a custom loss.
+
+Alternatively, use \code{\link{create.augmentation.function}} or a
+function of \code{x} and \code{y} with optional \code{trt},
+\code{match.id} and \code{pi.x} arguments. For binary A-learning
+\code{pi.x} gives the probability of assigning the second treatment.
+For the logistic and Poisson corrections, return a matrix of fitted
+means with columns named by treatment. A vector supplies a common
+offset on the link scale. For squared error or outcome weighted
+learning return a common prediction on the response scale. With
+\code{sq_loss_group_angle} and tuning, also accept \code{newx} to
+predict for new patients. The package helper supports this argument.
 
 For squared error loss, one option is a regression of the outcome on
 the covariates alone.
@@ -116,7 +122,7 @@ augment.func <- function(x, y, trt) {
 }
 }
 
-For logistic loss we use the fitted linear predictor as the offset.
+To supply a common logit offset we can return the fitted linear predictor.
 \preformatted{augment.func <- function(x, y) {
         bmod <- glm(y ~ x, family = binomial())
         return(predict(bmod, type = "link"))
@@ -198,20 +204,27 @@ learning uses the first level regardless of this argument.}
 
 \item{retcall}{If \code{TRUE} (the default), the fitted object retains
 the call and the data, including the design matrix. These are required
-for \code{\link{validate.subgroup}}.}
+for \code{\link{crossfit.subgroup}} and \code{\link{validate.subgroup}}.}
 
-\item{target}{Population inverse weighting or generalized overlap weighting.
+\item{target}{With propensity scores, population inverse weighting or
+generalized overlap weighting. With balancing weights, leave this argument
+at its default and specify the target via \code{target.weights}.
 See \code{\link{treatment.weights}}. Overlap requires method weighting.}
 
 \item{tau}{Common horizon for right-censored restricted means. Specify before
 evaluation when possible. See \code{\link{subgroup.effects}} for the default.}
 
+\item{keep.nuisance}{If \code{TRUE}, retain the fits from the propensity
+and augmentation helpers for prediction on new patients. With cross-fitting
+this requires an additional fit on the full training sample for each helper.
+Specify \code{FALSE} to omit these fits and the treatment-specific
+predictions. The predictions used to fit the benefit score are unchanged.}
+
 \item{...}{Options passed to the fitting function.
-For \code{poisson_loss_augmented}, supply \code{correction} and a single
-\code{lambda} (default 1). We add \code{lambda} times half the squared
-coefficient norm to the sum of losses using the original fitting weights.
-We stop when the largest absolute derivative divided by the sample size
-is at most \code{thresh} (default 1e-8), with \code{maxit = 100}.
+For the corrected logistic and Poisson lasso and angle fits, see
+\link{linear_augmentation} for the penalty and tuning arguments.
+A single \code{lambda} fits a fixed penalty. For the corrected lasso
+\code{ridge} defaults to 1 and \code{alpha} defaults to 1.
 
 For \code{sq_loss_group_angle}, supply a positive \code{lambda} to fit
 without tuning or a vector to choose by cross-validation. The objective
@@ -226,25 +239,62 @@ use the supplied assignment weights throughout tuning. Set
 by their training means and sample standard deviations within each fit.
 The default is \code{FALSE}. Coefficients are on the original scale.
 The group optimality tolerance is \code{thresh = 1e-7}, with
-\code{maxit = 5000} per penalty. Both new methods use dense matrices.
+\code{maxit = 5000} per penalty. The group lasso and linearly corrected regressions use dense matrices.
 
-For the penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
+For the remaining penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
 For the additive fits see \code{\link[mgcv]{gam}}. Use \code{method.gam}
 to specify its smoothing parameter selection method.
 See \link{method_xgboost} for tree parameters and early stopping,
 and \code{\link{weighted.ksvm}} for kernel and cost parameters.}
+
+\item{weights}{For \code{method = "weighting"}, nonnegative balancing
+weights for the treatments received or a function of \code{x} and
+\code{trt} that computes them. Specify by name and omit
+\code{propensity.func}. We rescale the weights to sum to the sample size
+within each treatment. Each treatment must have positive total weight.
+A-learning and the zero correction for logistic or Poisson loss require
+treatment probabilities.
+
+We call the function once per sample, without outcomes. A function may
+also declare \code{match.id} and \code{target.weights} arguments. It
+returns a vector or a list with component \code{weights} and optional
+components \code{target.weights} and \code{converged}. When present,
+\code{converged} must be \code{TRUE}. Use a function for validation or
+cross-fitting of the rule. See \link{method_weighting}.}
+
+\item{target.weights}{Nonnegative weights defining the target covariate
+distribution for \code{weights}. The default assigns equal mass to all
+patients. Specify these by name or return them from the weight function.
+The balancing weights should already represent this target. We use
+\code{target.weights} for \code{\link{covariate.balance}} and pass them
+to weight functions that declare the argument. We do not multiply the
+balancing weights by them.}
+
+\item{correction}{Choice of linear augmentation for logistic or
+Poisson lasso, angle and XGBoost fits. The default uses the pilot
+correction for \code{augment.func = TRUE} or a matrix of arm means.
+Set \code{"zero"} for the approximation at zero. Specifying either
+\code{"pilot"} or \code{"zero"} requests the correction even when
+\code{augment.func} is omitted. See \link{linear_augmentation}.}
 }
 \value{
 An object of class \code{"subgroup_fitted"}.
-\item{weights, weight.diagnostics}{Evaluation weights and their per-arm diagnostics.}
+\item{weight.type}{Source of weights, \code{"propensity"} or
+\code{"balancing"}.}
+\item{weights, weight.diagnostics}{Analysis weights and their diagnostics
+by treatment. A-learning uses these weights only for evaluation.}
+\item{target, target.weights}{Target population and relative mass of each
+patient in the target. For population inverse weighting, equal masses
+are implicit and \code{target.weights} is \code{NULL}.}
 \item{threshold}{Numeric cutoff learned on training data.}
 \item{augmentation}{Common offset or residual adjustment when fitted.}
-\item{linear.correction}{For \code{poisson_loss_augmented}, the fitted
-linear correction for each training observation.}
+\item{correction, linear.correction}{For a linearly augmented fit,
+the correction method and the value subtracted from each response.}
 \item{predict}{A function that returns predicted benefit scores }
-\item{model}{The underlying fit. For the augmented Poisson regression,
-a list with the penalty, coefficients, correction method, iteration count,
-objective and maximum absolute derivative per observation. For scalar
+\item{model}{The underlying fit. Corrected lasso and angle fits
+report the penalties, coefficients and convergence diagnostics.
+With tuning they include \code{foldid}, validation predictions
+(\code{fit.preval}) and validation errors (\code{cvm}). For scalar
 group lasso, a list with the coefficient path, penalties, selected
 \code{lambda.min}, iterations and optimality residuals (\code{kkt}).
 Tuned fits also include fold assignments, fold penalties, held-out
@@ -266,7 +316,12 @@ supplied to \code{fit.subgroup()}}
 \item{reference.trt}{Reference treatment used in the fit.}
 \item{trts}{All treatment levels}
 \item{trt.received}{The vector of treatment assignments}
-\item{pi.x}{A vector of propensity scores}
+\item{pi.x}{A vector of propensity scores or \code{NULL} with balancing weights.}
+\item{nuisance}{When requested, a list with components \code{propensity}
+and \code{outcome}. Each is a \code{\link{fit.nuisance}} result or
+\code{NULL} for an omitted outcome model or an ordinary callback.
+For example, \code{predict(fit$nuisance$outcome, newx)} gives the fitted
+outcome means by treatment for an uncensored response.}
 \item{y}{A vector of outcomes}
 \item{benefit.scores}{Loss-specific benefit scores. Use treatment.effects for outcome contrasts}
 \item{recommended.trts}{Treatment recommended for each patient.}

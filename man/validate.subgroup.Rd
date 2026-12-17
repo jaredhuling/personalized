@@ -48,7 +48,7 @@ quantile specified in \code{benefit.score.quantiles}.}
 \item{boot.results.quantiles}{Results for each replication and quantile.}
 \item{valid.replicates}{Number of finite estimates of each subgroup effect
 at the cutoff specified in \code{fit.subgroup()}.}
-\item{target}{Target population.}
+\item{target, weight.type}{Target population and source of the weights.}
 \item{tau}{Time horizon for restricted mean survival, when applicable.}
 \item{family}{Outcome family.}
 \item{loss}{Loss used to fit the benefit score.}
@@ -77,9 +77,17 @@ the recommended treatment with all patients who received another treatment.
 See \code{\link{subgroup.effects}} for the definitions and
 \code{\link{policy.value}} for evaluation of a fixed treatment rule.
 
-We estimate cutoffs in each training sample and retain the original
-design weights for observations in the evaluation sample. Estimation
-of the propensity scores must exclude the outcome. The standard deviations
+We estimate cutoffs in each training sample. For balancing weights,
+\code{fit.subgroup()} requires a weight function for validation. We
+compute the weights separately in each training and test sample. For
+bootstrap bias correction we recompute the weights in each bootstrap
+sample and retain the original weights for the original sample. When
+weights depend on sample characteristics, e.g., stratum frequencies,
+compute those quantities within the function.
+
+For propensity score weighting we retain the original design weights
+for observations in the evaluation sample. Both weight functions and
+propensity score models must exclude outcomes. The standard deviations
 describe variation across replications. They do not quantify sampling
 uncertainty in the value of the estimated treatment rule. Empty cells
 yield missing estimates.
