@@ -25,14 +25,13 @@
 
 \item{...}{further arguments passed to or from \code{\link[base]{print.default}}.}
 
-\item{sample.pct}{boolean variable of whether to print the percent of the test sample within each subgroup. If false
-the sample size itself, not the percent is printed. This may not be informative if the test sample size is much different
-from the total sample size}
+\item{sample.pct}{If \code{TRUE}, subgroup sizes are expressed as
+percentages of the test sample. The default displays counts.}
 
-\item{which.quant}{when \code{validate.subgroup()} is called with a vector of quantile values specified for \code{benefit.score.quantiles},
-i.e. \code{benefit.score.quantiles = c(0.25, 0.5, 0.75)}, the argument \code{which.quant} can be a vector of indexes specifying which
-quantile cutoff value validation results to display, i.e. \code{which.quant = c(1,3)} in the above example results in the display of
-validation results for subgroups defined by cutoff values of the benefit score defined by the 25th abnd 75th quantiles of the benefit score}
+\item{which.quant}{Indices of the quantile cutoffs to display. For
+example, if \code{benefit.score.quantiles = c(0.25, 0.5, 0.75)} in
+\code{validate.subgroup()}, then \code{which.quant = c(1, 3)} displays
+results for the 25th and 75th percentiles of the benefit score.}
 
 \item{p.value}{a p-value threshold for mean differences below which covariates will be displayed. P-values are adjusted for
 multiple comparisons by the Hommel approach. For example,

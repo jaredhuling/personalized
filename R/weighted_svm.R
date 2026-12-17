@@ -6,6 +6,12 @@
 #' @param y The response vector (either a character vector, factor vector, or numeric vector with values in \{-1, 1\})
 #' @param x The design matrix (not including intercept term)
 #' @param weights vector of sample weights for weighted SVM
+#' @details The weighted accuracy is normalized within each fold. If no
+#' candidate converges in all folds the function issues a warning and returns
+#' diagnostics for the attempted fits. Check the final optimization status and
+#' the fold-specific results before interpreting the predictions.
+#' @return A fitted model including the candidate costs, \code{cv.status}
+#' for each fold and cost, and the final solver \code{status}.
 #' @param C cost of constraints violation, see \code{\link[kernlab]{ksvm}}
 #' @param kernel kernel function used for training and prediction. See \code{\link[kernlab]{ksvm}} and \code{\link[kernlab]{kernels}}
 #' @param kpar list of hyperparameters for the kernel function. See \code{\link[kernlab]{ksvm}}
@@ -14,7 +20,12 @@
 #' override the \code{nfolds} argument.
 #' @param eps penalty nugget parameter. Defaults to \code{1e-8}
 #' @param ... extra arguments to be passed to \code{\link[kernlab]{ipop}} from the kernlab package
-#' @seealso \code{\link[personalized]{predict.wksvm}} for predicting from fitted \code{weighted.ksvm} objects
+#' @references Zhao Y, Zeng D, Rush AJ and Kosorok MR (2012), Section 2.2,
+#' for outcome weighted learning. \doi{10.1080/01621459.2012.695674}.
+#'
+#' Karatzoglou A, Smola A, Hornik K and Zeileis A (2004), for the
+#' \pkg{kernlab} implementation. \doi{10.18637/jss.v011.i09}.
+#' @seealso \link{method_owl_hinge} and \code{\link{predict.wksvm}} for predicting from fitted \code{weighted.ksvm} objects
 #' @importFrom kernlab ipop primal dual kernelMatrix sigest kpar
 #' @importFrom kernlab rbfdot polydot tanhdot vanilladot laplacedot besseldot anovadot splinedot
 #' @importFrom methods new
@@ -117,6 +128,7 @@ weighted.ksvm <- function(y,
     {
         stop("x must have same number of rows as length of y")
     }
+    if (any(!is.finite(weights) | weights < 0) || sum(weights) == 0) stop("Invalid SVM weights")
     if (n != n2)
     {
         stop("weights must have same number of rows as length of y")
@@ -192,11 +204,12 @@ weighted.ksvm <- function(y,
     best.idx <- 1L
     best.C <- C[1]
 
-    cv.mat <- cv.res <- NULL
+    cv.mat <- cv.res <- cv.status <- NULL
 
     if (nfolds > 1 & length(C) > 1)
     {
-        cv.mat <- matrix(0, nrow = length(C), ncol = nfolds)
+        cv.mat <- matrix(NA_real_, nrow = length(C), ncol = nfolds)
+        cv.status <- matrix("error", length(C), nfolds)
 
         for (k in 1:nfolds)
         {
@@ -206,12 +219,12 @@ weighted.ksvm <- function(y,
                 K[-which.test, -which.test]
             nsub <- nrow(Hsub)
 
-            K.test <- K[-which.test, which.test]
+            K.test <- K[-which.test, which.test, drop = FALSE]
 
             for (l in 1:length(C))
             {
 
-                cat <- try(fitsub <- ipop_conditioned(c = rep(-1, nsub),
+                fitsub <- try(ipop_conditioned(c = rep(-1, nsub),
                                                       H = Hsub + epsil * diag(NCOL(Hsub)),
                                                       A = A[,-which.test],
                                                       b = 0,
@@ -220,22 +233,30 @@ weighted.ksvm <- function(y,
                                                       u = drop(C[l] * weights[-which.test]),
                                                       ...), silent = TRUE)
 
-                if (exists("fitsub"))
+                if (!inherits(fitsub, "try-error"))
                 {
+                    cv.status[l, k] <- fitsub@how
                     prim <- kernlab::primal(fitsub)
                     du   <- kernlab::dual(fitsub)
 
                     pred.test <- sign(unname(colSums(prim * y.vec[-which.test] * K.test) - du))
 
 
-                    cv.mat[l, k] <- mean(weights[which.test] * (y.vec[which.test] == pred.test))
+                    cv.mat[l, k] <- weighted.mean(y.vec[which.test] == pred.test, weights[which.test])
                 } else
                 {
                     cv.mat[l, k] <- NA
                 }
             }
         }
-        cv.res   <- rowMeans(cv.mat, na.rm = TRUE)
+        # Prefer candidates with converged fits throughout. Expose numerical
+        # diagnostics for legacy kernels whose solver hits the iteration limit.
+        converged <- rowSums(cv.status != "converged") == 0L
+        cv.res <- rowMeans(cv.mat)
+        if (any(converged & is.finite(cv.res))) {
+            cv.res[!converged] <- NA_real_
+        } else warning("No SVM candidate converged in every fold. Inspect cv.status before use.")
+        if (!any(is.finite(cv.res))) stop("No SVM candidate succeeded in all folds")
         best.idx <- which.max(cv.res)
         best.C   <- C[best.idx]
     }
@@ -262,6 +283,8 @@ weighted.ksvm <- function(y,
                 C          = C,
                 best.C     = best.C,
                 which.best = best.idx,
+                status     = fit@how,
+                cv.status  = cv.status,
                 cv.mat     = cv.mat,
                 cv.res     = cv.res)
     class(ret) <- "wksvm"
@@ -320,6 +343,7 @@ summary.wksvm <- function(object, digits = max(getOption('digits')-3, 3), ...)
            "splinekernel"  = cat(paste("Spline kernel function.", "\n"))
     )
     cat("\n")
+    if (is.null(object$cv.res)) return(invisible(object$best.C))
     pmat <- rbind(object$C,
                   object$cv.res)
     rownames(pmat) <- c("C", "CV weighted accuracy")

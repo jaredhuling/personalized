@@ -21,10 +21,12 @@ example, \code{cv.glmnet.args = list(type.measure = "mse", nfolds = 10)}. See \c
 for all possible options.}
 }
 \value{
-A function which can be passed to the \code{augment.func} argument of the \code{\link[personalized]{fit.subgroup}} function.
+A function returning probabilities for the second binary level
+or a named matrix for more arms. Invalid probabilities raise an error.
+Pass the function to the \code{propensity.func} argument of \code{\link{fit.subgroup}}.
 }
 \description{
-Creates an propensity function that optionally utilizes cross-fitting
+Creates a propensity function that optionally uses cross-fitting
 }
 \examples{
 library(personalized)
@@ -74,8 +76,9 @@ summary(subgrp.model)
 }
 \references{
 Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W., & Robins, J. (2018).
-Double/debiased machine learning for treatment and structural parameters \url{https://arxiv.org/abs/1608.00060}
+Double/debiased machine learning for treatment and structural parameters \doi{10.1111/ectj.12097}.
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for estimating ITRs and \code{\link[personalized]{create.propensity.function}} for creation of propensity functions
+\code{\link{fit.subgroup}}, \code{\link{treatment.weights}},
+\link{method_weighting} and \link{method_a_learning}.
 }

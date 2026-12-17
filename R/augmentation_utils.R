@@ -3,9 +3,15 @@
 
 #' Creation of augmentation functions
 #'
-#' @description Creates an augmentation function that optionally utilizes cross-fitting
+#' @description Creates an augmentation function that optionally uses cross-fitting
 #'
-#' @param family The response type (see options in \code{\link[glmnet]{glmnet}} help file)
+#' @param family One of gaussian, binomial, poisson or cox.
+#' @param scale Average arm predictions on the link scale for a common canonical
+#' offset. For residual learning with squared error, angle or OWL loss use
+#' response-scale means. With Gaussian outcomes these coincide.
+#' For \code{poisson_loss_augmented} specify \code{"arm.means"} to return
+#' a matrix of fitted means with columns named for the treatments. The helper
+#' uses deviance by default to tune the outcome model.
 #' @param crossfit A logical value indicating whether to use cross-fitting (\code{TRUE}) or not (\code{FALSE}).
 #' Cross-fitting is more computationally intensive, but helps to prevent overfitting, see Chernozhukov, et al. (2018)
 #' @param nfolds.crossfit An integer specifying the number of folds to use for cross-fitting. Must be greater than 1
@@ -13,10 +19,23 @@
 #' example, \code{cv.glmnet.args = list(type.measure = "mse", nfolds = 10)}. See \code{\link[glmnet]{cv.glmnet}} and \code{\link[glmnet]{glmnet}}
 #' for all possible options.
 #'
-#' @seealso \code{\link[personalized]{fit.subgroup}} for estimating ITRs and \code{\link[personalized]{create.propensity.function}} for creation of propensity functions
+#' @seealso \code{\link{fit.subgroup}}, \code{\link{create.propensity.function}},
+#' \link{method_poisson_augmented} and \link{method_angle_scalar}.
+#' @references Chen S, Tian L, Cai T and Yu M (2017), Section 2.3 and
+#' Web Appendix B, for efficiency augmentation. \doi{10.1111/biom.12676}.
+#' @details By default the returned function averages predictions equally across
+#' treatments. For binary A-learning with squared, logistic or Poisson loss,
+#' fit.subgroup passes the second-arm probability as \code{pi.x}, which weights
+#' the second prediction by this probability and the first by its complement.
+#' With \code{scale = "arm.means"} the predictions are kept separate
+#' regardless of \code{pi.x}. When \code{match.id} is supplied both outer
+#' and inner folds respect groups. For predictions on a separate sample,
+#' call the returned function with \code{newx} as an additional argument.
+#' The outcome model is then fitted to all the training observations and
+#' evaluated at \code{newx}. If supplied, \code{pi.x} refers to those rows.
 #' @return A function which can be passed to the \code{augment.func} argument of the \code{\link[personalized]{fit.subgroup}} function.
 #' @references Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W., & Robins, J. (2018).
-#' Double/debiased machine learning for treatment and structural parameters \url{https://arxiv.org/abs/1608.00060}
+#' Double/debiased machine learning for treatment and structural parameters \doi{10.1111/ectj.12097}.
 #'
 #' @examples
 #' library(personalized)
@@ -66,51 +85,89 @@
 #'
 #' @importFrom stats model.matrix
 #' @export
-create.augmentation.function <- function(family, crossfit = TRUE, nfolds.crossfit = 10, cv.glmnet.args = NULL)
-{
-    if (family == "binomial")
-    {
-        tm <- "auc"
-    } else
-    {
-        tm <- "mse"
+create.augmentation.function <- function(family, crossfit = TRUE, nfolds.crossfit = 10,
+                                           cv.glmnet.args = NULL, scale = c("link", "response", "arm.means")) {
+    family <- match.arg(family, c("gaussian", "binomial", "poisson", "cox"))
+    scale <- match.arg(scale)
+    if (family == "cox" && scale != "link") stop("Use link scale for Cox offsets")
+    args <- nuisance_args(cv.glmnet.args, "deviance")
+    force(crossfit)
+    force(nfolds.crossfit)
+    result <- function(x, y, trt, pi.x = NULL, match.id = NULL, newx = NULL) {
+        arms <- treatment_levels(trt)
+        # The same K-1 indicators and interaction columns are present in
+        # every counterfactual design, including one-row prediction sets.
+        design <- function(z, a) {
+            d <- outer(a, arms[-1L], "==") * 1
+            do.call(cbind, c(list(z, d), lapply(seq_len(ncol(d)), function(j) z * d[, j])))
+        }
+        n <- nrow(x)
+        mm <- design(x, as.character(trt))
+        if (!is.null(pi.x)) {
+            if (length(arms) != 2L) stop("Propensity centering requires binary treatment")
+            n.pred <- if (is.null(newx)) n else nrow(newx)
+            prob <- check_probabilities(pi.x, seq_len(n.pred), arms)
+            pi.x <- if (is.matrix(prob)) prob[, 2L] else prob
+        }
+        train.only <- is.null(newx)
+        if (train.only) newx <- x
+        if (NCOL(newx) != ncol(x)) stop("Use the same predictors in x and newx")
+        by.arm <- scale == "arm.means"
+        type <- if (by.arm) "response" else scale
+        out <- matrix(0, nrow(newx), length(arms), dimnames = list(NULL, as.character(arms)))
+        folds <- if (train.only) nuisance_folds(n, crossfit, nfolds.crossfit, match.id) else
+            list(seq_len(nrow(newx)))
+        for (test in folds) {
+            train <- if (train.only && crossfit) setdiff(seq_len(n), test) else seq_len(n)
+            if (!all(arms %in% trt[train])) stop("Training fold is missing a treatment level")
+            fit <- fit_nuisance(mm, y, family, args, train, match.id)
+            for (j in seq_along(arms)) {
+                z <- design(newx[test, , drop = FALSE], rep(arms[j], length(test)))
+                value <- predict(fit, newx = z, s = "lambda.min", type = type)
+                out[test, j] <- as.numeric(value)
+            }
+        }
+        if (by.arm) return(out)
+        if (is.null(pi.x)) return(rowMeans(out))
+        (1 - pi.x) * out[, 1L] + pi.x * out[, 2L]
     }
-
-
-    nfolds.crossfit <- as.integer(nfolds.crossfit[1])
-    stopifnot(nfolds.crossfit > 1)
-
-    if (is.null(cv.glmnet.args))
-    {
-
-        cv.glmnet.args <- list(type.measure = tm, nfolds = 10)
+    attr(result, "family") <- family
+    attr(result, "scale") <- scale
+    if (!is.null(args$foldid)) attr(result, "subset.rows") <- function(index) {
+        args$foldid <- args$foldid[index]
+        create.augmentation.function(family, crossfit, nfolds.crossfit, args, scale)
     }
-
-    cv.glmnet.args[c("x", "y", "family", "weights", "parallel")] <- NULL
-    cv.glmnet.args$parallel <- FALSE
-
-
-    if (!("type.measure" %in% names(cv.glmnet.args) ))
-    {
-        cv.glmnet.args$type.measure <- tm
-    }
-
-    cv.glmnet.args
-
-    augment.func <- function(x, y, trt)
-    {
-        glmnet_aug_kfold_crossfit(x = x, y = y, trt = trt, use.crossfitting = crossfit,
-                                  K = nfolds.crossfit, cv.glmnet.args = cv.glmnet.args, family = family,
-                                  predtype = "link", interactions = TRUE)
-    }
-
-    augment.func
+    result
 }
 
+subset_nuisance <- function(fun, index) {
+    subsetter <- attr(fun, "subset.rows")
+    if (is.null(subsetter)) fun else subsetter(index)
+}
+
+augmentation_values <- function(fun, x, y, trt, pi.x, match.id, newx = NULL, by.arm = FALSE) {
+    args <- names(formals(fun))
+    inputs <- list(x = x, y = y, trt = trt, pi.x = pi.x, match.id = match.id, newx = newx)
+    if (!all(c("x", "y") %in% args) || !all(args %in% names(inputs)))
+        stop("augment.func must accept x, y and optionally trt, pi.x, match.id and newx")
+    value <- do.call(fun, inputs[args])
+    n <- if (is.null(newx)) nrow(x) else nrow(newx)
+    if (by.arm) {
+        arms <- as.character(treatment_levels(trt))
+        if (!is.matrix(value) || !is.numeric(value) || nrow(value) != n || ncol(value) != 2L ||
+            !setequal(colnames(value), arms) || any(!is.finite(value) | value < 0))
+            stop("Supply a finite nonnegative matrix of arm means with columns named by treatment")
+        return(value[, arms, drop = FALSE])
+    }
+    value <- unname(drop(value))
+    if (!is.numeric(value) || !is.null(dim(value)) || length(value) != n ||
+        any(!is.finite(value))) stop("augment.func() must return one finite prediction per observation")
+    value
+}
 
 #' Creation of propensity fitting function
 #'
-#' @description Creates an propensity function that optionally utilizes cross-fitting
+#' @description Creates a propensity function that optionally uses cross-fitting
 #'
 #' @param crossfit A logical value indicating whether to use cross-fitting (\code{TRUE}) or not (\code{FALSE}).
 #' Cross-fitting is more computationally intensive, but helps to prevent overfitting, see Chernozhukov, et al. (2018)
@@ -119,10 +176,13 @@ create.augmentation.function <- function(family, crossfit = TRUE, nfolds.crossfi
 #' example, \code{cv.glmnet.args = list(type.measure = "mse", nfolds = 10)}. See \code{\link[glmnet]{cv.glmnet}} and \code{\link[glmnet]{glmnet}}
 #' for all possible options.
 #'
-#' @seealso \code{\link[personalized]{fit.subgroup}} for estimating ITRs and \code{\link[personalized]{create.propensity.function}} for creation of propensity functions
-#' @return A function which can be passed to the \code{augment.func} argument of the \code{\link[personalized]{fit.subgroup}} function.
+#' @seealso \code{\link{fit.subgroup}}, \code{\link{treatment.weights}},
+#' \link{method_weighting} and \link{method_a_learning}.
+#' @return A function returning probabilities for the second binary level
+#' or a named matrix for more arms. Invalid probabilities raise an error.
+#' Pass the function to the \code{propensity.func} argument of \code{\link{fit.subgroup}}.
 #' @references Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W., & Robins, J. (2018).
-#' Double/debiased machine learning for treatment and structural parameters \url{https://arxiv.org/abs/1608.00060}
+#' Double/debiased machine learning for treatment and structural parameters \doi{10.1111/ectj.12097}.
 #'
 #' @examples
 #' library(personalized)
@@ -170,250 +230,63 @@ create.augmentation.function <- function(family, crossfit = TRUE, nfolds.crossfi
 #' summary(subgrp.model)
 #'
 #' @export
-create.propensity.function <- function(crossfit = TRUE, nfolds.crossfit = 10, cv.glmnet.args = NULL)
-{
-
-    tm <- "auc"
-
-    nfolds.crossfit <- as.integer(nfolds.crossfit[1])
-    stopifnot(nfolds.crossfit > 1)
-
-    if (is.null(cv.glmnet.args))
-    {
-
-        cv.glmnet.args <- list(type.measure = tm, nfolds = 10)
+create.propensity.function <- function(crossfit = TRUE, nfolds.crossfit = 10, cv.glmnet.args = NULL) {
+    force(crossfit)
+    force(nfolds.crossfit)
+    force(cv.glmnet.args)
+    result <- function(x, trt, match.id = NULL) {
+        arms <- treatment_levels(trt)
+        n <- nrow(x)
+        k <- length(arms)
+        family <- if (k == 2L) "binomial" else "multinomial"
+        args <- nuisance_args(cv.glmnet.args, if (k == 2L) "auc" else "deviance")
+        trt <- factor(trt, levels = arms)
+        if (ncol(x) == 1L) x <- cbind(x, 1)
+        out <- matrix(NA_real_, n, k, dimnames = list(NULL, as.character(arms)))
+        for (test in nuisance_folds(n, crossfit, nfolds.crossfit, match.id)) {
+            train <- if (crossfit) setdiff(seq_len(n), test) else test
+            if (any(table(trt[train]) == 0L)) stop("Training fold is missing a treatment level")
+            fit <- fit_nuisance(x, trt, family, args, train, match.id)
+            p <- predict(fit, newx = x[test, , drop = FALSE], s = "lambda.1se", type = "response")
+            if (k == 2L) {
+                out[test, ] <- cbind(1 - p, p)
+            } else out[test, ] <- p[, as.character(arms), 1L, drop = FALSE]
+        }
+        p <- if (k == 2L) out[, 2L] else out
+        check_probabilities(p, trt, arms)
     }
-
-    cv.glmnet.args[c("x", "y", "family", "weights", "parallel")] <- NULL
-    cv.glmnet.args$parallel <- FALSE
-
-
-    if (!("type.measure" %in% names(cv.glmnet.args) ))
-    {
-        cv.glmnet.args$type.measure <- tm
+    if (!is.null(cv.glmnet.args$foldid)) attr(result, "subset.rows") <- function(index) {
+        cv.glmnet.args$foldid <- cv.glmnet.args$foldid[index]
+        create.propensity.function(crossfit, nfolds.crossfit, cv.glmnet.args)
     }
-
-    cv.glmnet.args
-
-    propensity.func <- function(x, trt)
-    {
-        glmnet_propensity_kfold_crossfit(x = x, trt = trt, use.crossfitting = crossfit,
-                                         K = nfolds.crossfit, cv.glmnet.args = cv.glmnet.args)
-    }
-
-    propensity.func
+    result
 }
 
-
-
-
-
-glmnet_aug_kfold_crossfit <- function(x, y, trt, wts = NULL,
-                                      use.crossfitting = TRUE,
-                                      K = 10,
-                                      predtype = c("link", "response"),
-                                      family = c("gaussian", "binomial", "poisson", "multinomial", "cox", "mgaussian"),
-                                      interactions = TRUE, cv.glmnet.args = NULL)
-{
-
-    predtype <- match.arg(predtype)
-    family   <- match.arg(family)
-
-
-    if (family == "binomial")
-    {
-        tm <- "auc"
-    } else
-    {
-        tm <- "mse"
-    }
-
-    if (is.null(cv.glmnet.args))
-    {
-
-        cv.glmnet.args <- list(type.measure = tm, nfolds = 10)
-    }
-
-    cv.glmnet.args[c("x", "y", "family", "weights", "parallel")] <- NULL
-    cv.glmnet.args$parallel <- FALSE
-
-
-    if (!("type.measure" %in% names(cv.glmnet.args) ))
-    {
-        cv.glmnet.args$type.measure <- tm
-    }
-
-    if (is.null(wts))
-    {
-        wts <- rep(1, NROW(x))
-    }
-
-    unique.trts <- attr(trt, "unique.trts")
-    if (is.null(unique.trts))
-    {
-        if (is.factor(trt))
-        {
-            # drop any unused levels of trt
-            trt         <- droplevels(trt)
-            unique.trts <- levels(trt)
-        } else
-        {
-            unique.trts <- sort(unique(trt))
-        }
-    }
-    n.trts      <- length(unique.trts)
-
-    if (interactions)
-    {
-        ## full model for nonzeroness
-        df_all <- data.frame(x, trt = trt)
-        df_1   <- data.frame(x, trt = unique.trts[2])
-        df_0   <- data.frame(x, trt = unique.trts[1])
-
-        mm_all <- model.matrix(~x*trt-1, data = df_all)
-        mm_1   <- model.matrix(~x*trt-1, data = df_1)
-        mm_0   <- model.matrix(~x*trt-1, data = df_0)
-    } else
-    {
-        mm_all <- x
-    }
-
-    n <- NROW(mm_all)
-
-    predvec <- numeric(n)
-
-    if (use.crossfitting)
-    {
-        foldid = sample(rep(seq(K), length = n))
-
-        for (i in seq(K))
-        {
-            which <- foldid == i
-
-            ## full model for nonzeroness
-            # glmfit_zero_main  <- cv.glmnet(y            = y[!which],
-            #                                x            = mm_all[!which,,drop=FALSE],
-            #                                weights      = wts[!which],
-            #                                family       = family,
-            #                                parallel     = FALSE,
-            #                                type.measure = type.measure)
-
-            glmfit_zero_main <- do.call(cv.glmnet, c(list(y = y[!which], x = mm_all[!which,,drop=FALSE],
-                                                          weights = wts[!which], family = family), cv.glmnet.args))
-
-            if (interactions)
-            {
-                ## get predictions for trt = 1 & -1
-                pred1_zerr <- unname(drop(predict(glmfit_zero_main, newx = mm_1[which,,drop=FALSE], s = "lambda.min", type = predtype)))
-                pred0_zerr <- unname(drop(predict(glmfit_zero_main, newx = mm_0[which,,drop=FALSE], s = "lambda.min", type = predtype)))
-
-                preds_cur <- rep(0, sum(which))
-                for (tt in 1:length(unique.trts))
-                {
-                    df_cur_trt    <- data.frame(x, trt = unique.trts[tt])
-                    mm_cur_trt    <- model.matrix(~x*trt-1, data = df_cur_trt)
-                    preds_cur <- preds_cur + unname(drop(predict(glmfit_zero_main,
-                                                                 newx = mm_cur_trt[which,,drop=FALSE],
-                                                                 s = "lambda.min", type = predtype)))
-                }
-                preds_cur <- preds_cur / length(unique.trts)
-
-                predvec[which] <- preds_cur
-            } else
-            {
-                ## get predictions for trt = 1 & -1
-                pred_zerr <- unname(drop(predict(glmfit_zero_main, newx = mm_all[which,,drop=FALSE], s = "lambda.min", type = predtype)))
-
-                predvec[which] <- pred_zerr
-            }
-
-        }
-    } else
-    {
-        glmfit_zero_main <- do.call(cv.glmnet, c(list(y = y, x = mm_all,
-                                                      weights = wts, family = family), cv.glmnet.args))
-
-        if (interactions)
-        {
-            ## get predictions for trt = 1 & -1
-            pred1_zerr <- unname(drop(predict(glmfit_zero_main, newx = mm_1, s = "lambda.min", type = predtype)))
-            pred0_zerr <- unname(drop(predict(glmfit_zero_main, newx = mm_0, s = "lambda.min", type = predtype)))
-
-            predvec <- 0.5 * (pred1_zerr + pred0_zerr)
-        } else
-        {
-            ## get predictions for trt = 1 & -1
-            pred_zerr <- unname(drop(predict(glmfit_zero_main, newx = mm_all, s = "lambda.min", type = predtype)))
-
-            predvec <- pred_zerr
-        }
-    }
-
-    predvec
+nuisance_args <- function(args, measure) {
+    if (is.null(args)) args <- list()
+    if (length(args) && (is.null(names(args)) || any(names(args) == "")))
+        stop("cv.glmnet.args must be named")
+    args[c("x", "y", "family", "weights", "parallel")] <- NULL
+    if (!is.null(args$offset)) stop("Nuisance model offsets require an explicit prediction function")
+    if (is.null(args$type.measure)) args$type.measure <- measure
+    args$parallel <- FALSE
+    args
 }
 
+nuisance_folds <- function(n, crossfit, k, match.id = NULL) {
+    if (!crossfit) return(list(seq_len(n)))
+    if (length(k) != 1L || !is.finite(k) || k != as.integer(k) || k < 2L || k > n)
+        stop("nfolds.crossfit must be an integer between 2 and the sample size")
+    split(seq_len(n), cv_folds(n, match.id, k, minimum = 2L))
+}
 
-
-glmnet_propensity_kfold_crossfit <- function(x, trt, use.crossfitting = TRUE, K = 10, cv.glmnet.args = NULL)
-{
-
-    n <- NROW(x)
-
-    tm <- "auc"
-
-    if (is.null(cv.glmnet.args))
-    {
-
-        cv.glmnet.args <- list(type.measure = tm, nfolds = 10)
+fit_nuisance <- function(x, y, family, args, train, match.id) {
+    if (!is.null(args$foldid)) {
+        if (length(args$foldid) != nrow(x)) stop("Nuisance foldid must cover the input sample")
+        args$foldid <- as.integer(factor(args$foldid[train]))
+        if (is.null(match.id) && length(unique(args$foldid)) < 3L)
+            stop("Nuisance foldid must leave at least three folds in each training sample")
     }
-
-    cv.glmnet.args[c("x", "y", "family", "parallel")] <- NULL
-    cv.glmnet.args$parallel <- FALSE
-
-
-    if (!("type.measure" %in% names(cv.glmnet.args) ))
-    {
-        cv.glmnet.args$type.measure <- tm
-    }
-
-    propensvec <- numeric(n)
-
-    if (use.crossfitting)
-    {
-        foldid = sample(rep(seq(K), length = n))
-
-        for (i in seq(K))
-        {
-            which <- foldid == i
-
-            ## propensity score model fit on K-1 folds
-            # glmfit_propens  <- cv.glmnet(y = trt[!which], x = x[!which,,drop=FALSE],
-            #                              family = "binomial", #parallel = TRUE,
-            #                              type.measure = type.measure)
-
-            glmfit_propens <- do.call(cv.glmnet, c(list(y = trt[!which], x = x[!which,,drop=FALSE],
-                                                        family = "binomial"), cv.glmnet.args))
-
-            ## get propensity scores for the held out fold
-            propensvec[which] <- unname(drop(predict(glmfit_propens, newx = x[which,,drop=FALSE],
-                                                     s = "lambda.1se", type = "response")))
-        }
-
-    } else
-    {
-        glmfit_propens <- do.call(cv.glmnet, c(list(y = trt, x = x, family = "binomial"), cv.glmnet.args))
-
-        ## get propensity scores for the held out fold
-        propensvec <- unname(drop(predict(glmfit_propens, newx = x, s = "lambda.1se", type = "response")))
-    }
-
-
-    ## propensity scores will never be outside of 0 or 1 and
-    ## shouldn't have missing values, but this code is a safety
-    ## check just in case
-    propensvec[is.na(propensvec)] <- mean(propensvec[!is.na(propensvec)])
-    propensvec[propensvec <= 0] <- 1e-5
-    propensvec[propensvec >= 1] <- 1 - 1e-5
-
-    propensvec
+    if (!is.null(match.id)) args <- cv_args(args, length(train), match.id[train])
+    do.call(cv.glmnet, c(list(x = x[train, , drop = FALSE], y = y[train], family = family), args))
 }

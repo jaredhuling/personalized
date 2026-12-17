@@ -1,7 +1,7 @@
-#' Plotting results for fitted subgroup identification models
+#' Plots of fitted and validated subgroup identification models
 #'
-#' @description Plots results for estimated subgroup treatment effects
-#' @seealso \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.
+#' @description Displays outcomes by treatment received and treatment
+#' recommended, or as a function of the estimated benefit score.
 #' @rdname plot
 #'
 #' @examples
@@ -43,8 +43,6 @@
 #'                            trt = trt01,
 #'                            propensity.func = prop.func,
 #'                            loss   = "sq_loss_lasso",
-#'                            # option for cv.glmnet,
-#'                            # better to use 'nfolds=10'
 #'                            nfolds = 3)              # option for cv.glmnet
 #'
 #' subgrp.model$subgroup.trt.effects
@@ -106,10 +104,10 @@ plot.subgroup_fitted <- function(x,
         res.2.plot$Recommended <- as.factor(res.2.plot$Recommended)
 
         res.2.plot$Received <- factor(res.2.plot$Received,
-                                      levels = levels(res.2.plot$Received)[match(x$trts, sort(x$trts))])
+                                      levels = as.character(x$trts))
 
         res.2.plot$Recommended <- factor(res.2.plot$Recommended,
-                                         levels = levels(res.2.plot$Recommended)[match(x$trts, sort(x$trts))])
+                                         levels = paste("Recommended", x$trts))
     }
 
 
@@ -132,10 +130,10 @@ plot.subgroup_fitted <- function(x,
 
     ## reorder factors how they were ordered originally
     avg.res.2.plot$Received <- factor(avg.res.2.plot$Received,
-                                      levels = levels(avg.res.2.plot$Received)[match(x$trts, sort(x$trts))])
+                                      levels = as.character(x$trts))
 
     avg.res.2.plot$Recommended <- factor(avg.res.2.plot$Recommended,
-                                         levels = levels(avg.res.2.plot$Recommended)[match(x$trts, sort(x$trts))])
+                                         levels = as.character(x$trts))
 
 
     if (type == "density")
@@ -153,13 +151,13 @@ plot.subgroup_fitted <- function(x,
         {
             pl.obj <- pl.obj + geom_vline(data = avg.res.2.plot.dens,
                                           aes(xintercept = Value),
-                                          size = 1.25) +
+                                          linewidth = 1.25) +
                 geom_vline(data = avg.res.2.plot.dens,
                            aes(xintercept = Value, colour = Received))
         }
     } else if (type == "boxplot")
     {
-        if (x$family == "binomial")
+        if (x$family == "binomial" && !startsWith(x$loss, "owl_"))
         {
             res.2.plot$Value <- as.factor(res.2.plot$Value)
             pl.obj <- ggplot(res.2.plot,
@@ -204,8 +202,13 @@ plot.subgroup_fitted <- function(x,
         {
             stop("Refit model and plot again.")
         }
-        res.2.plot <- data.frame(bs = benefit.scores, Received = trt, Outcome = y)
-        if (x$family == "binomial")
+        if (inherits(y, "Surv")) y <- log(y[, 1L])
+        res.2.plot <- data.frame(bs = as.vector(benefit.scores),
+                                 Received = rep(trt, NCOL(benefit.scores)),
+                                 Outcome = rep(y, NCOL(benefit.scores)))
+        if (NCOL(benefit.scores) > 1L)
+            res.2.plot$comparison <- rep(colnames(benefit.scores), each = NROW(benefit.scores))
+        if (x$family == "binomial" && !startsWith(x$loss, "owl_"))
         {
             pl.obj <- ggplot(res.2.plot,
                              aes(x = bs, y = Outcome,
@@ -229,11 +232,12 @@ plot.subgroup_fitted <- function(x,
                 scale_color_discrete(name = "Received") +
                 ggtitle("Individual Observations by Treatment Group")
         }
+        if (NCOL(benefit.scores) > 1L) pl.obj <- pl.obj + facet_grid(~ comparison)
     } else
     {
         pl.obj <- ggplot(avg.res.2.plot,
                          aes(x = Recommended, y = Value, group = Received)) +
-            geom_line(aes(colour = Received), size = 1.25, na.rm = TRUE) +
+            geom_line(aes(colour = Received), linewidth = 1.25, na.rm = TRUE) +
             geom_point(aes(colour = Received), size = 2, na.rm = TRUE) +
             theme(legend.position = "bottom") +
             scale_x_discrete(expand = c(0.25, 0.25)) +
@@ -242,4 +246,3 @@ plot.subgroup_fitted <- function(x,
     }
     pl.obj
 }
-

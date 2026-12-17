@@ -16,18 +16,17 @@ check.overlap(
 \arguments{
 \item{x}{The design matrix (not including intercept term)}
 
-\item{trt}{treatment vector with each element equal to a 0 or a 1, with 1 indicating
-treatment status is active.}
+\item{trt}{Vector of observed treatments.}
 
-\item{propensity.func}{function that inputs the design matrix x and the treatment vector trt and outputs
-the propensity score, ie Pr(trt = 1 | X = x). Function should take two arguments 1) x and 2) trt. See example below.
-For a randomized controlled trial this can simply be a function that returns a constant equal to the proportion
-of patients assigned to the treatment group, i.e.:
-\code{propensity.func = function(x, trt) 0.5}.}
+\item{propensity.func}{Function of \code{x} and \code{trt}. For two
+treatments a scalar or vector gives the probability of the second level.
+For three or more treatments a vector gives probabilities of the treatments
+received. To compare the probabilities of each treatment across treatment
+groups, return a matrix with one column named for each treatment.}
 
 \item{type}{Type of plot to create. Options are either a histogram (\code{type = "histogram"}) for each treatment
 group, a density (\code{type = "density"}) for each treatment group, or to plot both a density and histogram
-(\code{type = "code"})}
+(\code{type = "both"})}
 
 \item{bins}{integer number of bins for histograms when \code{type = "histogram"}}
 
@@ -93,8 +92,7 @@ propensity.multinom.lasso <- function(x, trt)
     propens <- drop(predict(gfit, newx = x, type = "response", s = "lambda.min",
                             nfolds = 5, alpha = 0))
 
-    # return the probability corresponding to the
-    # treatment that was observed
+    # Return all probabilities in treatment order.
     probs <- propens[,match(levels(trt), colnames(propens))]
 
     probs
@@ -107,4 +105,8 @@ check.overlap(x = x,
 
 
 
+}
+\seealso{
+\code{\link{create.propensity.function}},
+\code{\link{treatment.weights}} and \link{method_weighting}.
 }

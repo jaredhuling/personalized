@@ -1,3 +1,24 @@
+# personalized 0.2.9
+
+## Corrections
+
+* With three or more treatments, modified covariates models now compare fitted scores with the reference score. Using zero as the reference could lead to recommending an inferior treatment.
+* XGBoost now uses observation weights to fit each tree. Previously, the weights affected only the cross-validation error.
+* For two treatments, supplying a propensity score matrix now yields the same weights as supplying the probability of the second treatment. A-learning also uses the correct probability when the reference is reversed.
+* Logistic and Poisson models now include the fitted offset when estimating risk differences and differences in mean counts.
+* Validation uses the training sample cutoff and keeps matched sets together. Restricted mean survival times are compared over a common follow-up period.
+
+Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.subgroup()` before prediction, estimation of treatment effects or validation.
+
+## New features
+
+* Added a methods index (`?personalized_methods`) and help for each loss, e.g., `?sq_loss_group_angle`.
+* Added angle-based regression for multiple treatments. With squared error, the scalar regression supports ridge and group lasso penalties.
+* Added linear augmentation for Poisson loss with two treatments. It uses fitted means under both treatments and requires no offset for prediction.
+* Added logistic and Poisson losses for XGBoost.
+* Added multinomial propensity scores, overlap weights and effective sample sizes by treatment.
+* Added `policy.value()` to estimate the mean outcome under a fixed rule or compare two rules on independent randomized data.
+
 # personalized 0.2.8
 
 * Fixes latest CRAN errors

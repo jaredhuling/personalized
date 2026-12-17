@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_compare.R
 \name{plotCompare}
 \alias{plotCompare}
-\title{Plot a comparison results for fitted or validated subgroup identification models}
+\title{Comparison of fitted and validated subgroup identification models}
 \usage{
 plotCompare(
   ...,
@@ -11,24 +11,25 @@ plotCompare(
 )
 }
 \arguments{
-\item{...}{the fitted (model or validation) objects to be plotted. Must be either
-objects returned from \code{fit.subgroup()} or \code{validate.subgroup()}}
+\item{...}{Objects returned by \code{\link{fit.subgroup}} or
+\code{\link{validate.subgroup}}.}
 
-\item{type}{type of plot. \code{"density"} results in a density plot for the results
-across all observations (if \code{x} is from \code{fit.subgroup()}) or if \code{x} is from \code{validate.subgroup()}
-across iterations of either the bootstrap or training/test re-fitting. For the latter
-case the test results will be plotted. \code{"boxplot"} results in boxplots across all observations/iterations of either
-the bootstrap or training/test re-fitting. For the latter
-case the test results will be plotted. \code{"interaction"} creates an
-interaction plot for the different subgroups (crossing lines here means a meaningful subgroup).
-\code{"conditional"} plots smoothed (via a GAM smoother) means of the outcomes as a function of the estimated benefit score
-separately for the treated and untreated groups.}
+\item{type}{The \code{"boxplot"} and \code{"density"} options display
+individual outcomes for fitted models and estimated subgroup means across
+replications for validated models. The \code{"interaction"} plot compares
+mean outcomes by treatment received and treatment recommended.
 
-\item{avg.line}{boolean value of whether or not to plot a line for the average
-value in addition to the density (only valid for \code{type = "density"})}
+For \code{"conditional"}, all models must be of the same class. For
+fitted models, we plot the estimated mean outcome as a smooth function
+of the benefit score for each treatment. For validated models, we compare
+distributions of subgroup means across replications at each quantile cutoff.}
+
+\item{avg.line}{If \code{TRUE}, lines indicate the group means in
+density plots.}
 }
 \description{
-Plots comparison of results for estimated subgroup treatment effects
+Compares outcome distributions or estimated mean outcomes
+across subgroup identification models.
 }
 \examples{
 library(personalized)
@@ -69,16 +70,12 @@ subgrp.model <- fit.subgroup(x = x, y = y,
                            trt = trt01,
                            propensity.func = prop.func,
                            loss   = "sq_loss_lasso",
-                           # option for cv.glmnet,
-                           # better to use 'nfolds=10'
                            nfolds = 3)              # option for cv.glmnet
 
 
 subgrp.model.o <- fit.subgroup(x = x, y = y,
                            trt = trt01,
                            propensity.func = prop.func,
-                           # option for cv.glmnet,
-                           # better to use 'nfolds=10'
                            loss   = "owl_logistic_flip_loss_lasso",
                            nfolds = 3)
 
@@ -86,6 +83,6 @@ plotCompare(subgrp.model, subgrp.model.o)
 
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models and
-\code{\link[personalized]{validate.subgroup}} for function which creates validation results.
+\code{\link{plot.subgroup_fitted}} for the interpretation of
+the plots.
 }

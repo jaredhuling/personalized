@@ -2,7 +2,7 @@
 % Please edit documentation in R/validate_subgroup.R
 \name{validate.subgroup}
 \alias{validate.subgroup}
-\title{Validating fitted subgroup identification models}
+\title{Validation of subgroup identification models}
 \usage{
 validate.subgroup(
   model,
@@ -14,52 +14,50 @@ validate.subgroup(
 )
 }
 \arguments{
-\item{model}{fitted model object returned by \code{fit.subgroup()} function}
+\item{model}{A model fitted by \code{\link{fit.subgroup}} with \code{retcall = TRUE}.}
 
-\item{B}{integer. number of bootstrap replications or refitting replications.}
+\item{B}{Number of replications, an integer of at least two.}
 
-\item{method}{validation method. \code{"boot_bias_correction"} for the bootstrap
-bias correction method of Harrell, et al (1996) or \code{"training_test_replication"}
-for repeated training and test splitting of the data (\code{train.fraction} should be specified
-for this option)}
+\item{method}{With \code{"training_test_replication"}, we fit the model on
+each training sample and estimate subgroup effects on the corresponding
+test sample. With \code{"boot_bias_correction"}, we estimate and subtract
+the optimism in the original estimates using the bootstrap (Harrell et al., 1996).}
 
-\item{train.fraction}{fraction (between 0 and 1) of samples to be used for training in
-training/test replication. Only used for \code{method = "training_test_replication"}}
+\item{train.fraction}{Proportion of observations or matched sets assigned to the training
+sample in each split. Applies only to \code{"training_test_replication"}.}
 
-\item{benefit.score.quantiles}{a vector of quantiles (between 0 and 1) of the benefit score values
-for which to return bootstrapped information about the subgroups. ie if one of the quantile values is 0.5, the
-median value of the benefit scores will be used as a cutoff to determine subgroups and summary statistics
-will be returned about these subgroups}
+\item{benefit.score.quantiles}{Probabilities strictly between 0 and 1.
+We use the corresponding quantiles of the training sample benefit scores
+as additional cutoffs. For example, \code{0.5} gives the training sample median.}
 
-\item{parallel}{Should the loop over replications be parallelized? If \code{FALSE}, then no, if \code{TRUE}, then yes.
-If user sets \code{parallel = TRUE} and the fitted \code{fit.subgroup()} object uses the parallel version of
-an internal model, say for \code{cv.glmnet()}, then the internal parallelization will be overridden so as
-not to create a conflict of parallelism.}
+\item{parallel}{If \code{TRUE}, replications run in parallel when a
+\code{foreach} backend is registered. This option also sets
+\code{parallel = FALSE} in the model fitting call to avoid nested parallelism.}
 }
 \value{
 An object of class \code{"subgroup_validated"}
-\item{avg.results}{Estimates of average conditional treatment effects when
-subgroups are determined based on the provided cutoff value for the benefit score. For example,
-if \code{cutoff = 0} and there is a treatment and control only, then the treatment is
-recommended if the benefit score is greater than 0.}
-\item{se.results}{Standard errors of the estimates from \code{avg.estimates}}
-\item{boot.results}{Contains the individual results for each replication. \code{avg.results} is comprised
-of averages of the values from \code{boot.results}}
-\item{avg.quantile.results}{Estimates of average conditional treatment effects when
-subgroups are determined based on different quntile cutoff values for the benefit score. For example,
-if \code{benefit.score.quantiles = 0.75} and there is a treatment and control only, then the treatment is
-recommended if the benefit score is greater than the 75th upper quantile of all benefit scores. If multiple quantile
-values are provided, e.g. \code{benefit.score.quantiles = c(0.15, 0.5, 0.85)}, then results will be provided
-for all quantile levels.}
-\item{se.quantile.results}{Standard errors corresponding to \code{avg.quantile.results}}
-\item{boot.results.quantiles}{Contains the individual results for each replication. \code{avg.quantile.results} is comprised
-of averages of the values from \code{boot.results.quantiles}}
-\item{family}{Family of the outcome. For example, \code{"gaussian"} for continuous outcomes}
-\item{method}{Method used for subgroup identification model. Weighting or A-learning}
-\item{n.trts}{The number of treatment levels}
-\item{comparison.trts}{All treatment levels other than the reference level}
-\item{reference.trt}{The reference level for the treatment. This should usually be the control group/level}
-\item{larger.outcome.better}{If larger outcomes are preferred for this model}
+\item{avg.results}{Averages of the subgroup estimates across replications
+using the cutoff specified in \code{fit.subgroup()}.}
+\item{se.results}{Between-replication standard deviations for \code{avg.results}.}
+\item{boot.results}{Results for each replication, including coefficient
+estimates when available.}
+\item{avg.quantile.results}{Averages of the subgroup estimates for each
+quantile specified in \code{benefit.score.quantiles}.}
+\item{se.quantile.results}{Between-replication standard deviations for
+\code{avg.quantile.results}.}
+\item{boot.results.quantiles}{Results for each replication and quantile.}
+\item{valid.replicates}{Number of finite estimates of each subgroup effect
+at the cutoff specified in \code{fit.subgroup()}.}
+\item{target}{Target population.}
+\item{tau}{Time horizon for restricted mean survival, when applicable.}
+\item{family}{Outcome family.}
+\item{loss}{Loss used to fit the benefit score.}
+\item{method}{Method used for subgroup identification.}
+\item{n.trts}{Number of treatment levels.}
+\item{trts}{Treatment levels.}
+\item{comparison.trts}{Treatment levels other than the reference.}
+\item{reference.trt}{Reference treatment.}
+\item{larger.outcome.better}{Whether larger outcomes are preferable.}
 \item{cutpoint}{Benefit score cutoff value used for determining subgroups}
 \item{val.method}{Method used for validation}
 \item{iterations}{Number of replications used in the validation process}
@@ -67,30 +65,24 @@ of averages of the values from \code{boot.results.quantiles}}
 \item{nvars}{Number of variables in \code{x} provided to \code{\link[personalized]{fit.subgroup}}}
 }
 \description{
-Validates subgroup treatment effects for fitted
- subgroup identification model class of Chen, et al (2017)
+Estimates subgroup treatment effects by repeated sample
+splitting or bootstrap bias correction.
 }
 \details{
-Estimates of various quantities conditional on subgroups and treatment statuses are provided and displayed
-via the \code{\link[personalized]{print.subgroup_validated}} function:
-\describe{
-\item{"Conditional expected outcomes"}{ The first results shown when printing
-a \code{subgroup_validated} object are estimates of the expected outcomes conditional on
-the estimated subgroups (i.e. which subgroup is 'recommended' by the model) and conditional
-on treatment/intervention status. If there are two total treatment options, this results in a 2x2 table
-of expected conditional outcomes. }
-\item{"Treatment effects conditional on subgroups"}{ The second results shown when printing
-a \code{subgroup_validated} object are estimates of the expected outcomes conditional on
-the estimated subgroups. If the treatment takes levels \eqn{j \in \{1, \dots, K\}}, a total of \eqn{K}
-conditional treatment effects will be shown. For example, of the outcome is continuous, the
-\eqn{j}th conditional treatment effect is defined as \eqn{E(Y|Trt = j, Subgroup=j) - E(Y|Trt = j, Subgroup =/= j)}},
-where \eqn{Subgroup=j} if treatment \eqn{j} is recommended, i.e. treatment \eqn{j} results in the largest/best
-expected potential outcomes given the fitted model.
-\item{"Overall treatment effect conditional on subgroups "}{ The third quantity displayed shows the overall improvement
-in outcomes resulting from all treatment recommendations. This is essentially an average over all of the
-conditional treatment effects weighted by the proportion of the population recommended each respective
-treatment level.}
-}
+We estimate weighted means within combinations of treatment
+received and treatment recommended. For each recommendation we compare
+patients who received that treatment with patients who received any
+other treatment. The overall contrast compares all patients who received
+the recommended treatment with all patients who received another treatment.
+See \code{\link{subgroup.effects}} for the definitions and
+\code{\link{policy.value}} for evaluation of a fixed treatment rule.
+
+We estimate cutoffs in each training sample and retain the original
+design weights for observations in the evaluation sample. Estimation
+of the propensity scores must exclude the outcome. The standard deviations
+describe variation across replications. They do not quantify sampling
+uncertainty in the value of the estimated treatment rule. Empty cells
+yield missing estimates.
 }
 \examples{
 library(personalized)
@@ -131,8 +123,6 @@ subgrp.model <- fit.subgroup(x = x, y = y,
                              trt = trt01,
                              propensity.func = prop.func,
                              loss   = "sq_loss_lasso",
-                             # option for cv.glmnet,
-                             # better to use 'nfolds=10'
                              nfolds = 3)
 
 
@@ -154,7 +144,7 @@ xbeta.test <- xbeta.test + delta.test * trt.test
 y.test <- drop(xbeta.test) + rnorm(10 * n.obs, sd = 2)
 
 valmod <- validate.subgroup(subgrp.model, B = 2,
-                            method = "training_test",
+                            method = "training_test_replication",
                             train.fraction = 0.75)
 valmod
 
@@ -163,17 +153,16 @@ print(valmod, which.quant = c(4, 5))
 }
 \references{
 Chen, S., Tian, L., Cai, T. and Yu, M. (2017), A general statistical framework for subgroup identification
-and comparative treatment scoring. Biometrics. doi:10.1111/biom.12676
+and comparative treatment scoring. Biometrics. \doi{10.1111/biom.12676}.
 
 Harrell, F. E., Lee, K. L., and Mark, D. B. (1996). Tutorial in biostatistics multivariable prognostic models: issues in developing models,
 evaluating assumptions and adequacy, and measuring and reducing errors. Statistics in medicine, 15, 361-387.
-doi:10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4
+\url{https://pubmed.ncbi.nlm.nih.gov/8668867/}
 
-Huling. J.D. and Yu, M. (2021), Subgroup Identification Using the personalized Package.
-Journal of Statistical Software 98(5), 1-60. doi:10.18637/jss.v098.i05
+Huling, J.D. and Yu, M. (2021), Subgroup Identification Using the personalized Package.
+Journal of Statistical Software 98(5), 1-60. \doi{10.18637/jss.v098.i05}.
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models,
-\code{\link[personalized]{plot.subgroup_validated}} for plotting of validation results, and
-\code{\link[personalized]{print.subgroup_validated}} for arguments for printing options for \code{validate.subgroup()}.
+\code{\link{fit.subgroup}}, \code{\link{plot.subgroup_validated}}
+and \code{\link{print.subgroup_validated}}.
 }

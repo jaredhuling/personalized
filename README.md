@@ -1,67 +1,98 @@
-
 [![version](http://www.r-pkg.org/badges/version/personalized)](https://cran.r-project.org/package=personalized)
-[![Appveyor Build
-Status](https://ci.appveyor.com/api/projects/status/github/jaredhuling/personalized?branch=master&svg=true)](https://ci.appveyor.com/project/jaredhuling/personalized)
+[![R package checks](https://github.com/jaredhuling/personalized/actions/workflows/check.yaml/badge.svg)](https://github.com/jaredhuling/personalized/actions/workflows/check.yaml)
 [![codecov](https://codecov.io/gh/jaredhuling/personalized/branch/master/graph/badge.svg)](https://app.codecov.io/gh/jaredhuling/personalized)
 [![](http://cranlogs.r-pkg.org/badges/personalized)](https://cran.r-project.org/package=personalized)
 
 <img src="man/figures/sticker.png" align="right" width="15%" height="15%" />
 
-# Overview of ‘personalized’
+# Overview of `personalized`
 
-The ‘personalized’ package is designed for the analysis of data where
-the effect of a treatment or intervention may vary for different
-patients. It can be used for either data from randomized controlled
-trials or observational studies and is not limited specifically to the
-analysis of medical data.
+The `personalized` package implements the subgroup identification
+framework of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676)
+for randomized trials and observational studies. We estimate how
+treatment benefit varies with patient characteristics, compare outcomes
+within the resulting subgroups and assess the fitted rule by resampling.
 
-The personalized package provides estimation methods for subgroup
-identification under the framework of [Chen et al
-(2017)](https://doi.org/10.1111/biom.12676). It
-also provides routines for valid estimation of the subgroup-specific
-treatment effects.
+## Methods
 
-<img src="vignettes/usage_overview-1.png" width="100%" />
+See `?personalized_methods` for an index of the methods in
+`fit.subgroup()`. Each loss has a help topic. For example,
+`?sq_loss_group_angle` describes how the group lasso selects covariates
+across treatments. The vignette
+`vignette("methods", package = "personalized")` gives the loss
+functions, the interpretation of the scores and references for each
+method.
+
+## Development version
+
+When we fit a logistic or Poisson regression with an offset, the
+estimated treatment effect depends on both the benefit score and the
+offset. Use `treatment.effects(fit)` to obtain estimated differences in
+probabilities or mean counts. Both losses are available with gradient
+boosted trees for binary treatments. For counts,
+`poisson_loss_augmented` uses a linear correction based on the estimated
+mean under each treatment. We only need these estimates when fitting the
+model.
+
+For three or more treatments, `sq_loss_angle` fits the multivariate
+regression of Qi, Liu, Fu and Liu (2020). The options
+`sq_loss_rd_angle`, `logistic_loss_angle` and `poisson_loss_angle` use
+simplex contrasts in a penalized regression for the observed response.
+With `sq_loss_group_angle` we can select covariates jointly across
+treatments in the scalar squared error regression.
+
+For an independently evaluated rule in a randomized trial,
+`policy.value()` estimates the mean outcome under the rule or the
+difference in means under two rules. The default in `fit.subgroup()` is
+population weighting. To estimate subgroup effects in the overlap
+population, specify `target = "overlap"` and check
+`fit$weight.diagnostics`.
+
+Models saved with 0.2.8 lack the weights stored by 0.2.9. Rerun
+`fit.subgroup()` before prediction or validation. See
+[NEWS](https://github.com/jaredhuling/personalized/blob/HEAD/NEWS.md)
+for changes to treatment recommendations and effect estimates.
+
+<img src="vignettes/usage_overview-1.png" alt="" width="100%" />
 
 ## Documentation
 
-[Documentation](https://jaredhuling.org/personalized/)
+- [Package website](https://jaredhuling.org/personalized/)
+- [Examples of subgroup identification and
+  validation](https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html)
+- [Function
+  reference](https://jaredhuling.org/personalized/reference/index.html)
 
--   [Tutorial /
-    Vignette](https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html) -
-    tutorial of statistical methodology and usage of the package
+# Installation
 
--   [Function help
-    files](https://jaredhuling.org/personalized/reference/index.html)
-
-# Installing the ‘personalized’ package
-
-Install from CRAN using:
+The released version is available from CRAN.
 
 ``` r
 install.packages("personalized")
 ```
 
-or install the development version using the **devtools** package:
+The development version is available from GitHub.
 
 ``` r
 devtools::install_github("jaredhuling/personalized")
 ```
 
-or by cloning and building using `R CMD INSTALL`
+For a local copy of the repository, use `R CMD INSTALL personalized`
+from the parent directory.
 
-# Quick Usage Overview
+# Example with two treatments
 
-Load the package:
+We use simulated data with a continuous outcome and two treatments,
+`Ctrl` and `Trt`.
 
 ``` r
 library(personalized)
 ```
 
-### Create a propensity score model
+## Propensity score estimation
 
-(it should be a function which inputs covariates and treatments and
-returns propensity score):
+The propensity function returns the estimated probability of receiving
+`Trt` given the covariates.
 
 ``` r
 prop.func <- function(x, trt)
@@ -75,7 +106,7 @@ prop.func <- function(x, trt)
 }
 ```
 
-### Fit a model to estimate subgroup:
+## Estimation of the benefit score
 
 ``` r
 subgrp.model <- fit.subgroup(x = x, y = y,
@@ -85,114 +116,117 @@ subgrp.model <- fit.subgroup(x = x, y = y,
                              nfolds = 5)              # option for cv.glmnet
 ```
 
-### Display estimated subgroups and variables selected which determine the subgroups:
+## Estimated subgroups and selected covariates
 
 ``` r
 summary(subgrp.model)
 ```
 
-    ## family:    gaussian 
-    ## loss:      sq_loss_lasso 
-    ## method:    weighting 
-    ## cutpoint:  0 
-    ## propensity 
-    ## function:  propensity.func 
-    ## 
-    ## benefit score: f(x), 
+    ## Target population  population
+    ## family:    gaussian
+    ## loss:      sq_loss_lasso
+    ## method:    weighting
+    ## cutpoint:  0
+    ## propensity
+    ## function:  propensity.func
+    ##
+    ## benefit score: f(x),
     ## Trt recom = Trt*I(f(x)>c)+Ctrl*I(f(x)<=c) where c is 'cutpoint'
-    ## 
+    ##
     ## Average Outcomes:
     ##                Recommended Ctrl    Recommended Trt
     ## Received Ctrl -3.9319 (n = 109) -21.2055 (n = 122)
     ## Received Trt  -25.078 (n = 112)   -8.326 (n = 157)
-    ## 
+    ##
     ## Treatment effects conditional on subgroups:
-    ## Est of E[Y|T=Ctrl,Recom=Ctrl]-E[Y|T=/=Ctrl,Recom=Ctrl] 
-    ##                                      21.1461 (n = 221) 
-    ##     Est of E[Y|T=Trt,Recom=Trt]-E[Y|T=/=Trt,Recom=Trt] 
-    ##                                      12.8795 (n = 279) 
-    ## 
-    ## NOTE: The above average outcomes are biased estimates of
-    ##       the expected outcomes conditional on subgroups. 
-    ##       Use 'validate.subgroup()' to obtain unbiased estimates.
-    ## 
+    ## Est of E[Y|T=Ctrl,Recom=Ctrl]-E[Y|T=/=Ctrl,Recom=Ctrl]
+    ##                                      21.1461 (n = 221)
+    ##     Est of E[Y|T=Trt,Recom=Trt]-E[Y|T=/=Trt,Recom=Trt]
+    ##                                      12.8795 (n = 279)
+    ##
+    ## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.
+    ##
     ## ---------------------------------------------------
-    ## 
-    ## Benefit score quantiles (f(X) for Trt vs Ctrl): 
-    ##      0%     25%     50%     75%    100% 
-    ## -9.2792 -1.8237  0.5011  2.5977  9.6376 
-    ## 
+    ##
+    ## Benefit score quantiles (f(X) for Trt vs Ctrl):
+    ##      0%     25%     50%     75%    100%
+    ## -9.2792 -1.8237  0.5011  2.5977  9.6376
+    ##
     ## ---------------------------------------------------
-    ## 
-    ## Summary of individual treatment effects: 
+    ##
+    ## Summary of individual treatment effects:
     ## E[Y|T=Trt, X] - E[Y|T=Ctrl, X]
-    ## 
-    ##     Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
-    ## -18.5583  -3.6474   1.0023   0.9507   5.1954  19.2753 
-    ## 
-    ## ---------------------------------------------------
-    ## 
-    ## 5 out of 50 interactions selected in total by the lasso (cross validation criterion).
-    ## 
-    ## The first estimate is the treatment main effect, which is always selected. 
-    ## Any other variables selected represent treatment-covariate interactions.
-    ## 
-    ##             Trt     V2     V11     V17    V32    V35
-    ## Estimate 0.5463 0.9827 -0.4356 -0.1532 0.0326 0.1007
+    ##
+    ##     Min.  1st Qu.   Median     Mean  3rd Qu.     Max.
+    ## -18.5583  -3.6474   1.0023   0.9507   5.1954  19.2753
+    ## Benefit score coefficients
+    ## 5 of 50 predictors selected
+    ##             Trt-vs-Ctrl
+    ## (Intercept)      0.5463
+    ## V2               0.9827
+    ## V11             -0.4356
+    ## V17             -0.1532
+    ## V32              0.0326
+    ## V35              0.1007
 
-### Use repeated train and test splitting to estimate subgroup treatment effects:
+## Validation by repeated training and test splits
 
 ``` r
 val.model <- validate.subgroup(subgrp.model, B = 100,
-                               method = "training_test",
+                               method = "training_test_replication",
                                train.fraction = 0.75)
 ```
 
-### Display estimated subgroup treatment effects:
+## Subgroup effect estimates
 
 ``` r
 print(val.model, digits = 2, sample.pct = TRUE)
 ```
 
-    ## family:  gaussian 
-    ## loss:    sq_loss_lasso 
-    ## method:  weighting 
-    ## 
-    ## validation method:  training_test_replication 
-    ## cutpoint:           0 
-    ## replications:       100 
-    ## 
-    ## benefit score: f(x), 
+    ## Target population  population
+    ## family:  gaussian
+    ## loss:    sq_loss_lasso
+    ## method:  weighting
+    ##
+    ## validation method:  training_test_replication
+    ## cutpoint:           0
+    ## replications:       100
+    ##
+    ## benefit score: f(x),
     ## Trt recom = Trt*I(f(x)>c)+Ctrl*I(f(x)<=c) where c is 'cutpoint'
-    ## 
+    ##
     ## Average Test Set Outcomes:
-    ##                         Recommended Ctrl           Recommended Trt
-    ## Received Ctrl  -9.56 (SE = 7.98, 19.88%) -18.62 (SE = 6.72, 26.5%)
-    ## Received Trt  -16.64 (SE = 6.85, 23.23%) -13.41 (SE = 7.8, 30.39%)
-    ## 
+    ##                                    Recommended Ctrl
+    ## Received Ctrl -10.93 (resampling SD = 8.22, 20.09%)
+    ## Received Trt  -15.55 (resampling SD = 6.49, 23.76%)
+    ##                                    Recommended Trt
+    ## Received Ctrl -17.12 (resampling SD = 6.6, 26.11%)
+    ## Received Trt   -14.7 (resampling SD = 8.8, 30.04%)
+    ##
     ## Treatment effects conditional on subgroups:
-    ## Est of E[Y|T=Ctrl,Recom=Ctrl]-E[Y|T=/=Ctrl,Recom=Ctrl] 
-    ##                              6.54 (SE = 10.49, 43.11%) 
-    ##     Est of E[Y|T=Trt,Recom=Trt]-E[Y|T=/=Trt,Recom=Trt] 
-    ##                              5.21 (SE = 11.06, 56.89%) 
-    ## 
-    ## Est of 
-    ## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                 
-    ## 2.91 (SE = 8.29)
+    ## Est of E[Y|T=Ctrl,Recom=Ctrl]-E[Y|T=/=Ctrl,Recom=Ctrl]
+    ##                   4.62 (resampling SD = 12.93, 43.85%)
+    ##     Est of E[Y|T=Trt,Recom=Trt]-E[Y|T=/=Trt,Recom=Trt]
+    ##                   2.42 (resampling SD = 11.29, 56.15%)
+    ##
+    ## Est of
+    ## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:
+    ## 0.12 (resampling SD = 6.53)
 
-Visualize subgroup-specific treatment effect estimates across
-training/testing iterations:
+The plot displays the distribution of the estimated mean outcomes across
+test samples.
 
 ``` r
 plot(val.model)
 ```
 
-<img src="vignettes/vis_val-1.png" width="75%" style="display: block; margin: auto;" />
+<img src="vignettes/vis_val-1.png" alt="" width="75%" style="display: block; margin: auto;" />
 
-### Investigate the marginal characteristics of the two estimated subgroups
+## Covariate distributions within subgroups
 
-Here we only display covariates with a significantly different mean
-value (at level 0.05)
+We display the covariates with unadjusted p-values below 0.05. Since
+these covariates were used to estimate the subgroups, the comparisons
+are descriptive.
 
 ``` r
 summ <- summarize.subgroups(subgrp.model)
@@ -204,9 +238,7 @@ print(summ, p.value = 0.05)
     ## V11           1.1279         -0.7963      1.924          0.1914         0.1572
     ## V17           0.8053         -0.3715      1.177          0.2170         0.1736
 
-## Accessing Help Files for Main Functions of `personalized`
-
-Access help files for the main functions of the `personalized` package:
+## Function documentation
 
 ``` r
 ?fit.subgroup

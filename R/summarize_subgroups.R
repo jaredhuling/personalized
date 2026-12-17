@@ -52,7 +52,7 @@ summarize.subgroups.default <- function(x, subgroup, ...)
     for (t in 1:n.trts)
     {
         ## means within each subgroup
-        compare.mat[,t] <- colMeans(x[subgroup == unique.trts[t], ])
+        compare.mat[,t] <- colMeans(x[subgroup == unique.trts[t], , drop = FALSE])
     }
 
     for (v in 1:n.vars)
@@ -62,51 +62,21 @@ summarize.subgroups.default <- function(x, subgroup, ...)
         for (t in 1:n.trts)
         {
 
-            if (var.levels[v] > 2)
-            {
-                ## standard errors within each subgroup
-                compare.mat[v,n.trts + 2 * choose(n.trts, 2) + t] <-
-                    sd(x[subgroup == unique.trts[t], v]) / sqrt(sum(subgroup == unique.trts[t]))
-
-                if (t < n.trts)
-                {
-                    for (k in (t + 1):n.trts)
-                    {
-                        ct <- ct + 1
-                        ## run t.test for contin vars
-                        tt <- t.test(x[subgroup == unique.trts[t], v], x[subgroup == unique.trts[k], v])
-                        compare.mat[v, n.trts + choose(n.trts, 2) + ct] <- tt$p.value
-                    }
+            values <- x[subgroup == unique.trts[t], v]
+            compare.mat[v, n.trts + 2 * choose(n.trts, 2) + t] <- sd(values) / sqrt(length(values))
+            if (t == n.trts) next
+            for (k in (t + 1):n.trts) {
+                ct <- ct + 1
+                other <- x[subgroup == unique.trts[k], v]
+                p <- NA_real_
+                if (var.levels[v] > 2) {
+                    p <- tryCatch(t.test(values, other)$p.value, error = function(e) NA_real_)
+                } else if (length(unique(c(values, other))) == 2L) {
+                    idx <- subgroup %in% unique.trts[c(t, k)]
+                    p <- tryCatch(chisq.test(subgroup[idx], x[idx, v])$p.value,
+                                  warning = function(w) fisher.test(subgroup[idx], x[idx, v])$p.value)
                 }
-            } else
-            {
-                if (t < n.trts)
-                {
-                    for (k in (t + 1):n.trts)
-                    {
-                        ct <- ct + 1
-
-                        sub.idx <- subgroup == unique.trts[t] | subgroup == unique.trts[k]
-                        ## run chi squared test for binary vars
-                        if (length(unique(x[sub.idx, v])) > 1 & sum(sub.idx) > 2)
-                        {
-                            messg <- tryCatch(cst <- chisq.test(subgroup[sub.idx], x[sub.idx, v]),
-                                              warning = function(w) return(w))
-
-                            if(is(messg[[2]], "warning"))
-                            {
-                                #cst <- chisq.test(subgroup[sub.idx], x[sub.idx, v],
-                                #                  simulate.p.value = TRUE)
-                                cst <- fisher.test(subgroup[sub.idx], x[sub.idx, v])
-                            }
-
-                            compare.mat[v, n.trts + choose(n.trts, 2) + ct] <- cst$p.value
-                        } else
-                        {
-                            compare.mat[v, n.trts + choose(n.trts, 2) + ct] <- NA
-                        }
-                    }
-                }
+                compare.mat[v, n.trts + choose(n.trts, 2) + ct] <- p
             }
 
         }
@@ -192,7 +162,7 @@ summarize.subgroups.default <- function(x, subgroup, ...)
 #' comp <- summarize.subgroups(subgrp.model)
 #' print(comp, p.value = 0.01)
 #'
-#' # or we can simply supply the matrix x and the subgroups
+#' # Subgroups defined by the sign of the estimated benefit score
 #' comp2 <- summarize.subgroups(x, subgroup = 1 * (subgrp.model$benefit.scores > 0))
 #'
 #' print(comp2, p.value = 0.01)
@@ -241,4 +211,3 @@ print.subgroup_summary <- function(x, p.value = 0.001, digits = max(getOption('d
     }
     print.data.frame(compare.mat[,-pidx], digits = digits, quote = FALSE, right = TRUE, na.print = "NA", ...)
 }
-

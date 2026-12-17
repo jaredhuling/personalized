@@ -3,42 +3,42 @@
 \name{predict.subgroup_fitted}
 \alias{predict.subgroup_fitted}
 \alias{predict.wksvm}
-\title{Function to predict either benefit scores or treatment recommendations}
+\title{Prediction of benefit scores and treatment recommendations}
 \usage{
 \method{predict}{subgroup_fitted}(
   object,
   newx,
   type = c("benefit.score", "trt.group"),
-  cutpoint = 0,
+  cutpoint = object$threshold,
   ...
 )
 
 \method{predict}{wksvm}(object, newx, type = c("class", "linear.predictor"), ...)
 }
 \arguments{
-\item{object}{fitted object returned by \code{validate.subgrp()} function.
+\item{object}{A model fitted by \code{\link{fit.subgroup}} or, for
+\code{predict.wksvm()}, by \code{\link{weighted.ksvm}}.}
 
-For \code{predict.wksvm()}, this should be a fitted \code{wksvm} object from the \code{weighted.ksvm()} function}
+\item{newx}{Design matrix with the predictors in their original order.}
 
-\item{newx}{new design matrix for which predictions will be made}
+\item{type}{Use \code{"benefit.score"} for the estimated scores and
+\code{"trt.group"} for the recommended treatments. For \code{predict.wksvm()},
+\code{"class"} returns the predicted class and \code{"linear.predictor"}
+returns the fitted decision function.}
 
-\item{type}{type of prediction. \code{type = "benefit.score"} results in predicted benefit scores and
-\code{type = "trt.group"} results in prediction of recommended treatment group.
+\item{cutpoint}{Cutoff for recommending a comparison treatment in place
+of the reference treatment. The default uses the numeric cutoff stored
+at fitting. If we specify \code{"median"} or a percentile such as
+\code{"quant75"} in the prediction call, the cutoff is calculated from
+the scores for \code{newx}. The recommendation for a patient can then
+depend on the other patients in \code{newx}. See \code{\link{fit.subgroup}}
+for the direction of the comparison.}
 
-For \code{predict.wksvm()}, \code{type = 'class'} yields predicted
-class and \code{type = 'linear.predictor'} yields estimated function (the sign of which is the estimated class)}
-
-\item{cutpoint}{numeric value for patients with benefit scores above which
-(or below which if \code{larger.outcome.better = FALSE})
-will be recommended to be in the treatment group. Can also set \code{cutpoint = "median"}, which will
-use the median value of the benefit scores as the cutpoint or can set specific quantile values via \code{"quantx"}
-where \code{"x"} is a number between 0 and 100 representing the quantile value; e.g. \code{cutpoint = "quant75"}
-will use the 75th perent upper quantile of the benefit scores as the quantile.}
-
-\item{...}{not used}
+\item{...}{Unused.}
 }
 \description{
-Predicts benefit scores or treatment recommendations based on a fitted subgroup identification model
+Computes benefit scores or treatment recommendations for
+new observations.
 
 Function to obtain predictions for weighted ksvm objects
 }
@@ -89,7 +89,8 @@ benefit.scores <- predict(subgrp.model, newx = x, type = "benefit.score")
 rec.trt.grp <- predict(subgrp.model, newx = x, type = "trt.group")
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.
+\link{personalized_methods} for the scale of the benefit scores,
+\code{\link{fit.subgroup}} and \code{\link{treatment.effects}}.
 
 \code{\link[personalized]{weighted.ksvm}} for fitting \code{weighted.ksvm} objects
 }

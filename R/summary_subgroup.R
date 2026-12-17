@@ -14,138 +14,42 @@ summary.subgroup_fitted <- function(object, digits = max(getOption('digits')-3, 
 {
     print.subgroup_fitted(object, digits, ...)
 
-    ## have special summary info printed for cv.glmnet objects
-    if (class(object$model)[1] == "cv.glmnet")
-    {
-        est.coef <- predict(object$model, type = "coef", s = "lambda.min")
-
-
-        nsel <- 0
-        ntot <- 0
-        if (is.list(est.coef))
-        {
-            for (cl in 1:length(est.coef))
-            {
-                nsel <- nsel + sum(est.coef[[cl]][-1] != 0)
-                ntot <- ntot + length(as.vector(est.coef[[cl]][-1]))
-            }
-        } else
-        {
-            # drop unused intercept
-            nsel <- sum(as.vector(est.coef)[-1] != 0)
-            ntot <- length(as.vector(est.coef)[-1])
-        }
-
-        ## if variables are selected print out how many are selected
-        ## and their coefficient estimates
-
-        cat("\n---------------------------------------------------\n\n")
-
-        cat(nsel - object$n.trts + 1 - 1 * (grepl("owl_", object$loss) & object$n.trts > 2),
-            "out of",
-            ntot - object$n.trts + 1 - 1 * (grepl("owl_", object$loss) & object$n.trts > 2),
-            "interactions selected in total by the lasso (cross validation criterion).\n\n")
-
-        cat("The first estimate is the treatment main effect, which is always selected. \nAny other variables selected represent treatment-covariate interactions.\n\n")
-
-        if (object$n.trts == 2)
-        {
-            vnames   <- rownames(est.coef)
-            est.coef <- as.vector(est.coef)
-            sel.idx  <- which(est.coef != 0)
-
-            sel.varnames <- vnames[sel.idx]
-            coefmat <- matrix(est.coef[sel.idx], ncol = 1)
-            rownames(coefmat) <- sel.varnames
-            colnames(coefmat) <- "Estimate"
-
-            print.default(t(round(coefmat, digits)), quote = FALSE, right = TRUE, na.print = "NA", ...)
-        } else
-        {
-
-            if (!grepl("owl_", object$loss))
-            {
-                ## no extra intercept term when the model is a cox model
-                if (class(object$model$glmnet.fit)[1] == "coxnet")
-                {
-                    est.coef  <- predict(object$model, type = "coef", s = "lambda.min")
-                } else
-                {
-                    est.coef  <- predict(object$model, type = "coef", s = "lambda.min")[-1,,drop=FALSE]
-                }
-
-
-                vnames    <- rownames(est.coef)
-
-                ## remove the unecessary ".#" artificially added to variable names
-                vnames    <- gsub("[.][0-9]*$", "", vnames)
-
-                all.coefs <- unname(as.vector(drop(est.coef)))
-
-                n.coefs.per.trt <- length(all.coefs) / (object$n.trts - 1)
-                for (t in 1:(object$n.trts - 1))
-                {
-                    idx.coefs.cur <- (n.coefs.per.trt * (t - 1) + 1):(n.coefs.per.trt * t)
-                    coefs.cur     <- all.coefs[idx.coefs.cur]
-
-                    sel.idx  <- which(coefs.cur != 0)
-
-                    cat("\n")
-
-                    ## if variables are selected print out how many are selected
-                    ## and their coefficient estimates
-                    sel.varnames.cur <- vnames[idx.coefs.cur][sel.idx]
-                    cat(length(sel.idx) - 1,
-                        "out of",
-                        length(coefs.cur) - 1,
-                        "variables selected for delta", t, "by the lasso (cross validation criterion).\n\n")
-
-                    coefmat <- matrix(coefs.cur[sel.idx], ncol = 1)
-
-                    rownames(coefmat) <- sel.varnames.cur
-                    colnames(coefmat) <- paste0("Estimates for delta (",
-                                                object$comparison.trts[t], " vs ", object$reference.trt, ")" )
-
-                    print.default(t(round(coefmat, digits)), quote = FALSE, right = TRUE, na.print = "NA", ...)
-                }
-            } else
-            {
-                for (t in 1:(object$n.trts))
-                {
-                    coefs.cur <- est.coef[[t]]
-                    vnames    <- rownames(coefs.cur)[-1]
-
-                    vnames[1] <- object$trts[t]
-
-                    coefs.cur <- as.vector(coefs.cur)[-1]
-
-                    sel.idx   <- which(coefs.cur != 0)
-
-                    cat("\n")
-
-                    ## if variables are selected print out how many are selected
-                    ## and their coefficient estimates
-                    sel.varnames.cur <- vnames[sel.idx]
-                    cat(length(sel.idx) - 1,
-                        "out of",
-                        length(coefs.cur) - 1,
-                        "variables selected for delta", t, "by the lasso (cross validation criterion).\n\n")
-
-                    coefmat <- matrix(coefs.cur[sel.idx], ncol = 1)
-
-                    rownames(coefmat) <- sel.varnames.cur
-                    colnames(coefmat) <- paste0("Estimates for delta(",
-                                                object$trts[t],")" )
-
-                    print.default(t(round(coefmat, digits)), quote = FALSE, right = TRUE, na.print = "NA", ...)
-                }
-            }
-        }
-
-    } else
-    {
-        cat("\n---------------------------------------------------\n")
-        cat("The following summary pertains to estimated treatment-covariate interactions:\n")
+    if (inherits(object$model, "cv.glmnet")) cf <- coef(object$model, s = "lambda.min")
+    else if (!object$loss %in% c("sq_loss_group_angle", "poisson_loss_augmented"))
         return(summary(object$model))
+    if (object$loss == "poisson_loss_augmented") {
+        beta <- matrix(object$coefficients, ncol = 1L,
+                       dimnames = list(names(object$coefficients), "Score"))
+        cat("Benefit score coefficients with", object$model$correction, "correction\n")
+    } else if (!is.null(object$arm.coefficients)) {
+        beta <- object$arm.coefficients
+        if (object$family == "gaussian") cat("Centered arm coefficients on the outcome scale\n")
+        else cat("Centered arm coefficients on the link scale\n")
+    } else if (object$loss == "sq_loss_angle") {
+        beta <- do.call(cbind, lapply(cf, as.matrix))
+        beta <- (length(cf) / object$n.trts) * beta %*% t(object$vertices)
+        beta <- beta[seq_len(object$nvars + 1L), , drop = FALSE]
+        rownames(beta) <- c("(Intercept)", object$var.names)
+        cat("Centered arm coefficients on the outcome scale\n")
+    } else if (is.list(cf)) {
+        beta <- do.call(cbind, lapply(cf, as.matrix))[-2, , drop = FALSE]
+        colnames(beta) <- object$trts
+        cat("Outcome-weighted multinomial coefficients\n")
+    } else {
+        beta <- as.numeric(cf)
+        if (object$family != "cox") {
+            if (startsWith(object$loss, "owl_")) beta[2] <- beta[1]
+            beta <- beta[-1L]
+        }
+        beta <- matrix(beta, ncol = object$n.trts - 1L)
+        if (object$family == "cox") beta <- -beta
+        if (object$n.trts > 2L) beta <- beta + rowSums(beta)
+        colnames(beta) <- paste0(object$comparison.trts, "-vs-", object$reference.trt)
+        rownames(beta) <- c("(Intercept)", object$var.names)
+        cat("Benefit score coefficients\n")
     }
+    active <- rowSums(beta != 0) > 0L
+    cat(sum(active[-1L]), "of", nrow(beta) - 1L, "predictors selected\n")
+    print(round(beta[active, , drop = FALSE], digits), ...)
+    invisible(beta)
 }

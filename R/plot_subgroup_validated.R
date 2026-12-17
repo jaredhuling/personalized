@@ -1,26 +1,29 @@
-#' Plotting validation results for fitted subgroup identification models
+#' @param x An object returned by \code{\link{fit.subgroup}} or
+#' \code{\link{validate.subgroup}}.
+#' @param type The \code{"boxplot"} and \code{"density"} options display the
+#' distribution of individual outcomes for a fitted model or of estimated
+#' subgroup means across replications for a validated model.
 #'
-#' @description Plots validation results for estimated subgroup treatment effects
+#' The \code{"interaction"} plot displays the estimated mean outcome for
+#' each combination of treatment received and treatment recommended. With
+#' two treatments, crossing lines indicate that the estimated differences
+#' in means have opposite signs in the two subgroups. For a validated model,
+#' the bars extend one between-replication standard deviation above and below
+#' each mean.
 #'
-#' @param x fitted object returned by \code{validate.subgroup()} or \code{fit.subgroup()} function
-#' @param type type of plot. \code{"density"} results in a density plot for the results
-#' across all observations (if \code{x} is from \code{fit.subgroup()}) or if \code{x} is from \code{validate.subgroup()}
-#' across iterations of either the bootstrap or training/test re-fitting. For the latter
-#' case the test results will be plotted. \code{"boxplot"} results in boxplots across all observations/iterations of either
-#' the bootstrap or training/test re-fitting. For the latter
-#' case the test results will be plotted. \code{"interaction"} creates an
-#' interaction plot for the different subgroups (crossing lines here means a meaningful subgroup). For the interaction plot,
-#' the intervals around each point represent +1 one SE
-#' \code{"conditional"} For subgroup_fitted objects, plots smoothed (via a GAM smoother) means of the outcomes as a function of the estimated benefit score
-#' separately for the treated and untreated groups. For subgroup_validated objects, boxplots of summary statistics
-#' within subgroups will be plotted as subgroups are defined by different cutoffs of the benefit scores.
-#' These cutoffs can be specified via the \code{benefit.score.quantiles} argument of
-#' \code{\link[personalized]{validate.subgroup}}.
-#' @param avg.line boolean value of whether or not to plot a line for the average
-#' value in addition to the density (only valid for \code{type = "density"})
-#' @param ... not used
-#' @seealso \code{\link[personalized]{validate.subgroup}} for function which creates validation results
-#' and \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.
+#' For a fitted model, \code{"conditional"} displays a smooth estimate of
+#' the mean outcome as a function of the benefit score for each treatment
+#' received. For a validated model, it displays the distribution of subgroup
+#' means across replications for each cutoff in \code{benefit.score.quantiles}.
+#'
+#' For a validated model with two treatments and coefficient estimates,
+#' \code{"stability"} displays the selection frequency of each covariate
+#' selected at least once and the median and range of its nonzero estimates.
+#' @param avg.line If \code{TRUE}, lines indicate the group means in
+#' density plots.
+#' @param ... Unused.
+#' @seealso \code{\link{fit.subgroup}}, \code{\link{validate.subgroup}}
+#' and \code{\link{plotCompare}}.
 #' @rdname plot
 #' @importFrom plotly ggplotly subplot layout
 #' @importFrom ggplot2 ggplot aes geom_density geom_rug coord_flip facet_grid theme xlab
@@ -30,7 +33,7 @@
 #' @examples
 #'
 #' valmod <- validate.subgroup(subgrp.model, B = 3,
-#'                           method = "training_test",
+#'                           method = "training_test_replication",
 #'                           benefit.score.quantiles = c(0.25, 0.5, 0.75),
 #'                           train.fraction = 0.75)
 #'
@@ -39,15 +42,10 @@
 #'
 #' plot(valmod, type = "interaction")
 #'
-#' # see how summary statistics of subgroups change
-#' # when the subgroups are defined based on different cutoffs
-#' # (25th quantile of bene score, 50th, and 75th)
+#' # Subgroup means at the 25th, 50th and 75th percentiles of the score
 #' plot(valmod, type = "conditional")
 #'
-#' # visualize the frequency of particular variables
-#' # of being selected across the resampling iterations with
-#' # 'type = "stability"'
-#' # not run:
+#' # Covariate selection frequencies across replications
 #' # plot(valmod, type = "stability")
 #'
 #' @export
@@ -58,7 +56,7 @@ plot.subgroup_validated <- function(x,
 {
     type <- match.arg(type)
 
-    family   <- x$family
+    family   <- if (startsWith(x$loss, "owl_")) "gaussian" else x$family
 
     avg.line <- as.logical(avg.line[1])
 
@@ -187,7 +185,7 @@ plot.subgroup_validated <- function(x,
         {
             pl.obj <- pl.obj + geom_vline(data = avg.res.2.plot.dens,
                                           aes(xintercept = Value),
-                                          size = 1.25) +
+                                          linewidth = 1.25) +
                 geom_vline(data = avg.res.2.plot.dens,
                            aes(xintercept = Value, colour = Received))
         }
@@ -216,55 +214,25 @@ plot.subgroup_validated <- function(x,
       # Acquire coefficients for each bootstrap iteration (exclude Intercept and Trt terms)
         coefmat <- x$boot.results$coefficients
 
-        if (!is.null(rownames(coefmat)) &&
-            "(Intercept)" == rownames(coefmat)[1])
-        {
-            coefmat <- coefmat[-c(1,2),]
-        } else
-        {
-            coefmat <- coefmat[-c(1),]
-        }
-
-        if (is.null(rownames(coefmat)))
-        {
-            rownames(coefmat) <- paste0("V", 1:NROW(coefmat))
-        }
-
-        d <- as.data.frame(coefmat)
-
-        # Variables to be created in this code block
-        pct.selected <- signs <- is.consistent <- summary.stats <- min.stat  <- med.stat <- max.stat <-
-            bar.type <- name <- plot.idx <- Variable <- Selection <- Median <- Range <- p.primary <- p.secondary <- NULL
-
-        # Compute percentage of times each variable was selected
-        d$pct.selected <- apply(d,1,function(x){sum(x!=0)}/ncol(d)*100)
-
-        # Remove instances where variables were never selected in any bootstrap iteration
-        d <- subset(d, pct.selected != 0)
-
-        # Compute percentage of time variable has consistent sign.
-        # A variable is deemed consistent if it has the same sign at least 95% of the times it was selected.
-        signs <- apply(d[,grep("B",colnames(d), value = TRUE)], 1, function(x){sign(x)[x!=0]})
-
-        if (is.matrix(signs))
-        {
-            signsmat <- signs
-            signs <- vector(mode = "list", length = NCOL(signsmat))
-            names(signs) <- colnames(signsmat)
-            for (j in 1:NCOL(signsmat))
-            {
-                signs[[j]] <- signsmat[,j]
-                names(signs[[j]]) <- rownames(signsmat[,j])
-            }
-        }
-
-        d$is.consistent <- sapply(signs,function(x){any(table(x) / length(x) >= .95)})
-
-        # Calculate min, median, and max
-        summary.stats <- apply(d[,grep("B",colnames(d), value=TRUE)],1,function(x){summary(x[x!=0])})
-        d$min.stat <- summary.stats["Min.",]
-        d$med.stat <- summary.stats["Median",]
-        d$max.stat <- summary.stats["Max.",]
+        if (!nrow(coefmat)) stop("No coefficients are available for the selection plot")
+        if (x$n.trts > 2L) stop("Selection plots currently require a single treatment contrast")
+        first <- if (identical(rownames(coefmat)[1L], "(Intercept)")) 3L else 2L
+        coefmat <- coefmat[seq_len(nrow(coefmat)) >= first, , drop = FALSE]
+        if (is.null(rownames(coefmat))) rownames(coefmat) <- paste0("V", seq_len(nrow(coefmat)))
+        keep <- rowSums(coefmat != 0, na.rm = TRUE) > 0
+        if (!any(keep)) stop("No variables selected in any resample")
+        coefmat <- coefmat[keep, , drop = FALSE]
+        selected <- lapply(seq_len(nrow(coefmat)), function(i) {
+            v <- coefmat[i, ]
+            v[is.finite(v) & v != 0]
+        })
+        d <- data.frame(pct.selected = lengths(selected) / ncol(coefmat) * 100,
+                        is.consistent = vapply(selected, function(v) max(table(sign(v))) >= .95 * length(v), logical(1)),
+                        min.stat = vapply(selected, min, numeric(1)),
+                        med.stat = vapply(selected, median, numeric(1)),
+                        max.stat = vapply(selected, max, numeric(1)), row.names = rownames(coefmat))
+        bar.type <- Variable <- Selection <- Median <- Range <- min.stat <- med.stat <-
+            max.stat <- pct.selected <- plot.idx <- NULL
 
         # Create label for bar type (Positive/Negative Tendency or Mixed)
         d$bar.type <- factor(ifelse(d$is.consistent, ifelse(d$med.stat > 0,"Positive Tendency","Negative Tendency"),"Mixed"),
@@ -321,7 +289,7 @@ plot.subgroup_validated <- function(x,
     {
         pl.obj <- ggplot(avg.res.2.plot,
                          aes(x = Recommended, y = Value, group = Received)) +
-            geom_line(aes(colour = Received), size = 1.25, na.rm = TRUE) +
+            geom_line(aes(colour = Received), linewidth = 1.25, na.rm = TRUE) +
             geom_point(aes(colour = Received), size = 2, na.rm = TRUE) +
             geom_errorbar(aes(ymin   = Value - SE,
                               ymax   = Value + SE,

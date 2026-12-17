@@ -1,25 +1,26 @@
 
-#' Function to predict either benefit scores or treatment recommendations
+#' Prediction of benefit scores and treatment recommendations
 #'
-#' @description Predicts benefit scores or treatment recommendations based on a fitted subgroup identification model
+#' @description Computes benefit scores or treatment recommendations for
+#' new observations.
 #'
-#' @param object fitted object returned by \code{validate.subgrp()} function.
-#'
-#' For \code{predict.wksvm()}, this should be a fitted \code{wksvm} object from the \code{weighted.ksvm()} function
-#' @param newx new design matrix for which predictions will be made
-#' @param type type of prediction. \code{type = "benefit.score"} results in predicted benefit scores and
-#' \code{type = "trt.group"} results in prediction of recommended treatment group.
-#'
-#' For \code{predict.wksvm()}, \code{type = 'class'} yields predicted
-#' class and \code{type = 'linear.predictor'} yields estimated function (the sign of which is the estimated class)
-#' @param cutpoint numeric value for patients with benefit scores above which
-#' (or below which if \code{larger.outcome.better = FALSE})
-#' will be recommended to be in the treatment group. Can also set \code{cutpoint = "median"}, which will
-#' use the median value of the benefit scores as the cutpoint or can set specific quantile values via \code{"quantx"}
-#' where \code{"x"} is a number between 0 and 100 representing the quantile value; e.g. \code{cutpoint = "quant75"}
-#' will use the 75th perent upper quantile of the benefit scores as the quantile.
-#' @param ... not used
-#' @seealso \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.
+#' @param object A model fitted by \code{\link{fit.subgroup}} or, for
+#' \code{predict.wksvm()}, by \code{\link{weighted.ksvm}}.
+#' @param newx Design matrix with the predictors in their original order.
+#' @param type Use \code{"benefit.score"} for the estimated scores and
+#' \code{"trt.group"} for the recommended treatments. For \code{predict.wksvm()},
+#' \code{"class"} returns the predicted class and \code{"linear.predictor"}
+#' returns the fitted decision function.
+#' @param cutpoint Cutoff for recommending a comparison treatment in place
+#' of the reference treatment. The default uses the numeric cutoff stored
+#' at fitting. If we specify \code{"median"} or a percentile such as
+#' \code{"quant75"} in the prediction call, the cutoff is calculated from
+#' the scores for \code{newx}. The recommendation for a patient can then
+#' depend on the other patients in \code{newx}. See \code{\link{fit.subgroup}}
+#' for the direction of the comparison.
+#' @param ... Unused.
+#' @seealso \link{personalized_methods} for the scale of the benefit scores,
+#' \code{\link{fit.subgroup}} and \code{\link{treatment.effects}}.
 #' @rdname predict
 #'
 #' @examples
@@ -68,78 +69,43 @@
 #'
 #' rec.trt.grp <- predict(subgrp.model, newx = x, type = "trt.group")
 #' @export
-predict.subgroup_fitted <- function(object,
-                                    newx,
-                                    type     = c("benefit.score", "trt.group"),
-                                    cutpoint = 0,
-                                    ...)
-{
+predict.subgroup_fitted <- function(object, newx, type = c("benefit.score", "trt.group"),
+                                    cutpoint = object$threshold, ...) {
     type <- match.arg(type)
-
-    # simply call prediction function
-    # defined by the loss function used
-    if (grepl("owl_", object$loss) & object$n.trts > 2 & type == "trt.group")
-    {
-        retval <- drop(object$predict(newx, type = "class"))
-    } else
-    {
-        retval <- drop(object$predict(newx))
+    if (is.null(dim(newx)) || NCOL(newx) != length(object$var.names))
+        stop("newx must be a matrix with the training predictors in order")
+    if (is.null(object$weights)) stop("Please refit with the current version of personalized")
+    if (!is.null(object$predictor.names) && !is.null(colnames(newx)) &&
+        !identical(object$predictor.names, colnames(newx)))
+        stop("Supply the training predictors in their original order")
+    if (is.data.frame(newx)) newx <- as.matrix(newx)
+    if (is.null(cutpoint)) cutpoint <- 0
+    scores <- object$predict(newx)
+    if (object$n.trts > 2L) {
+        if (!is.matrix(scores)) scores <- matrix(scores, nrow = NROW(newx))
+        colnames(scores) <- colnames(object$benefit.scores)
+    } else scores <- drop(scores)
+    if (type == "trt.group") {
+        scores <- recommend_treatment(scores, object$trts, object$reference.trt,
+                                      object$larger.outcome.better, cutpoint)
     }
+    attr(scores, "comparison.trts") <- object$comparison.trts
+    attr(scores, "reference.trt") <- object$reference.trt
+    attr(scores, "trts") <- object$trts
+    scores
+}
 
-    cutpoint <- convert.cutpoint(cutpoint, retval)
-
-    # need to make predicted (ie recommended)
-    # treatment behavior different if larger
-    # outcomes are better
-    if (type == "trt.group")
-    {
-        if (object$n.trts > 2)
-        {
-            if (grepl("owl_", object$loss))
-            {
-                # nothing to be done
-            } else
-            {
-                # meaning of larger vs smaller benefit score
-                # is different depending on whether larger means
-                # better or not for the outcome
-                if (object$larger.outcome.better)
-                {
-                    best.comp.idx   <- apply(retval, 1, which.max)
-                    recommended.trt <- 1 * (retval > cutpoint)
-                    rec.ref         <- rowSums(recommended.trt) == 0
-
-                    retval <- ifelse(rec.ref, object$reference.trt, object$comparison.trts[best.comp.idx])
-                } else
-                {
-                    best.comp.idx   <- apply(retval, 1, which.min)
-                    recommended.trt <- 1 * (retval < cutpoint)
-                    rec.ref         <- rowSums(recommended.trt) == 0
-
-                    retval <- ifelse(rec.ref, object$reference.trt, object$comparison.trts[best.comp.idx])
-                }
-            }
-
-        } else
-        {
-            # meaning of larger vs smaller benefit score
-            # is different depending on whether larger means
-            # better or not for the outcome
-            if (object$larger.outcome.better)
-            {
-                retval <- ifelse(retval > cutpoint, object$comparison.trts, object$reference.trt)
-            } else
-            {
-                retval <- ifelse(retval < cutpoint, object$comparison.trts, object$reference.trt)
-            }
-
-        }
-
-    }
-
-    attr(retval, "comparison.trts") <- object$comparison.trts
-    attr(retval, "reference.trt")   <- object$reference.trt
-    attr(retval, "trts")            <- object$trts
-
-    retval
+recommend_treatment <- function(scores, arms, reference, larger, cutpoint) {
+    if (!reference %in% arms) stop("Invalid reference treatment")
+    if (any(!is.finite(scores))) stop("Non-finite benefit scores")
+    others <- arms[arms != reference]
+    direction <- if (larger) 1 else -1
+    if (length(arms) > 2L && NCOL(scores) == length(arms))
+        return(arms[max.col(direction * scores, ties.method = "first")])
+    if (NCOL(scores) != length(others)) stop("Expected one score per comparison arm")
+    threshold <- convert.cutpoint(cutpoint, scores)
+    scores <- as.matrix(scores)
+    best <- max.col(direction * scores, ties.method = "first")
+    take <- direction * scores[cbind(seq_len(nrow(scores)), best)] > direction * threshold
+    ifelse(take, others[best], reference)
 }

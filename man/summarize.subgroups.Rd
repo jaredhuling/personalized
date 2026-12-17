@@ -73,7 +73,7 @@ subgrp.model <- fit.subgroup(x = x, y = y,
 comp <- summarize.subgroups(subgrp.model)
 print(comp, p.value = 0.01)
 
-# or we can simply supply the matrix x and the subgroups
+# Subgroups defined by the sign of the estimated benefit score
 comp2 <- summarize.subgroups(x, subgroup = 1 * (subgrp.model$benefit.scores > 0))
 
 print(comp2, p.value = 0.01)

@@ -13,42 +13,65 @@ treatment.effects(x, ...)
 
 treat.effects(
   benefit.scores,
-  loss = c("sq_loss_lasso", "logistic_loss_lasso", "poisson_loss_lasso",
-    "cox_loss_lasso", "owl_logistic_loss_lasso", "owl_logistic_flip_loss_lasso",
-    "owl_hinge_loss", "owl_hinge_flip_loss", "sq_loss_lasso_gam",
-    "poisson_loss_lasso_gam", "logistic_loss_lasso_gam", "sq_loss_gam",
-    "poisson_loss_gam", "logistic_loss_gam", "owl_logistic_loss_gam",
-    "owl_logistic_flip_loss_gam", "owl_logistic_loss_lasso_gam",
-    "owl_logistic_flip_loss_lasso_gam", "sq_loss_xgboost", "custom"),
+  loss = all_losses,
   method = c("weighting", "a_learning"),
   pi.x = NULL,
-  ...
+  ...,
+  offset = 0
 )
 
-\method{treatment.effects}{subgroup_fitted}(x, ...)
+\method{treatment.effects}{subgroup_fitted}(x, newx = NULL, ..., offset = NULL, pi.x = NULL)
 }
 \arguments{
 \item{x}{a fitted object from \code{fit.subgroup()}}
 
-\item{...}{not used}
+\item{...}{Additional arguments for the fitted model method.}
 
-\item{benefit.scores}{vector of estimated benefit scores}
+\item{benefit.scores}{A vector or matrix of benefit scores.}
 
-\item{loss}{loss choice USED TO CALCULATE \code{benefit.scores} of both the M function from Chen, et al (2017) and
-potentially the penalty used for variable selection. See \code{\link[personalized]{fit.subgroup}} for more details.}
+\item{loss}{The loss used to obtain the scores. See \link{personalized_methods}.}
 
-\item{method}{method choice USED TO CALCULATE \code{benefit.scores}. Either the \code{"weighting"} method or
-\code{"a_learning"} method. See \code{\link[personalized]{fit.subgroup}} for more details}
+\item{method}{The method used to obtain the scores, either \code{"weighting"}
+or \code{"a_learning"}.}
 
-\item{pi.x}{The propensity score for each observation}
+\item{pi.x}{For logistic and Poisson A-learning, supply the probability of
+the second treatment level for new patients to \code{treatment.effects()}.
+The lower level function \code{treat.effects()} takes the probability of
+the comparison treatment, which depends on the choice of reference.}
+
+\item{offset}{Common link-scale augmentation, one value per row. Supply it
+for logistic and Poisson fits with an offset on new patients. For training
+observations the fitted model already contains these offsets.}
+
+\item{newx}{Matrix of predictors for new patients in training order.
+By default, effects are computed for the training observations. For
+logistic or Poisson fits with an offset, evaluate the same common offset
+function on the new predictors and supply the resulting values. A
+cross-fitted vector of training offsets cannot be reused for new patients.
+With \code{poisson_loss_augmented} we use zero offset for all patients.
+For A-learning supply \code{pi.x} when predicting on new patients.}
 }
 \value{
-A List with elements \code{delta} (if the treatment effects are a difference/contrast,
-i.e. \eqn{E[Y|T=1, X] - E[Y|T=-1, X]}) and \code{gamma} (if the treatment effects are a ratio,
-i.e. \eqn{E[Y|T=1, X] / E[Y|T=-1, X]})
+A list with the estimated conditional mean difference in \code{delta}
+for squared error, logistic and Poisson losses. For outcome-weighted
+logistic regression, \code{gamma} is the estimated ratio of mean shifted
+rewards. This coincides with the ratio of mean outcomes only when the
+rewards equal the outcomes. For binary Cox fits, \code{gamma} retains the
+transformation exp(-score) for compatibility. An interpretation in terms of
+survival requires additional assumptions. Unavailable effects are NA.
 }
 \description{
 Calculates covariate conditional treatment effects using estimated benefit scores
+}
+\details{
+For two treatments, the mean difference under squared error
+is twice the benefit score with \link{method_weighting} and the score
+itself with \link{method_a_learning}. With three or more treatments
+the squared error scores are already differences from the reference.
+For logistic and Poisson losses, we reconstruct the two linear predictors,
+add the common offset and apply the inverse link before taking differences.
+See \link{method_lasso}, \link{method_angle_glm}, \link{method_owl_logistic}
+and \link{method_cox} for the interpretation of each contrast.
 }
 \examples{
 library(personalized)
@@ -99,6 +122,7 @@ subgrp.model <- fit.subgroup(x = x, y = y,
 
 trt_eff <- treatment.effects(subgrp.model)
 str(trt_eff)
+treatment.effects(subgrp.model, newx = x[1:3, , drop = FALSE])$delta
 
 trt_eff
 
@@ -115,6 +139,10 @@ str(trt_eff_c)
 
 trt_eff_c
 
+}
+\references{
+Chen S, Tian L, Cai T and Yu M (2017), Section 2.
+\doi{10.1111/biom.12676}.
 }
 \seealso{
 \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.

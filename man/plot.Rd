@@ -4,7 +4,7 @@
 \name{plot.subgroup_fitted}
 \alias{plot.subgroup_fitted}
 \alias{plot.subgroup_validated}
-\title{Plotting results for fitted subgroup identification models}
+\title{Plots of fitted and validated subgroup identification models}
 \usage{
 \method{plot}{subgroup_fitted}(
   x,
@@ -21,31 +21,37 @@
 )
 }
 \arguments{
-\item{x}{fitted object returned by \code{validate.subgroup()} or \code{fit.subgroup()} function}
+\item{x}{An object returned by \code{\link{fit.subgroup}} or
+\code{\link{validate.subgroup}}.}
 
-\item{type}{type of plot. \code{"density"} results in a density plot for the results
-across all observations (if \code{x} is from \code{fit.subgroup()}) or if \code{x} is from \code{validate.subgroup()}
-across iterations of either the bootstrap or training/test re-fitting. For the latter
-case the test results will be plotted. \code{"boxplot"} results in boxplots across all observations/iterations of either
-the bootstrap or training/test re-fitting. For the latter
-case the test results will be plotted. \code{"interaction"} creates an
-interaction plot for the different subgroups (crossing lines here means a meaningful subgroup). For the interaction plot,
-the intervals around each point represent +1 one SE
-\code{"conditional"} For subgroup_fitted objects, plots smoothed (via a GAM smoother) means of the outcomes as a function of the estimated benefit score
-separately for the treated and untreated groups. For subgroup_validated objects, boxplots of summary statistics
-within subgroups will be plotted as subgroups are defined by different cutoffs of the benefit scores.
-These cutoffs can be specified via the \code{benefit.score.quantiles} argument of
-\code{\link[personalized]{validate.subgroup}}.}
+\item{type}{The \code{"boxplot"} and \code{"density"} options display the
+distribution of individual outcomes for a fitted model or of estimated
+subgroup means across replications for a validated model.
 
-\item{avg.line}{boolean value of whether or not to plot a line for the average
-value in addition to the density (only valid for \code{type = "density"})}
+The \code{"interaction"} plot displays the estimated mean outcome for
+each combination of treatment received and treatment recommended. With
+two treatments, crossing lines indicate that the estimated differences
+in means have opposite signs in the two subgroups. For a validated model,
+the bars extend one between-replication standard deviation above and below
+each mean.
 
-\item{...}{not used}
+For a fitted model, \code{"conditional"} displays a smooth estimate of
+the mean outcome as a function of the benefit score for each treatment
+received. For a validated model, it displays the distribution of subgroup
+means across replications for each cutoff in \code{benefit.score.quantiles}.
+
+For a validated model with two treatments and coefficient estimates,
+\code{"stability"} displays the selection frequency of each covariate
+selected at least once and the median and range of its nonzero estimates.}
+
+\item{avg.line}{If \code{TRUE}, lines indicate the group means in
+density plots.}
+
+\item{...}{Unused.}
 }
 \description{
-Plots results for estimated subgroup treatment effects
-
-Plots validation results for estimated subgroup treatment effects
+Displays outcomes by treatment received and treatment
+recommended, or as a function of the estimated benefit score.
 }
 \examples{
 library(personalized)
@@ -86,8 +92,6 @@ subgrp.model <- fit.subgroup(x = x, y = y,
                            trt = trt01,
                            propensity.func = prop.func,
                            loss   = "sq_loss_lasso",
-                           # option for cv.glmnet,
-                           # better to use 'nfolds=10'
                            nfolds = 3)              # option for cv.glmnet
 
 subgrp.model$subgroup.trt.effects
@@ -101,7 +105,7 @@ plot(subgrp.model, type = "interaction")
 plot(subgrp.model, type = "conditional")
 
 valmod <- validate.subgroup(subgrp.model, B = 3,
-                          method = "training_test",
+                          method = "training_test_replication",
                           benefit.score.quantiles = c(0.25, 0.5, 0.75),
                           train.fraction = 0.75)
 
@@ -110,21 +114,14 @@ plot(valmod)
 
 plot(valmod, type = "interaction")
 
-# see how summary statistics of subgroups change
-# when the subgroups are defined based on different cutoffs
-# (25th quantile of bene score, 50th, and 75th)
+# Subgroup means at the 25th, 50th and 75th percentiles of the score
 plot(valmod, type = "conditional")
 
-# visualize the frequency of particular variables
-# of being selected across the resampling iterations with
-# 'type = "stability"'
-# not run:
+# Covariate selection frequencies across replications
 # plot(valmod, type = "stability")
 
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.
-
-\code{\link[personalized]{validate.subgroup}} for function which creates validation results
-and \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models.
+\code{\link{fit.subgroup}}, \code{\link{validate.subgroup}}
+and \code{\link{plotCompare}}.
 }

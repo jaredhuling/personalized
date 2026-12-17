@@ -12,6 +12,8 @@
 #' @export
 print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...)
 {
+    if (!is.null(x$target)) cat("Target population ", x$target, "\n")
+    if (x$family == "cox") cat("Restricted mean horizon ", attr(x$subgroup.trt.effects, "tau"), "\n")
     cat("family:   ", x$family, "\n")
     cat("loss:     ", x$loss, "\n")
     cat("method:   ", x$method, "\n")
@@ -120,7 +122,8 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
 
     ncol.bs <- NCOL(x$benefit.scores)
 
-    cat("\nNOTE: The above average outcomes are biased estimates of\n      the expected outcomes conditional on subgroups. \n      Use 'validate.subgroup()' to obtain unbiased estimates.\n")
+    cat("\nThese in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.\n")
+
 
     cat("\n---------------------------------------------------\n")
 
@@ -152,18 +155,19 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
     print.individual_treatment_effects(x$individual.trt.effects, digits = digits, ...)
 }
 
-#' @param sample.pct boolean variable of whether to print the percent of the test sample within each subgroup. If false
-#' the sample size itself, not the percent is printed. This may not be informative if the test sample size is much different
-#' from the total sample size
-#' @param which.quant when \code{validate.subgroup()} is called with a vector of quantile values specified for \code{benefit.score.quantiles},
-#' i.e. \code{benefit.score.quantiles = c(0.25, 0.5, 0.75)}, the argument \code{which.quant} can be a vector of indexes specifying which
-#' quantile cutoff value validation results to display, i.e. \code{which.quant = c(1,3)} in the above example results in the display of
-#' validation results for subgroups defined by cutoff values of the benefit score defined by the 25th abnd 75th quantiles of the benefit score
+#' @param sample.pct If \code{TRUE}, subgroup sizes are expressed as
+#' percentages of the test sample. The default displays counts.
+#' @param which.quant Indices of the quantile cutoffs to display. For
+#' example, if \code{benefit.score.quantiles = c(0.25, 0.5, 0.75)} in
+#' \code{validate.subgroup()}, then \code{which.quant = c(1, 3)} displays
+#' results for the 25th and 75th percentiles of the benefit score.
 #' @rdname print
 #' @export
 print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), sample.pct = FALSE, which.quant = NULL, ...)
 {
 
+    if (!is.null(x$target)) cat("Target population ", x$target, "\n")
+    if (!is.null(x$tau)) cat("Restricted mean horizon ", x$tau, "\n")
     if (!is.null(which.quant))
     {
         if (!is.vector(which.quant) | !is.numeric(which.quant) | any(which.quant <= 0))
@@ -258,7 +262,7 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
             if (sample.pct)
             {
                 Cf <- matrix(paste0(round(x$avg.quantile.results[[q]]$avg.outcomes, digits),
-                                    " (SE = ", round(x$se.quantile.results[[q]]$SE.avg.outcomes, digits),
+                                    " (resampling SD = ", round(x$se.quantile.results[[q]]$SE.avg.outcomes, digits),
                                     ", ", round(100 * x$avg.quantile.results[[q]]$sample.sizes /
                                                     sum(x$avg.quantile.results[[q]]$sample.sizes),
                                                 digits), "%)"),
@@ -266,7 +270,7 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
             } else
             {
                 Cf <- matrix(paste0(round(x$avg.quantile.results[[q]]$avg.outcomes, digits),
-                                    " (SE = ", round(x$se.quantile.results[[q]]$SE.avg.outcomes, digits),
+                                    " (resampling SD = ", round(x$se.quantile.results[[q]]$SE.avg.outcomes, digits),
                                     ", n = ", round(x$avg.quantile.results[[q]]$sample.sizes, digits), ")"),
                              ncol = ncol(x$avg.quantile.results[[q]]$avg.outcomes))
             }
@@ -280,13 +284,13 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
             if (sample.pct)
             {
                 Cf2 <- paste0(round(x$avg.quantile.results[[q]]$subgroup.effects, digits),
-                              " (SE = ", round(x$se.quantile.results[[q]]$SE.subgroup.effects, digits),
+                              " (resampling SD = ", round(x$se.quantile.results[[q]]$SE.subgroup.effects, digits),
                               ", ", round(100 * colSums(x$avg.quantile.results[[q]]$sample.sizes) /
                                               sum(x$avg.quantile.results[[q]]$sample.sizes), digits), "%)")
             } else
             {
                 Cf2 <- paste0(round(x$avg.quantile.results[[q]]$subgroup.effects, digits),
-                              " (SE = ", round(x$se.quantile.results[[q]]$SE.subgroup.effects, digits),
+                              " (resampling SD = ", round(x$se.quantile.results[[q]]$SE.subgroup.effects, digits),
                               ", n = ", round(colSums(x$avg.quantile.results[[q]]$sample.sizes), digits), ")")
             }
             names(Cf2) <- names(x$avg.quantile.results[[q]]$subgroup.effects)
@@ -298,7 +302,7 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
             cat("\n")
 
             overall <- paste0(round(x$avg.quantile.results[[q]]$overall.subgroup.effect, digits),
-                              " (SE = ", round(x$se.quantile.results[[q]]$SE.overall.subgroup.effect, digits), ")")
+                              " (resampling SD = ", round(x$se.quantile.results[[q]]$SE.overall.subgroup.effect, digits), ")")
             #names(overall) <- "Overall treatment effect conditional on subgroups (E[Y|Trt Received = Trt recommended])"
             cat("Est of E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:")
             names(overall) <- ""
@@ -385,14 +389,14 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
         if (sample.pct)
         {
             Cf <- matrix(paste0(round(x$avg.results$avg.outcomes, digits),
-                                " (SE = ", round(x$se.results$SE.avg.outcomes, digits),
+                                " (resampling SD = ", round(x$se.results$SE.avg.outcomes, digits),
                                 ", ", round(100 * x$avg.results$sample.sizes / sum(x$avg.results$sample.sizes),
                                             digits), "%)"),
                          ncol = ncol(x$avg.results$avg.outcomes))
         } else
         {
             Cf <- matrix(paste0(round(x$avg.results$avg.outcomes, digits),
-                                " (SE = ", round(x$se.results$SE.avg.outcomes, digits),
+                                " (resampling SD = ", round(x$se.results$SE.avg.outcomes, digits),
                                 ", n = ", round(x$avg.results$sample.sizes, digits), ")"),
                          ncol = ncol(x$avg.results$avg.outcomes))
         }
@@ -406,13 +410,13 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
         if (sample.pct)
         {
             Cf2 <- paste0(round(x$avg.results$subgroup.effects, digits),
-                          " (SE = ", round(x$se.results$SE.subgroup.effects, digits),
+                          " (resampling SD = ", round(x$se.results$SE.subgroup.effects, digits),
                           ", ", round(100 * colSums(x$avg.results$sample.sizes) /
                                           sum(x$avg.results$sample.sizes), digits), "%)")
         } else
         {
             Cf2 <- paste0(round(x$avg.results$subgroup.effects, digits),
-                          " (SE = ", round(x$se.results$SE.subgroup.effects, digits),
+                          " (resampling SD = ", round(x$se.results$SE.subgroup.effects, digits),
                           ", n = ", round(colSums(x$avg.results$sample.sizes), digits), ")")
         }
         names(Cf2) <- names(x$avg.results$subgroup.effects)
@@ -423,7 +427,7 @@ print.subgroup_validated <- function(x, digits = max(getOption('digits')-3, 3), 
         cat("\n")
 
         overall <- paste0(round(x$avg.results$overall.subgroup.effect, digits),
-                          " (SE = ", round(x$se.results$SE.overall.subgroup.effect, digits), ")")
+                          " (resampling SD = ", round(x$se.results$SE.overall.subgroup.effect, digits), ")")
         #names(overall) <- "Overall treatment effect conditional on subgroups"
         cat("Est of \nE[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:")
         names(overall) <- ""

@@ -1,36 +1,47 @@
+url: https://jaredhuling.org/personalized/
+
 template:
-  params:
-    bootswatch: cerulean
+  bootstrap: 5
+  math-rendering: mathjax
+  bootswatch: cerulean
 
 navbar:
-  type: default
-  left:
-    - icon: fa-home
-      href: index.html
-    - text: "Vignettes"
-      href: articles/index.html
-      menu:
-      - text: Usage of the personalized Package
-        href: articles/usage_of_the_personalized_package.html
-      - text: Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation
-        href: articles/efficiency_augmentation_personalized.html
-      - text: Multi-category Treatments with personalized
-        href: articles/multicategory_treatments_with_personalized.html
-      - text: Estimation of Flexible ITRs with xgboost
-        href: articles/fitting_itrs_with_xgboost.html
-    - text: "Functions"
-      href: reference/index.html
-    - text: "News"
-      href: news/index.html
-  right:
-   - icon: fa-github
-     href: https://github.com/jaredhuling/personalized
+  structure:
+    left: [methods, reference, articles, news]
+    right: [search, github]
+  components:
+    methods:
+      text: Methods
+      href: articles/methods.html
+    github:
+      icon: fab fa-github
+      href: https://github.com/jaredhuling/personalized
+      aria-label: GitHub
 
 reference:
   - title: Main Functions
     contents:
     - fit.subgroup
     - validate.subgroup
+    - treatment.weights
+    - policy.value
+
+  - title: Methods for subgroup identification
+    contents:
+    - personalized_methods
+    - method_weighting
+    - method_a_learning
+    - method_lasso
+    - method_gam
+    - method_xgboost
+    - method_poisson_augmented
+    - method_cox
+    - method_owl_logistic
+    - method_owl_hinge
+    - method_angle_multivariate
+    - method_angle_scalar
+    - method_angle_glm
+    - method_custom
 
   - title: Plotting
     contents:

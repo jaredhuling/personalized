@@ -11,8 +11,7 @@ opts_chunk$set(message = FALSE, warning=FALSE)
 ```
 
 [![version](http://www.r-pkg.org/badges/version/personalized)](https://cran.r-project.org/package=personalized)
-[![Appveyor Build
-Status](https://ci.appveyor.com/api/projects/status/github/jaredhuling/personalized?branch=master&svg=true)](https://ci.appveyor.com/project/jaredhuling/personalized)
+[![R package checks](https://github.com/jaredhuling/personalized/actions/workflows/check.yaml/badge.svg)](https://github.com/jaredhuling/personalized/actions/workflows/check.yaml)
 [![codecov](https://codecov.io/gh/jaredhuling/personalized/branch/master/graph/badge.svg)](https://app.codecov.io/gh/jaredhuling/personalized)
 [![](http://cranlogs.r-pkg.org/badges/personalized)](https://cran.r-project.org/package=personalized)
 
@@ -32,11 +31,23 @@ sticker(expression({plot.new(); text(0.5, 0.5, "p", font=2, cex = 10, col = scal
 
 <img src="man/figures/sticker.png" align="right" width="15%" height="15%" />
 
-# Overview of 'personalized'
+# Overview of `personalized`
 
-The 'personalized' package is designed for the analysis of data where the effect of a treatment or intervention may vary for different patients. It can be used for either data from randomized controlled trials or observational studies and is not limited specifically to the analysis of medical data.
+The `personalized` package implements the subgroup identification framework of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676) for randomized trials and observational studies. We estimate how treatment benefit varies with patient characteristics, compare outcomes within the resulting subgroups and assess the fitted rule by resampling.
 
-The personalized package provides estimation methods for subgroup identification under the framework of [Chen et al (2017)](https://doi.org/10.1111/biom.12676). It also provides routines for valid estimation of the subgroup-specific treatment effects.
+## Methods
+
+See `?personalized_methods` for an index of the methods in `fit.subgroup()`. Each loss has a help topic. For example, `?sq_loss_group_angle` describes how the group lasso selects covariates across treatments. The vignette `vignette("methods", package = "personalized")` gives the loss functions, the interpretation of the scores and references for each method.
+
+## Development version
+
+When we fit a logistic or Poisson regression with an offset, the estimated treatment effect depends on both the benefit score and the offset. Use `treatment.effects(fit)` to obtain estimated differences in probabilities or mean counts. Both losses are available with gradient boosted trees for binary treatments. For counts, `poisson_loss_augmented` uses a linear correction based on the estimated mean under each treatment. We only need these estimates when fitting the model.
+
+For three or more treatments, `sq_loss_angle` fits the multivariate regression of Qi, Liu, Fu and Liu (2020). The options `sq_loss_rd_angle`, `logistic_loss_angle` and `poisson_loss_angle` use simplex contrasts in a penalized regression for the observed response. With `sq_loss_group_angle` we can select covariates jointly across treatments in the scalar squared error regression.
+
+For an independently evaluated rule in a randomized trial, `policy.value()` estimates the mean outcome under the rule or the difference in means under two rules. The default in `fit.subgroup()` is population weighting. To estimate subgroup effects in the overlap population, specify `target = "overlap"` and check `fit$weight.diagnostics`.
+
+Models saved with 0.2.8 lack the weights stored by 0.2.9. Rerun `fit.subgroup()` before prediction or validation. See [NEWS](https://github.com/jaredhuling/personalized/blob/HEAD/NEWS.md) for changes to treatment recommendations and effect estimates.
 
 
 
@@ -114,31 +125,27 @@ textrect(elpos[6,], lab = "validate.subgroup(model)",
 
 ## Documentation
 
-[Documentation](https://jaredhuling.org/personalized/)
+- [Package website](https://jaredhuling.org/personalized/)
+- [Examples of subgroup identification and validation](https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html)
+- [Function reference](https://jaredhuling.org/personalized/reference/index.html)
 
-- [Tutorial / Vignette](https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html) - tutorial of statistical methodology and usage of the package
+# Installation
 
-- [Function help files](https://jaredhuling.org/personalized/reference/index.html)
-
-
-# Installing the 'personalized' package
-
-
-Install from CRAN using:
+The released version is available from CRAN.
 ```{r, eval = FALSE}
 install.packages("personalized")
 ```
 
-or install the development version using the **devtools** package:
+The development version is available from GitHub.
 ```{r, eval = FALSE}
 devtools::install_github("jaredhuling/personalized")
 ```
 
-or by cloning and building using `R CMD INSTALL`
+For a local copy of the repository, use `R CMD INSTALL personalized` from the parent directory.
 
-# Quick Usage Overview
+# Example with two treatments
 
-Load the package:
+We use simulated data with a continuous outcome and two treatments, `Ctrl` and `Trt`.
 ```{r, message = FALSE, warning = FALSE}
 library(personalized)
 ```
@@ -167,8 +174,9 @@ y <- drop(xbeta) + rnorm(n.obs, sd = 2)
 
 ```
 
-### Create a propensity score model 
-(it should be a function which inputs covariates and treatments and returns propensity score):
+## Propensity score estimation
+
+The propensity function returns the estimated probability of receiving `Trt` given the covariates.
 ```{r propens}
 prop.func <- function(x, trt)
 {
@@ -183,7 +191,7 @@ prop.func <- function(x, trt)
 ```
 
 
-### Fit a model to estimate subgroup:
+## Estimation of the benefit score
 ```{r fit_contin}
 subgrp.model <- fit.subgroup(x = x, y = y,
                              trt = trt,
@@ -192,42 +200,38 @@ subgrp.model <- fit.subgroup(x = x, y = y,
                              nfolds = 5)              # option for cv.glmnet
 ```
 
-### Display estimated subgroups and variables selected which determine the subgroups:
+## Estimated subgroups and selected covariates
 ```{r summarize}
 summary(subgrp.model)
 ```
 
-### Use repeated train and test splitting to estimate subgroup treatment effects:
+## Validation by repeated training and test splits
 ```{r validate}
 val.model <- validate.subgroup(subgrp.model, B = 100,
-                               method = "training_test",
+                               method = "training_test_replication",
                                train.fraction = 0.75)
 ```
 
-### Display estimated subgroup treatment effects:
+## Subgroup effect estimates
 ```{r vieweffects}
 print(val.model, digits = 2, sample.pct = TRUE)
 ```
 
-Visualize subgroup-specific treatment effect estimates across training/testing iterations:
+The plot displays the distribution of the estimated mean outcomes across test samples.
 ```{r vis_val, out.width="75%", fig.path="vignettes/", fig.align="center"}
 plot(val.model)
 ```
 
-### Investigate the marginal characteristics of the two estimated subgroups
+## Covariate distributions within subgroups
 
-Here we only display covariates with a significantly different mean value (at level 0.05)
+We display the covariates with unadjusted p-values below 0.05. Since these covariates were used to estimate the subgroups, the comparisons are descriptive.
 ```{r summarize_characteristics}
 summ <- summarize.subgroups(subgrp.model)
 print(summ, p.value = 0.05)
 ```
 
-## Accessing Help Files for Main Functions of `personalized`
-
-Access help files for the main functions of the `personalized` package:
+## Function documentation
 ```{r, eval = FALSE}
 ?fit.subgroup
 ?validate.subgroup
 ```
-
-

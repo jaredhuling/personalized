@@ -9,13 +9,7 @@ fit.subgroup(
   y,
   trt,
   propensity.func = NULL,
-  loss = c("sq_loss_lasso", "logistic_loss_lasso", "poisson_loss_lasso",
-    "cox_loss_lasso", "owl_logistic_loss_lasso", "owl_logistic_flip_loss_lasso",
-    "owl_hinge_loss", "owl_hinge_flip_loss", "sq_loss_lasso_gam",
-    "poisson_loss_lasso_gam", "logistic_loss_lasso_gam", "sq_loss_gam",
-    "poisson_loss_gam", "logistic_loss_gam", "owl_logistic_loss_gam",
-    "owl_logistic_flip_loss_gam", "owl_logistic_loss_lasso_gam",
-    "owl_logistic_flip_loss_lasso_gam", "sq_loss_xgboost", "custom"),
+  loss = all_losses,
   method = c("weighting", "a_learning"),
   match.id = NULL,
   augment.func = NULL,
@@ -24,6 +18,8 @@ fit.subgroup(
   larger.outcome.better = TRUE,
   reference.trt = NULL,
   retcall = TRUE,
+  target = c("population", "overlap"),
+  tau = NULL,
   ...
 )
 }
@@ -32,82 +28,77 @@ fit.subgroup(
 
 \item{y}{The response vector}
 
-\item{trt}{treatment vector with each element equal to a 0 or a 1, with 1 indicating
-treatment status is active.}
+\item{trt}{Treatment assignment vector. The first observed factor level or
+smallest sorted value is the default reference.}
 
-\item{propensity.func}{function that inputs the design matrix x and the treatment vector trt and outputs
-the propensity score, ie Pr(trt = 1 | X = x). Function should take two arguments 1) x and 2) trt. See example below.
-For a randomized controlled trial this can simply be a function that returns a constant equal to the proportion
-of patients assigned to the treatment group, i.e.:
-\code{propensity.func = function(x, trt) 0.5}.}
+\item{propensity.func}{A function of \code{x}, \code{trt} and optionally
+\code{match.id} that returns treatment assignment probabilities. For two
+treatments, a scalar or vector gives the probability of the second level
+regardless of the reference treatment. For example, in a trial with equal
+allocation, we can use \code{function(x, trt) 0.5}.
 
-\item{loss}{choice of both the M function from Chen, et al (2017) and potentially the penalty used for variable selection.
-All \code{loss} options starting with \code{sq_loss} use M(y, v) = (v - y) ^ 2, all options starting with \code{logistic_loss} use
-the logistic loss: M(y, v) = y * log(1 + exp\{-v\}), and all options starting with \code{cox_loss} use the negative partial likelihood loss for the Cox PH model.
-All options ending with \code{lasso} have a lasso penalty added to the loss for variable selection. \code{sq_loss_lasso_gam}
-and \code{logistic_loss_lasso_gam} first use the lasso to select variables and then fit a generalized additive model
-with nonparametric additive terms for each selected variable. \code{sq_loss_gam} involves a squared error loss with a generalized additive model and no variable selection.
-\code{sq_loss_xgboost} involves a squared error loss with a gradient-boosted decision trees model using \code{xgboost} for the benefit score; this
-allows for flexible estimation using machine learning and can be useful when the underlying treatment-covariate interaction is complex. Must specify
-\code{params}, \code{nrounds}, \code{nfold}, and optionally, \code{early_stopping_rounds}; see \code{\link[xgboost]{xgb.train}} for details
-\itemize{
-    \item{\strong{Continuous Outcomes}}
-    \itemize{
-        \item{\code{"sq_loss_lasso"} - M(y, v) = (v - y) ^ 2 with linear model and lasso penalty}
-        \item{\code{"owl_logistic_loss_lasso"}- M(y, v) = ylog(1 + exp\{-v\}) (method of Regularized Outcome Weighted Subgroup Identification)}
-        \item{\code{"owl_logistic_flip_loss_lasso"} - M(y, v) = |y|log(1 + exp\{-sign(y)v\})}
-        \item{\code{"owl_hinge_loss"} - M(y, v) = ymax(0, 1 - v) (method of Estimating individualized treatment rules using outcome weighted learning)}
-        \item{\code{"owl_hinge_flip_loss"} - M(y, v) = |y|max(0, 1 - sign(y)v) }
-        \item{\code{"sq_loss_lasso_gam"} - M(y, v) = (v - y) ^ 2 with variables selected by lasso penalty and generalized additive model fit on the selected variables}
-        \item{\code{"sq_loss_gam"} - M(y, v) = (v - y) ^ 2 with generalized additive model fit on all variables}
-        \item{\code{"owl_logistic_loss_gam"} - M(y, v) = ylog(1 + exp\{-v\}) with generalized additive model fit on all variables}
-        \item{\code{"owl_logistic_flip_loss_gam"} - M(y, v) = |y|log(1 + exp\{-sign(y)v\}) with generalized additive model fit on all variables}
-        \item{\code{"owl_logistic_loss_lasso_gam"} - M(y, v) = ylog(1 + exp\{-v\}) with variables selected by lasso penalty and generalized additive model fit on the selected variables}
-        \item{\code{"owl_logistic_flip_loss_lasso_gam"} - M(y, v) = |y|log(1 + exp\{-sign(y)v\}) with variables selected by lasso penalty and generalized additive model fit on the selected variables}
-        \item{\code{"sq_loss_xgboost"} - M(y, v) = (v - y) ^ 2 with gradient-boosted decision trees model. Currently, the personalized package does not allow for the user to specify a grid of tuning
-        parameters and only allows the user to specify a single set of hyperparameters, but the number of trees will be chosen by cross validation.}
-    }
-    \item{\strong{Binary Outcomes}}
-    \itemize{
-        \item{All losses for continuous outcomes can be used plus the following:}
-        \item{\code{"logistic_loss_lasso"} - M(y, v) = -[yv - log(1 + exp\{-v\})] with with linear model and lasso penalty}
-        \item{\code{"logistic_loss_lasso_gam"} - M(y, v) = -[yv - log(1 + exp\{-v\})] with variables selected by lasso penalty and generalized additive model fit on the selected variables}
-        \item{\code{"logistic_loss_gam"} - M(y, v) = -[yv - log(1 + exp\{-v\})] with generalized additive model fit on all variables}
-    }
-    \item{\strong{Count Outcomes}}
-    \itemize{
-        \item{All losses for continuous outcomes can be used plus the following:}
-        \item{\code{"poisson_loss_lasso"} - M(y, v) = -[yv - exp(v)] with with linear model and lasso penalty}
-        \item{\code{"poisson_loss_lasso_gam"} - M(y, v) = -[yv - exp(v)] with variables selected by lasso penalty and generalized additive model fit on the selected variables}
-        \item{\code{"poisson_loss_gam"} - M(y, v) = -[yv - exp(v)] with generalized additive model fit on all variables}
-    }
-    \item{\strong{Time-to-Event Outcomes}}
-    \itemize{
-        \item{\code{"cox_loss_lasso"} - M corresponds to the negative partial likelihood of the cox model with linear model and additionally a lasso penalty}
-    }
+For three or more treatments, supply a matrix with one column per treatment.
+Name the columns by treatment or supply them in treatment order. For
+population weighting, a vector of probabilities of the treatments
+received also suffices. Overlap weighting requires the full matrix.}
+
+\item{loss}{Loss function and model for the benefit score. The default is
+\code{"sq_loss_lasso"}. See \link{personalized_methods} for the index.
+Each loss name is a help topic, e.g., \code{?sq_loss_group_angle}.
+\describe{
+\item{\link{method_lasso}}{Linear scores with squared error, logistic
+or Poisson loss for two or more treatments.}
+\item{\link{method_gam}, \link{method_xgboost}}{Additive models or
+gradient boosted trees for the same three losses and two treatments.}
+\item{\link{method_poisson_augmented}}{Linear augmentation of the Poisson
+loss using estimated means under both treatments.}
+\item{\link{method_cox}}{Cox regression for right-censored outcomes.}
+\item{\link{method_owl_logistic}, \link{method_owl_hinge}}{Outcome weighted
+classification by logistic regression or support vector machines.}
+\item{\link{method_angle_multivariate}, \link{method_angle_scalar},
+\link{method_angle_glm}}{Simplex coding for three or more treatments.
+The squared error fits differ in the response being modeled.}
+\item{\link{method_custom}}{User-specified loss for two treatments.}
 }}
 
-\item{method}{subgroup ID model type. Either the weighting or A-learning method of Chen et al, (2017)}
+\item{method}{Use \code{\link[=method_weighting]{weighting}} for two or
+more treatments or \code{\link[=method_a_learning]{a_learning}} for two
+treatments. Outcome weighted learning requires weighting.}
 
-\item{match.id}{a (character, factor, or integer) vector with length equal to the number of observations in \code{x} indicating using integers or
-levels of a factor vector which patients are
-in which matched groups. Defaults to \code{NULL} and assumes the samples are not from a matched cohort. Matched
-case-control groups can be created using any method (propensity score matching, optimal matching, etc). If each case
-is matched with a control or multiple controls, this would indicate which case-control pairs or groups go together.
-If \code{match.id} is supplied, then it is unecessary to specify a function via the \code{propensity.func} argument.
-A quick usage example: if the first patient is a case and the second and third are controls matched to it, and the
-fouth patient is a case and the fifth through seventh patients are matched with it, then the user should specify
-\code{match.id = c(1,1,1,2,2,2,2)} or \code{match.id = c(rep("Grp1", 3),rep("Grp2", 4)) }}
+\item{match.id}{A character, factor or integer vector identifying the
+matched set for each observation. For example, \code{c(1, 1, 1, 2, 2, 2, 2)}
+identifies sets of size three and four. Members of a matched set remain
+together during resampling. If \code{propensity.func} is omitted, we use
+the overall treatment proportions. When assignment probabilities vary by
+matched set, specify them in \code{propensity.func}.}
 
-\item{augment.func}{function which inputs the response \code{y}, the covariates \code{x}, and \code{trt} and outputs
-predicted values (on the link scale) for the response using a model constructed with \code{x}. \code{augment.func()} can also be simply
-a function of \code{x} and \code{y}. This function is used for efficiency augmentation.
-When the form of the augmentation function is correct, it can provide efficient estimation of the subgroups. Some examples of possible
-augmentation functions are:
+\item{augment.func}{A function of the response \code{y}, covariates
+\code{x} and treatment \code{trt} that returns predictions from an
+outcome model. It can also be
+a function of \code{x} and \code{y}. Optional arguments \code{match.id}
+and \code{pi.x} specify the matched sets and the probability of assigning the second treatment for
+binary A-learning with squared, logistic or Poisson loss. Otherwise
+\code{pi.x} is NULL for equal arm averaging.
+For \code{poisson_loss_augmented}, return a matrix of nonnegative
+fitted means with one column named for each treatment. The default for
+this loss is \code{create.augmentation.function("poisson", scale = "arm.means")}.
+For the other losses, return a common prediction for each patient by
+averaging predictions across arms. For \code{sq_loss_group_angle} with
+tuning, the function must also accept \code{newx} and use the training
+sample to predict the common mean at these covariates. The package
+helper supports this argument. Other logistic and Poisson regressions
+use a link offset. OWL and squared error angle learning subtract the
+response-scale prediction. A Cox offset is a working model assumption.
+See \code{\link{create.augmentation.function}}.
 
-Example 1: \code{augment.func <- function(x, y) {lmod <- lm(y ~ x); return(fitted(lmod))}}
-
-Example 2:
+For squared error loss, one option is a regression of the outcome on
+the covariates alone.
+\preformatted{
+augment.func <- function(x, y) fitted(lm(y ~ x))
+}
+Alternatively, we can include treatment and its interactions with the
+covariates and average the predictions for the two treatments. In this
+example we code treatment as 1 and -1.
 \preformatted{
 augment.func <- function(x, y, trt) {
     data <- data.frame(x, y, trt)
@@ -125,100 +116,56 @@ augment.func <- function(x, y, trt) {
 }
 }
 
-For binary and time-to-event outcomes, make sure that predictions are returned on the scale of the predictors
-
-Example 3:
+For logistic loss we use the fitted linear predictor as the offset.
 \preformatted{augment.func <- function(x, y) {
         bmod <- glm(y ~ x, family = binomial())
         return(predict(bmod, type = "link"))
     }
  }}
 
-\item{fit.custom.loss}{A function which \emph{minimizes} a user-specified
-custom loss function M(y,v) to be used in model fitting.
-If provided, \code{fit.custom.loss} should take the modified
-design matrix (which includes an intercept term)
-as an argument and the responses and optimize a
-custom weighted loss function.
+\item{fit.custom.loss}{A function that minimizes a user-specified weighted
+loss for two treatments. See \link{method_custom} for interpretation.
 
-The loss function \eqn{M(y, v)} to be minimized \strong{MUST} meet
-the following two criteria:
-\enumerate{
-\item{ \eqn{D_M(y, v) = \partial M(y, v)/\partial v } must be increasing in v for each fixed y. \eqn{D_M(y, v)} is the partial
-derivative of the loss function M(y, v) with respect to v}
-\item{ \eqn{D_M(y, 0)} is monotone in y}
-}
-An example of a valid loss function is \eqn{M(y, v) = (y - v)^2}. In this case \eqn{D_M(y, v) = -2(y - v)}.
-See Chen et al. (2017) for more details on the
-restrictions on the loss function \eqn{M(y, v)}.
+Let \eqn{D_M(y, v) = \partial M(y, v)/\partial v}. Chen et al. (2017)
+consider losses for which \eqn{D_M(y, v)} is increasing in \eqn{v} for
+fixed \eqn{y} and \eqn{D_M(y, 0)} is monotone in \eqn{y}. For squared
+error loss, \eqn{D_M(y, v) = -2(y - v)}.
 
-The provided function \strong{MUST} return a list with the following elements:
-\itemize{
-\item{\code{predict} a function that inputs a design matrix and a 'type' argument for the type of predictions and outputs
-a vector of predictions on the scale of the linear predictor. Note that the matrix provided to 'fit.custom.loss'
-has a column appended to the first column of \code{x} corresponding to the treatment main effect.
-Thus, the prediction function should deal with this,
-e.g. \code{predict(model, cbind(1, x))}}
-\item{\code{model} a fitted model object returned by the underlying fitting function}
-\item{\code{coefficients} if the underlying fitting function yields a vector of coefficient estimates, they should be provided here}
-}
+The function must accept the modified design matrix \code{x}, the
+response \code{y}, the observation weights \code{weights} and a final
+\code{...}. The first column of \code{x} corresponds to the treatment
+main effect. Weight each observation's contribution to the loss by
+the corresponding element of \code{weights}.
 
-The provided function \strong{MUST} be a function
-with the following arguments:
-\enumerate{
-\item{\code{x} design matrix}
-\item{\code{y} vector of responses}
-\item{\code{weights} vector for observations weights. The underlying loss function \strong{MUST} have samples weighted according
-to this vector. See below example}
-\item{\code{...} additional arguments passed via '\code{...}'. This can be used so that users can specify more arguments to the
-underlying fitting function if so desired.}
-}
-The provided function can also optionally take the following arguments:
-\itemize{
-\item{\code{match.id} vector of case/control cluster IDs. This is useful if cross validation is used in the underlying fitting function
-in which case it is advisable to sample whole clusters randomly instead of individual observations.}
-\item{\code{offset} if efficiency augmentation is used, the predictions from the outcome model from \code{augment.func}
-will be provided via the \code{offset} argument, which can be used as an offset in the underlying fitting function
-as a means of incorporating the efficiency augmentation model's predictions}
-\item{\code{trt} vector of treatment statuses}
-\item{\code{family} family of outcome}
-\item{\code{n.trts} numer of treatment levels. Can be useful if there are more than 2 treatment levels}
-}
+Optional arguments are \code{trt}, \code{n.trts}, \code{family},
+\code{match.id} and \code{offset}. The last two give the matched set
+identifiers and the predictions from the augmentation model, respectively.
+If tuning by cross-validation, assign members of a matched set to the
+same fold.
 
- Example 1: Here we minimize \eqn{M(y, v) = (y - v)^2}
+Return a named list containing the fitted \code{model}, a \code{predict}
+function and, if available, the estimated \code{coefficients}. The
+prediction function takes the original covariates and returns the
+benefit score on the linear predictor scale. In the examples below,
+\code{cbind(1, x)} includes the treatment main effect in the score.
+
+The first example uses squared error loss, \eqn{M(y, v) = (y - v)^2}.
  \preformatted{
  fit.custom.loss <- function(x, y, weights, ...) {
-     df <- data.frame(y = y, x)
-
-     # minimize squared error loss with NO lasso penalty
-     lmf <- lm(y ~ x - 1, weights = weights,
-               data = df, ...)
-
-     # save coefficients
-     cfs = coef(lmf)
-
-     # create prediction function. Notice
-     # how a column of 1's is appended
-     # to ensure treatment main effects are included
-     # in predictions
-     prd = function(x, type = "response")
-     {
-         dfte <- cbind(1, x)
-         colnames(dfte) <- names(cfs)
-         predict(lmf, data.frame(dfte))
-     }
-     # return lost of required components
-     list(predict = prd, model = lmf, coefficients = cfs)
+     fit <- lm(y ~ x - 1, weights = weights, ...)
+     beta <- coef(fit)
+     predict.score <- function(x) drop(tcrossprod(cbind(1, x), t(beta)))
+     list(model = fit, predict = predict.score, coefficients = beta)
  }
  }
 
- Example 2: \eqn{M(y, v) = y\exp(-v)}
+ The second example uses \eqn{M(y, v) = y\exp(-v)} for positive outcomes.
  \preformatted{
  fit.expo.loss <- function(x, y, weights, ...)
  {
      ## define loss function to be minimized
      expo.loss <- function(beta, x, y, weights) {
-         sum(weights * y * exp(-drop(tcrossprod(x, t(beta) )))
+         sum(weights * y * exp(-drop(tcrossprod(x, t(beta)))))
      }
 
      # use optim() to minimize loss function
@@ -227,7 +174,7 @@ as a means of incorporating the efficiency augmentation model's predictions}
      coefs <- opt$par
 
      pred <- function(x, type = "response") {
-         tcrossprod(cbind(1, x), t(coefs))
+         drop(tcrossprod(cbind(1, x), t(coefs)))
      }
 
      # return list of required components
@@ -235,39 +182,74 @@ as a means of incorporating the efficiency augmentation model's predictions}
  }
  }}
 
-\item{cutpoint}{numeric value for patients with benefit scores above which
-(or below which if \code{larger.outcome.better = FALSE})
-will be recommended to be in the treatment group. Can also set \code{cutpoint = "median"}, which will
-use the median value of the benefit scores as the cutpoint or can set specific quantile values via \code{"quantx"}
-where \code{"x"} is a number between 0 and 100 representing the quantile value; e.g. \code{cutpoint = "quant75"}
-will use the 75th perent upper quantile of the benefit scores as the quantile.}
+\item{cutpoint}{Cutoff on the benefit score scale. When larger outcomes
+are preferable, we recommend the best comparison treatment if its score
+exceeds the cutoff. Otherwise we recommend the reference treatment.
+Use a number, \code{"median"} or a quantile, e.g., \code{"quant75"}.
+Quantiles are estimated using the training sample. Multinomial outcome
+weighted learning compares all class scores directly.}
 
-\item{larger.outcome.better}{boolean value of whether a larger outcome is better/preferable. Set to \code{TRUE}
-if a larger outcome is better/preferable and set to \code{FALSE} if a smaller outcome is better/preferable. Defaults to \code{TRUE}.}
+\item{larger.outcome.better}{Set to \code{FALSE} if smaller outcomes
+are preferable. This reverses the comparisons.}
 
-\item{reference.trt}{which treatment should be treated as the reference treatment. Defaults to the first level of \code{trt}
-if \code{trt} is a factor or the first alphabetical or numerically first treatment level. Not used for multiple treatment fitting with OWL-type losses.}
+\item{reference.trt}{Reference treatment. The default is the first
+observed factor level or the smallest sorted value. Outcome weighted
+learning uses the first level regardless of this argument.}
 
-\item{retcall}{boolean value. if \code{TRUE} then the passed arguments will be saved. Do not set to \code{FALSE}
-if the \code{validate.subgroup()} function will later be used for your fitted subgroup model. Only set to \code{FALSE}
-if memory is limited as setting to \code{TRUE} saves the design matrix to the fitted object}
+\item{retcall}{If \code{TRUE} (the default), the fitted object retains
+the call and the data, including the design matrix. These are required
+for \code{\link{validate.subgroup}}.}
 
-\item{...}{options to be passed to underlying fitting function. For all \code{loss} options with 'lasso',
-this will be passed to \code{\link[glmnet]{cv.glmnet}}. For all \code{loss} options with 'gam', this will
-be passed to \code{\link[mgcv]{gam}} from the \pkg{mgcv} package
-Note that for all \code{loss} options that use \code{gam()}
-from the \pkg{mgcv} package,
-the user cannot supply the \code{gam} argument \code{method} because it is also an argument of \code{fit.subgroup}, so
-instead, to change the \code{gam method} argument, supply \code{method.gam}, ie \code{method.gam = "REML"}.
+\item{target}{Population inverse weighting or generalized overlap weighting.
+See \code{\link{treatment.weights}}. Overlap requires method weighting.}
 
-For all \code{loss} options with 'hinge', this will be passed to both \code{\link[personalized]{weighted.ksvm}} and
-\code{\link[kernlab]{ipop}} from the \pkg{kernlab} package}
+\item{tau}{Common horizon for right-censored restricted means. Specify before
+evaluation when possible. See \code{\link{subgroup.effects}} for the default.}
+
+\item{...}{Options passed to the fitting function.
+For \code{poisson_loss_augmented}, supply \code{correction} and a single
+\code{lambda} (default 1). We add \code{lambda} times half the squared
+coefficient norm to the sum of losses using the original fitting weights.
+We stop when the largest absolute derivative divided by the sample size
+is at most \code{thresh} (default 1e-8), with \code{maxit = 100}.
+
+For \code{sq_loss_group_angle}, supply a positive \code{lambda} to fit
+without tuning or a vector to choose by cross-validation. The objective
+is half the weighted mean squared error plus \code{lambda} times the sum
+of the Euclidean norms of the groups. By default we use \code{nlambda = 30}
+fractions of the smallest penalty that excludes all covariates, from
+1 to \code{lambda.min.ratio = 0.01} on a log scale. Each training fold
+has its own maximum. Use \code{nfolds} (default 10) or \code{foldid}
+to specify folds. We refit the outcome model in each training fold and
+use the supplied assignment weights throughout tuning. Set
+\code{standardize = TRUE} to center and scale the original predictors
+by their training means and sample standard deviations within each fit.
+The default is \code{FALSE}. Coefficients are on the original scale.
+The group optimality tolerance is \code{thresh = 1e-7}, with
+\code{maxit = 5000} per penalty. Both new methods use dense matrices.
+
+For the penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
+For the additive fits see \code{\link[mgcv]{gam}}. Use \code{method.gam}
+to specify its smoothing parameter selection method.
+See \link{method_xgboost} for tree parameters and early stopping,
+and \code{\link{weighted.ksvm}} for kernel and cost parameters.}
 }
 \value{
 An object of class \code{"subgroup_fitted"}.
-\item{predict}{A function that returns predictions of the covariate-conditional treatment effects }
-\item{model}{An object returned by the underlying fitting function used. For example, if the lasso use used to fit
-the underlying subgroup identification model, this will be an object returned by \code{cv.glmnet}. }
+\item{weights, weight.diagnostics}{Evaluation weights and their per-arm diagnostics.}
+\item{threshold}{Numeric cutoff learned on training data.}
+\item{augmentation}{Common offset or residual adjustment when fitted.}
+\item{linear.correction}{For \code{poisson_loss_augmented}, the fitted
+linear correction for each training observation.}
+\item{predict}{A function that returns predicted benefit scores }
+\item{model}{The underlying fit. For the augmented Poisson regression,
+a list with the penalty, coefficients, correction method, iteration count,
+objective and maximum absolute derivative per observation. For scalar
+group lasso, a list with the coefficient path, penalties, selected
+\code{lambda.min}, iterations and optimality residuals (\code{kkt}).
+Tuned fits also include fold assignments, fold penalties, held-out
+predictions of the observed outcome and weighted mean squared errors
+(\code{foldid}, \code{fold.lambda}, \code{fit.preval} and \code{cvm}).}
 \item{coefficients}{ If the underlying subgroup identification model is parametric, \code{coefficients} will contain
 the estimated coefficients of the model. }
 \item{call}{The call that produced the returned object. If \code{retcall = TRUE}, this will contain all objects
@@ -281,22 +263,23 @@ supplied to \code{fit.subgroup()}}
 \item{var.names}{The names of all variables used}
 \item{n.trts}{The number of treatment levels}
 \item{comparison.trts}{All treatment levels other than the reference level}
-\item{reference.trt}{The reference level for the treatment. This should usually be the control group/level}
+\item{reference.trt}{Reference treatment used in the fit.}
 \item{trts}{All treatment levels}
 \item{trt.received}{The vector of treatment assignments}
 \item{pi.x}{A vector of propensity scores}
 \item{y}{A vector of outcomes}
-\item{benefit.scores}{A vector of conditional treatment effects, i.e. benefit scores}
-\item{recommended.trts}{A vector of treatment recommendations (i.e. for each patient,
-which treatment results in the best expected potential outcomes)}
-\item{subgroup.trt.effects}{(Biased) estimates of the conditional treatment effects
-and conditional outcomes. These are essentially just empirical averages within
-different combinations of treatment assignments and treatment recommendations}
-\item{individual.trt.effects}{estimates of the individual treatment effects as returned by
-\code{\link[personalized]{treat.effects}}}
+\item{benefit.scores}{Loss-specific benefit scores. Use treatment.effects for outcome contrasts}
+\item{recommended.trts}{Treatment recommended for each patient.}
+\item{subgroup.trt.effects}{Weighted comparisons in the training sample
+from \code{\link{subgroup.effects}}. See \code{\link{validate.subgroup}}
+for assessment by resampling.}
+\item{individual.trt.effects}{Estimates from \code{\link{treatment.effects}}.}
 }
 \description{
-Fits subgroup identification model class of Chen, et al (2017)
+Estimates benefit scores and treatment recommendations.
+See \link{personalized_methods} for a guide to the available methods
+and \code{vignette("methods", package = "personalized")} for their
+mathematical details and interpretation.
 }
 \examples{
 library(personalized)
@@ -354,8 +337,6 @@ subgrp.model <- fit.subgroup(x = x, y = y,
                            trt = trt01,
                            propensity.func = prop.func,
                            loss   = "sq_loss_lasso",
-                           # option for cv.glmnet,
-                           # better to use 'nfolds=10'
                            nfolds = 3)
 
 summary(subgrp.model)
@@ -408,8 +389,6 @@ subgrp.model.aug <- fit.subgroup(x = x, y = y,
                            propensity.func = prop.func,
                            augment.func    = augment.func,
                            loss   = "sq_loss_lasso",
-                           # option for cv.glmnet,
-                           # better to use 'nfolds=10'
                            nfolds = 3)              # option for cv.glmnet
 
 summary(subgrp.model.aug)
@@ -457,30 +436,14 @@ subgrp.model.cox
 
 ####################  Using custom loss functions ########################
 
-## Use custom loss function for binary outcomes
-
+## Logistic loss with an optional offset
 fit.custom.loss.bin <- function(x, y, weights, offset, ...) {
-    df <- data.frame(y = y, x)
-
-    # minimize logistic loss with NO lasso penalty
-    # with allowance for efficiency augmentation
-    glmf <- glm(y ~ x - 1, weights = weights,
-                offset = offset, # offset term allows for efficiency augmentation
-                family = binomial(), ...)
-
-    # save coefficients
-    cfs = coef(glmf)
-
-    # create prediction function.
-    prd = function(x, type = "response") {
-         dfte <- cbind(1, x)
-         colnames(dfte) <- names(cfs)
-         ## predictions must be returned on the scale
-         ## of the linear predictor
-         predict(glmf, data.frame(dfte), type = "link")
-    }
-    # return lost of required components
-    list(predict = prd, model = glmf, coefficients = cfs)
+    fit <- glm(y ~ x - 1, weights = weights, offset = offset,
+               family = binomial(), ...)
+    beta <- coef(fit)
+    # The benefit score excludes the outcome model offset.
+    predict.score <- function(x) drop(cbind(1, x) \%*\% beta)
+    list(model = fit, predict = predict.score, coefficients = beta)
 }
 
 \donttest{
@@ -493,8 +456,7 @@ subgrp.model.bin.cust
 }
 
 
-## try exponential loss for
-## positive outcomes
+## Exponential loss for positive outcomes
 
 fit.expo.loss <- function(x, y, weights, ...)
 {
@@ -516,7 +478,6 @@ fit.expo.loss <- function(x, y, weights, ...)
 }
 
 \donttest{
-# use exponential loss for positive outcomes
 subgrp.model.expo <- fit.subgroup(x = x, y = y.count,
                                   trt = trt01,
                                   propensity.func = prop.func,
@@ -528,25 +489,19 @@ subgrp.model.expo
 
 }
 \references{
-Huling. J.D. and Yu, M. (2021), Subgroup Identification Using the personalized Package.
-Journal of Statistical Software 98(5), 1-60. doi:10.18637/jss.v098.i05
+Huling JD and Yu M (2021). Subgroup identification using the
+personalized package. Journal of Statistical Software, 98(5), 1-60.
+\doi{10.18637/jss.v098.i05}.
 
-Chen, S., Tian, L., Cai, T. and Yu, M. (2017), A general statistical framework for subgroup identification
-and comparative treatment scoring. Biometrics. doi:10.1111/biom.12676 \doi{10.1111/biom.12676}
+Chen S, Tian L, Cai T and Yu M (2017). A general statistical framework for
+subgroup identification and comparative treatment scoring. Biometrics,
+73, 1199-1209. \doi{10.1111/biom.12676}.
 
-Xu, Y., Yu, M., Zhao, Y. Q., Li, Q., Wang, S., & Shao, J. (2015),
- Regularized outcome weighted subgroup identification for differential treatment effects. Biometrics, 71(3), 645-653.
- doi: 10.1111/biom.12322 \doi{10.1111/biom.12322}
-
- Zhao, Y., Zeng, D., Rush, A. J., & Kosorok, M. R. (2012),
-  Estimating individualized treatment rules using outcome weighted learning.
-  Journal of the American Statistical Association, 107(499), 1106-1118. doi: 10.1080/01621459.2012.695674
+For references specific to the selected loss see \link{personalized_methods}.
 }
 \seealso{
-\code{\link[personalized]{validate.subgroup}} for function which creates validation results for subgroup
-identification models, \code{\link[personalized]{predict.subgroup_fitted}} for a prediction function for fitted models
-from \code{fit.subgroup}, \code{\link[personalized]{plot.subgroup_fitted}} for a function which plots
-results from fitted models, and \code{\link[personalized]{print.subgroup_fitted}}
-for arguments for printing options for \code{fit.subgroup()}.
-from \code{fit.subgroup}.
+\link{personalized_methods} for the methods index and references,
+\code{\link{predict.subgroup_fitted}}, \code{\link{treatment.effects}},
+\code{\link{plot.subgroup_fitted}}, \code{\link{print.subgroup_fitted}},
+\code{\link{validate.subgroup}} and \code{\link{policy.value}}.
 }

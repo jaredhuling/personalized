@@ -11,36 +11,57 @@ subgroup.effects(
   pi.x,
   cutpoint = 0,
   larger.outcome.better = TRUE,
-  reference.trt = NULL
+  reference.trt = NULL,
+  weights = NULL,
+  tau = NULL
 )
 }
 \arguments{
-\item{benefit.scores}{vector of estimated benefit scores}
+\item{benefit.scores}{A vector for two treatments. For more treatments
+supply one column per comparison with the reference, in treatment order,
+or the full matrix of class scores for multinomial outcome weighted learning.}
 
-\item{y}{The response vector}
+\item{y}{Observed outcomes or a right-censored \code{\link[survival]{Surv}} response.}
 
-\item{trt}{treatment vector with each element equal to a 0 or a 1, with 1 indicating
-treatment status is active.}
+\item{trt}{Treatment vector in the same order as the benefit scores.}
 
-\item{pi.x}{The propensity score for each observation}
+\item{pi.x}{Assignment probabilities as in \code{\link{treatment.weights}}.
+May be omitted if \code{weights} is supplied.}
 
-\item{cutpoint}{numeric value for patients with benefit scores above which
-(or below which if \code{larger.outcome.better = FALSE})
-will be recommended to be in the treatment group. Can also set \code{cutpoint = "median"}, which will
-use the median value of the benefit scores as the cutpoint or can set specific quantile values via \code{"quantx"}
-where \code{"x"} is a number between 0 and 100 representing the quantile value; e.g. \code{cutpoint = "quant75"}
-will use the 75th perent upper quantile of the benefit scores as the quantile.}
+\item{cutpoint}{Cutoff as in \code{\link{fit.subgroup}}. For evaluation
+on new data supply the numeric cutoff from the training sample.}
 
-\item{larger.outcome.better}{boolean value of whether a larger outcome is better. Set to \code{TRUE}
-if a larger outcome is better and set to \code{FALSE} if a smaller outcome is better. Defaults to \code{TRUE}.}
+\item{larger.outcome.better}{Set to \code{FALSE} if smaller outcomes are preferable.}
 
-\item{reference.trt}{index of which treatment is the reference (in the case of multiple treatments).
-This should be known already, as for a \code{trt} with K-levels, there will be K-1 benefit scores (1 per column)
-of \code{benefit.scores}, where each column is a comparison of each K-1 treatments with the reference treatment.
-The default is the last level of \code{trt} if it is a factor.}
+\item{reference.trt}{Reference treatment for the scores. The default is
+the first observed factor level or the smallest sorted value.}
+
+\item{weights}{Optional analysis weights, overriding inverse probabilities.}
+
+\item{tau}{Common restricted mean survival horizon. The default is the minimum
+of the largest observed times in nonempty receipt by recommendation cells.
+For comparisons across studies or resamples supply a prespecified horizon.}
 }
 \description{
-Computes treatment effects within various subgroups to estimate subgroup treatment effects
+Compares outcomes among patients for whom the fitted rule
+recommends the same treatment.
+}
+\details{
+Rows of \code{avg.outcomes} correspond to treatments received
+and columns to treatments recommended. Within each column we subtract
+the pooled weighted mean among patients receiving another treatment
+from the weighted mean among those receiving the recommended treatment.
+The overall contrast pools patients by agreement with the rule.
+For right-censored outcomes we integrate the weighted Kaplan-Meier
+curves to the common horizon \code{tau}. See \link{method_cox}.
+Use \code{\link{policy.value}} to estimate the mean under a fixed rule
+on independent randomized data with fully observed outcomes.
+}
+\references{
+Huling JD and Yu M (2021). \doi{10.18637/jss.v098.i05}.
+
+Chen PY and Tsiatis AA (2001), for background on differences in
+restricted mean lifetimes. \doi{10.1111/j.0006-341X.2001.01030.x}.
 }
 \seealso{
 \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models which generate

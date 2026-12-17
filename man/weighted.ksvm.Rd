@@ -39,8 +39,18 @@ override the \code{nfolds} argument.}
 
 \item{...}{extra arguments to be passed to \code{\link[kernlab]{ipop}} from the kernlab package}
 }
+\value{
+A fitted model including the candidate costs, \code{cv.status}
+for each fold and cost, and the final solver \code{status}.
+}
 \description{
 Fits weighted kernel SVM.  To be used for OWL with hinge loss (but can be used more generally)
+}
+\details{
+The weighted accuracy is normalized within each fold. If no
+candidate converges in all folds the function issues a warning and returns
+diagnostics for the attempted fits. Check the final optimization status and
+the fold-specific results before interpreting the predictions.
 }
 \examples{
 
@@ -62,6 +72,13 @@ pr <- predict(wk, newx = x[101:200,])
 mean(pr == y[101:200])
 
 }
+\references{
+Zhao Y, Zeng D, Rush AJ and Kosorok MR (2012), Section 2.2,
+for outcome weighted learning. \doi{10.1080/01621459.2012.695674}.
+
+Karatzoglou A, Smola A, Hornik K and Zeileis A (2004), for the
+\pkg{kernlab} implementation. \doi{10.18637/jss.v011.i09}.
+}
 \seealso{
-\code{\link[personalized]{predict.wksvm}} for predicting from fitted \code{weighted.ksvm} objects
+\link{method_owl_hinge} and \code{\link{predict.wksvm}} for predicting from fitted \code{weighted.ksvm} objects
 }

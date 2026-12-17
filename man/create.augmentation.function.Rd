@@ -8,11 +8,12 @@ create.augmentation.function(
   family,
   crossfit = TRUE,
   nfolds.crossfit = 10,
-  cv.glmnet.args = NULL
+  cv.glmnet.args = NULL,
+  scale = c("link", "response", "arm.means")
 )
 }
 \arguments{
-\item{family}{The response type (see options in \code{\link[glmnet]{glmnet}} help file)}
+\item{family}{One of gaussian, binomial, poisson or cox.}
 
 \item{crossfit}{A logical value indicating whether to use cross-fitting (\code{TRUE}) or not (\code{FALSE}).
 Cross-fitting is more computationally intensive, but helps to prevent overfitting, see Chernozhukov, et al. (2018)}
@@ -22,12 +23,31 @@ Cross-fitting is more computationally intensive, but helps to prevent overfittin
 \item{cv.glmnet.args}{A list of NAMED arguments to pass to the \code{\link[glmnet]{cv.glmnet}} function. For
 example, \code{cv.glmnet.args = list(type.measure = "mse", nfolds = 10)}. See \code{\link[glmnet]{cv.glmnet}} and \code{\link[glmnet]{glmnet}}
 for all possible options.}
+
+\item{scale}{Average arm predictions on the link scale for a common canonical
+offset. For residual learning with squared error, angle or OWL loss use
+response-scale means. With Gaussian outcomes these coincide.
+For \code{poisson_loss_augmented} specify \code{"arm.means"} to return
+a matrix of fitted means with columns named for the treatments. The helper
+uses deviance by default to tune the outcome model.}
 }
 \value{
 A function which can be passed to the \code{augment.func} argument of the \code{\link[personalized]{fit.subgroup}} function.
 }
 \description{
-Creates an augmentation function that optionally utilizes cross-fitting
+Creates an augmentation function that optionally uses cross-fitting
+}
+\details{
+By default the returned function averages predictions equally across
+treatments. For binary A-learning with squared, logistic or Poisson loss,
+fit.subgroup passes the second-arm probability as \code{pi.x}, which weights
+the second prediction by this probability and the first by its complement.
+With \code{scale = "arm.means"} the predictions are kept separate
+regardless of \code{pi.x}. When \code{match.id} is supplied both outer
+and inner folds respect groups. For predictions on a separate sample,
+call the returned function with \code{newx} as an additional argument.
+The outcome model is then fitted to all the training observations and
+evaluated at \code{newx}. If supplied, \code{pi.x} refers to those rows.
 }
 \examples{
 library(personalized)
@@ -77,9 +97,13 @@ summary(subgrp.model)
 
 }
 \references{
+Chen S, Tian L, Cai T and Yu M (2017), Section 2.3 and
+Web Appendix B, for efficiency augmentation. \doi{10.1111/biom.12676}.
+
 Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W., & Robins, J. (2018).
-Double/debiased machine learning for treatment and structural parameters \url{https://arxiv.org/abs/1608.00060}
+Double/debiased machine learning for treatment and structural parameters \doi{10.1111/ectj.12097}.
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for estimating ITRs and \code{\link[personalized]{create.propensity.function}} for creation of propensity functions
+\code{\link{fit.subgroup}}, \code{\link{create.propensity.function}},
+\link{method_poisson_augmented} and \link{method_angle_scalar}.
 }

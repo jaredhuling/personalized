@@ -1,23 +1,24 @@
 
 
-#' Plot a comparison results for fitted or validated subgroup identification models
+#' Comparison of fitted and validated subgroup identification models
 #'
-#' @description Plots comparison of results for estimated subgroup treatment effects
-#' @param ... the fitted (model or validation) objects to be plotted. Must be either
-#' objects returned from \code{fit.subgroup()} or \code{validate.subgroup()}
-#' @param type type of plot. \code{"density"} results in a density plot for the results
-#' across all observations (if \code{x} is from \code{fit.subgroup()}) or if \code{x} is from \code{validate.subgroup()}
-#' across iterations of either the bootstrap or training/test re-fitting. For the latter
-#' case the test results will be plotted. \code{"boxplot"} results in boxplots across all observations/iterations of either
-#' the bootstrap or training/test re-fitting. For the latter
-#' case the test results will be plotted. \code{"interaction"} creates an
-#' interaction plot for the different subgroups (crossing lines here means a meaningful subgroup).
-#' \code{"conditional"} plots smoothed (via a GAM smoother) means of the outcomes as a function of the estimated benefit score
-#' separately for the treated and untreated groups.
-#' @param avg.line boolean value of whether or not to plot a line for the average
-#' value in addition to the density (only valid for \code{type = "density"})
-#' @seealso \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models and
-#' \code{\link[personalized]{validate.subgroup}} for function which creates validation results.
+#' @description Compares outcome distributions or estimated mean outcomes
+#' across subgroup identification models.
+#' @param ... Objects returned by \code{\link{fit.subgroup}} or
+#' \code{\link{validate.subgroup}}.
+#' @param type The \code{"boxplot"} and \code{"density"} options display
+#' individual outcomes for fitted models and estimated subgroup means across
+#' replications for validated models. The \code{"interaction"} plot compares
+#' mean outcomes by treatment received and treatment recommended.
+#'
+#' For \code{"conditional"}, all models must be of the same class. For
+#' fitted models, we plot the estimated mean outcome as a smooth function
+#' of the benefit score for each treatment. For validated models, we compare
+#' distributions of subgroup means across replications at each quantile cutoff.
+#' @param avg.line If \code{TRUE}, lines indicate the group means in
+#' density plots.
+#' @seealso \code{\link{plot.subgroup_fitted}} for the interpretation of
+#' the plots.
 #'
 #' @examples
 #' library(personalized)
@@ -58,16 +59,12 @@
 #'                            trt = trt01,
 #'                            propensity.func = prop.func,
 #'                            loss   = "sq_loss_lasso",
-#'                            # option for cv.glmnet,
-#'                            # better to use 'nfolds=10'
 #'                            nfolds = 3)              # option for cv.glmnet
 #'
 #'
 #' subgrp.model.o <- fit.subgroup(x = x, y = y,
 #'                            trt = trt01,
 #'                            propensity.func = prop.func,
-#'                            # option for cv.glmnet,
-#'                            # better to use 'nfolds=10'
 #'                            loss   = "owl_logistic_flip_loss_lasso",
 #'                            nfolds = 3)
 #'
@@ -93,7 +90,7 @@ plotCompare <- function(...,
 
     ## get names of supplied objects
     ## and print them if they are not appropriate objects
-    obj.names <- sapply(match.call(expand.dots = TRUE)[-1L], deparse)
+    obj.names <- vapply(as.list(substitute(list(...)))[-1L], function(z) paste(deparse(z), collapse = ""), character(1L))
     if (!all(ok))
     {
         n <- sum(!ok)
@@ -114,7 +111,7 @@ plotCompare <- function(...,
              not a mix of the two")
     }
 
-    all_binom <- all(sapply(list.obj, function(lo) lo$family == "binomial"))
+    all_binom <- all(sapply(list.obj, function(lo) lo$family == "binomial" && !startsWith(lo$loss, "owl_")))
 
 
     avg.line <- as.logical(avg.line[1])
@@ -148,7 +145,6 @@ plotCompare <- function(...,
 
         avg.res.2.plot$Received <- as.factor(avg.res.2.plot$Received)
 
-        avg.res.2.plot.dens <- avg.res.2.plot
 
         avg.res.2.plot$Recommended <- gsub("^Recommended ", "", avg.res.2.plot$Recommended)
 
@@ -199,6 +195,8 @@ plotCompare <- function(...,
 
                     #res.2.plot[, 1] <- ifelse(trt.rec == 1, "Recommended Trt", "Recommended Ctrl")
                     #res.2.plot[, 2] <- ifelse(x$call$trt == 1, "Received Trt", "Received Ctrl")
+                    if (NCOL(benefit.scores) > 1L)
+                        stop("For multiple score columns use plot(fit, type = 'conditional') for each model")
                     res.2.plot[, 1] <- benefit.scores
                     res.2.plot[, 2] <- list.obj[[l]]$call$trt #paste("Received", list.obj[[l]]$call$trt)
 
@@ -272,6 +270,8 @@ plotCompare <- function(...,
     }
 
     avg.res.2.plot <- Reduce(rbind, avg.list)
+    avg.res.2.plot.dens <- avg.res.2.plot
+    avg.res.2.plot.dens$Recommended <- paste("Recommended", avg.res.2.plot.dens$Recommended)
     res.2.plot     <- Reduce(rbind, dat.list)
 
     Recommended <- Received <- Value <- Model <- NULL
@@ -291,7 +291,7 @@ plotCompare <- function(...,
         {
             pl.obj <- pl.obj + geom_vline(data = avg.res.2.plot.dens,
                                           aes(xintercept = Value),
-                                          size = 1.25) +
+                                          linewidth = 1.25) +
                 geom_vline(data = avg.res.2.plot.dens,
                            aes(xintercept = Value, colour = Received))
         }
@@ -336,7 +336,7 @@ plotCompare <- function(...,
         }
     } else if (type == "boxplot")
     {
-        if (all_binom)
+        if (all_binom && all(is_fitted_obj))
         {
             res.2.plot$Value <- as.factor(res.2.plot$Value)
             pl.obj <- ggplot(res.2.plot,
@@ -344,7 +344,7 @@ plotCompare <- function(...,
                 geom_bar(position = "fill", na.rm = TRUE) +
                 facet_grid(Recommended ~ Model) +
                 theme(legend.position = "bottom") +
-                ylab("Outcome")
+                ylab("Outcome") +
                 guides(fill = guide_legend(title = "Observed Response"))
         } else
         {
@@ -360,7 +360,7 @@ plotCompare <- function(...,
     {
         pl.obj <- ggplot(avg.res.2.plot,
                          aes(x = Recommended, y = Value, group = Received)) +
-            geom_line(aes(colour = Received), size = 1.25, na.rm = TRUE) +
+            geom_line(aes(colour = Received), linewidth = 1.25, na.rm = TRUE) +
             geom_point(aes(colour = Received), size = 2, na.rm = TRUE) +
             facet_grid( ~ Model) +
             theme(legend.position = "bottom") +
