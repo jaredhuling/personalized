@@ -109,8 +109,10 @@ sums of unnormalized agreement weights and effective sample sizes among
 patients who received the recommendation.}
 \item{balance}{When requested, lists indexed by \code{rule} or
 \code{comparator}, then by treatment label. Entries are \code{bal.tab}
-objects suitable for \code{cobalt::love.plot()}, or \code{NULL} for
-zero target mass or no positive agreement weight.}
+objects suitable for \code{cobalt::love.plot()}. The entry for a
+treatment is \code{NULL} if fewer than two patients in group 0 have
+positive target weights or fewer than two patients in group 1 have
+positive analysis weights.}
 \item{residual.weights}{Coefficient of each observed outcome residual in
 the estimate or difference, in subgroup order.}
 \item{inference, variance.components}{Requested inference option and, for
@@ -222,7 +224,7 @@ assumptions and relation to Athey et al. (2018).
 \examples{
 y <- c(1, 2, 4, 5, 2, 3)
 a <- rep(0:1, 3)
-d <- c(0, 0, 1, 1, 1, 0)
+d <- c(0, 1, 0, 0, 1, 1)
 policy.value(y, a, d, pi.x = 0.5, comparator = 0)$conf.int
 u <- cbind("0" = rep(2, 6), "1" = rep(3, 6))
 policy.value(y, a, d, weights = c(2, 1, 1, 3, 1, 1),

@@ -24,7 +24,8 @@ policy_balance <- function(balance, newx, idx, trt, rules, arms, design) {
             agree <- target[received[target] == a]
             q <- design$target[target]
             w <- design$weights[agree]
-            if (!length(target) || sum(q) == 0 || sum(w) == 0) return(NULL)
+            # cobalt computes a weighted standard deviation in each group.
+            if (sum(q > 0) < 2L || sum(w > 0) < 2L) return(NULL)
             # Group 0 is the target, group 1 is the agreement sample.
             # Scale each set of weights to mean one within its group.
             n <- length(target)

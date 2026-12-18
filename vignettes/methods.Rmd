@@ -911,7 +911,9 @@ if (requireNamespace("cobalt", quietly = TRUE)) {
 
 Here `M.0.Un` and `M.0.Adj` both equal $1/2$. The weighted proportion `M.1.Adj` also equals $1/2$. The columns `KS.Un` and `KS.Adj` give the Kolmogorov-Smirnov distances before and after weighting. Outcome predictions have no role in these comparisons.
 
-Setting `balance = TRUE` requests the default statistics. The treatment labels index the tables in `balance$rule` and `balance$comparator`. For example, `comparison$balance$comparator[["0"]]` compares the patients who received treatment 0 with the entire target population. With several covariates we can display the differences using `cobalt::love.plot(tab, stars = "raw")`. When a recommendation has zero target mass, its table is `NULL`. With inverse probability weights, a recommendation with no agreements also has a `NULL` table. The counts and target shares remain in `diagnostics`. With balancing weights, zero agreement weight for a group with positive target mass precludes estimation of the value.
+Setting `balance = TRUE` requests the default statistics. The treatment labels index the tables in `balance$rule` and `balance$comparator`. For example, `comparison$balance$comparator[["0"]]` compares the patients who received treatment 0 with the entire target population. With several covariates we can display the differences using `cobalt::love.plot(tab, stars = "raw")`.
+
+For each recommendation, the weighted standard deviations require at least two patients with positive target weights in group 0 and at least two with positive analysis weights in group 1. If either condition fails, `policy.value()` returns `NULL` for that table. The target share and the numbers of recommendations and agreements remain available in `diagnostics`. With balancing weights, zero agreement weight for a group with positive target mass precludes estimation of the value.
 
 ### Fitting and assessing balance with a discrete covariate {#balance-example}
 

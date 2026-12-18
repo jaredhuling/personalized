@@ -63,6 +63,36 @@ test_that("equal overall means can mask imbalance within recommendations", {
     expect_null(no.mass$balance$rule[["1"]])
 })
 
+test_that("a single agreement precludes only the corresponding balance table", {
+    skip_if_not_installed("cobalt")
+    y <- c(1, 2, 4, 5, 2, 3)
+    a <- rep(0:1, 3)
+    d <- c(0, 0, 1, 1, 1, 0)
+    v <- policy.value(y, a, d, pi.x = 0.5, comparator = 0,
+                      newx = cbind(z = 1:6), balance = TRUE)
+    expect_identical(v$balance$rule, list("0" = NULL, "1" = NULL))
+    expect_s3_class(v$balance$comparator[["0"]], "bal.tab")
+    v$balance <- NULL
+    ref <- policy.value(y, a, d, pi.x = 0.5, comparator = 0)
+    ref$balance <- NULL
+    expect_identical(v, ref)
+})
+
+test_that("balance requires two positive weights in each group", {
+    skip_if_not_installed("cobalt")
+    a <- rep(0:1, 3)
+    d <- c(0, 1, 0, 0, 1, 1)
+    for (type in c("analysis", "target")) {
+        w <- b <- rep(1, 6)
+        if (type == "analysis") w[3] <- 0 else b[c(3, 4)] <- 0
+        v <- policy.value(1:6, a, d, weights = w, target.weights = b,
+                          newx = cbind(z = 1:6), balance = TRUE)
+        expect_equal(v$diagnostics$agreements, c(2, 2))
+        expect_null(v$balance$rule[["0"]])
+        expect_s3_class(v$balance$rule[["1"]], "bal.tab")
+    }
+})
+
 test_that("estimated assignment probabilities share outcome folds and use paired scores", {
     x <- cbind(id = 1:72, z = rep(1:4, 18))
     a <- factor(rep(c("B", "C", "A"), 24), levels = c("C", "B", "A"))
