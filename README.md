@@ -9,9 +9,13 @@
 
 The `personalized` package implements the subgroup identification
 framework of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676)
-for randomized trials and observational studies. We estimate how
-treatment benefit varies with patient characteristics, compare outcomes
-within the resulting subgroups and assess the fitted rule by resampling.
+for randomized trials and observational studies. The aim is to identify
+subgroups of patients who are expected to benefit from the same
+treatment. Treatment effects can be estimated within these subgroups,
+and the mean outcome under the resulting treatment rule can be compared
+with that under an alternative rule.
+
+<img src="man/figures/overview.png" alt="Estimation of benefit scores with fit.subgroup(), prediction of treatment recommendations, comparison of mean outcomes within subgroups and internal validation by resampling." width="100%" />
 
 ## Methods
 
@@ -51,8 +55,6 @@ Models saved with 0.2.8 lack the weights stored by 0.2.9. Rerun
 `fit.subgroup()` before prediction or validation. See
 [NEWS](https://github.com/jaredhuling/personalized/blob/HEAD/NEWS.md)
 for changes to treatment recommendations and effect estimates.
-
-<img src="vignettes/usage_overview-1.png" alt="" width="100%" />
 
 ## Documentation
 

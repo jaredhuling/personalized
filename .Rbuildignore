@@ -9,3 +9,4 @@
 ^_pkgdown\.yml$
 ^appveyor\.yml$
 ^\.github$
+^tools/readme-figure\.R$
