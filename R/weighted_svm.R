@@ -218,6 +218,7 @@ weighted.ksvm <- function(y,
             Hsub <- outer(y.vec[-which.test], y.vec[-which.test], FUN = "*") *
                 K[-which.test, -which.test]
             nsub <- nrow(Hsub)
+            Hsub <- Hsub + epsil * diag(NCOL(Hsub))
 
             K.test <- K[-which.test, which.test, drop = FALSE]
 
@@ -225,7 +226,7 @@ weighted.ksvm <- function(y,
             {
 
                 fitsub <- try(ipop_conditioned(c = rep(-1, nsub),
-                                                      H = Hsub + epsil * diag(NCOL(Hsub)),
+                                                      H = Hsub,
                                                       A = A[,-which.test],
                                                       b = 0,
                                                       r = 0,
@@ -424,18 +425,12 @@ setMethod("ipop_conditioned",signature(H="matrix"),
       m <- nrow(A)
       n <- ncol(A)
       H.diag <- diag(H)
-      if(smw == 0)
-          H.x <- H
-      else if (smw == 1)
-          H.x <- t(H)
       b.plus.1 <- max(svd(b)$d) + 1
       c.plus.1 <- max(svd(c)$d) + 1
       one.x <- -matrix(1,n,1)
       one.y <- -matrix(1,m,1)
       ## starting point
-      if(smw == 0)
-          diag(H.x) <- H.diag + 1
-      else
+      if(smw == 1)
           smwn <- dim(H)[2]
       H.y <- diag(1,m)
       c.x <- c
@@ -445,11 +440,15 @@ setMethod("ipop_conditioned",signature(H="matrix"),
       {
           AP <- matrix(0,m+n,m+n)
           xp <- 1:(m+n) <= n
-          AP[xp,xp] <- -H.x
+          AP[xp,xp] <- -H
           AP[xp == FALSE,xp] <- A
           AP[xp,xp == FALSE] <- t(A)
           AP[xp == FALSE, xp== FALSE] <- H.y
-          s.tmp <- solve(AP + eps * diag(NCOL(AP)),c(c.x,c.y))
+          # Only the diagonal changes between iterations. The predictor
+          # and corrector solves within an iteration use the same matrix.
+          diagonal <- seq.int(1, length(AP), by = n + m + 1L)
+          AP[diagonal] <- c(-(H.diag + 1), rep(1, m)) + eps
+          s.tmp <- solve(AP, c(c.x,c.y))
           x <- s.tmp[1:n]
           y <- s.tmp[-(1:n)]
       }
@@ -501,12 +500,15 @@ setMethod("ipop_conditioned",signature(H="matrix"),
           gamma.q <- - q
           ## instrumentation
           x.dot.H.dot.x <-  crossprod(x, H.dot.x)
-          primal.infeasibility <- max(svd(rbind(rho, tau, matrix(alpha), nu))$d)/ b.plus.1
-          dual.infeasibility <- max(svd(rbind(sigma,t(t(beta))))$d) / c.plus.1
           primal.obj <- crossprod(c,x) + 0.5 * x.dot.H.dot.x
           dual.obj <- crossprod(b,y) - 0.5 * x.dot.H.dot.x + crossprod(l, z) - crossprod(u,s) - crossprod(r,q)
           old.sigfig <- sigfig
           sigfig <- max(-log10(abs(primal.obj - dual.obj)/(abs(primal.obj) + 1)), 0)
+          # These diagnostics only enter the trace and final status.
+          if (verb > 0 || counter >= maxiter || !is.finite(sigfig) || sigfig >= sigf) {
+              primal.infeasibility <- max(svd(rbind(rho, tau, matrix(alpha), nu))$d)/ b.plus.1
+              dual.infeasibility <- max(svd(rbind(sigma,t(t(beta))))$d) / c.plus.1
+          }
           if (sigfig >= sigf) break
           if (verb > 0)		      	# final report
               cat( counter, "\t", signif(primal.infeasibility,6), signif(dual.infeasibility,6), sigfig, alfa, primal.obj, dual.obj,"\n")
@@ -519,16 +521,13 @@ setMethod("ipop_conditioned",signature(H="matrix"),
           d <- z / g + s / t
           e <- 1 / (v / w + q / p)
           ## initialization before the big cholesky
-          if (smw == 0)
-              diag(H.x) <- H.diag + d
-          diag(H.y) <- e
+          if (smw == 1) diag(H.y) <- e
           c.x <- sigma - z * hat.nu / g - s * hat.tau / t
           c.y <- rho - e * (hat.beta - q * hat.alpha / p)
           ## and solve the system [-H.x A' A H.y] [delta.x, delta.y] <- [c.x c.y]
           if(smw == 0){
-              AP[xp,xp] <- -H.x
-              AP[xp == FALSE, xp== FALSE] <- H.y
-              s1.tmp <- solve(AP + eps * diag(NCOL(AP)), c(c.x,c.y))
+              AP[diagonal] <- c(-(H.diag + d), e) + eps
+              s1.tmp <- solve(AP, c(c.x,c.y))
               delta.x<-s1.tmp[1:n] ; delta.y <- s1.tmp[-(1:n)]
           }
           else
@@ -567,18 +566,13 @@ setMethod("ipop_conditioned",signature(H="matrix"),
           hat.alpha <- alpha - p * gamma.q / q
           hat.nu <- nu + g * gamma.z / z
           hat.tau <- tau - t * gamma.s / s
-          ## initialization before the big cholesky
-          ##for (  i  in  1 : n H.x(i,i) <- H.diag(i) + d(i) ) {
-          ##H.y <- diag(e)
           c.x <- sigma - z * hat.nu / g - s * hat.tau / t
           c.y <- rho - e * (hat.beta - q * hat.alpha / p)
 
           ## and solve the system [-H.x A' A H.y] [delta.x, delta.y] <- [c.x c.y]
           if (smw == 0)
           {
-              AP[xp,xp] <- -H.x
-              AP[xp == FALSE, xp== FALSE] <- H.y
-              s1.tmp <- solve(AP + eps * diag(NCOL(AP)), c(c.x,c.y))
+              s1.tmp <- solve(AP, c(c.x,c.y))
               delta.x<-s1.tmp[1:n] ; delta.y<-s1.tmp[-(1:n)]
           }
           else if (smw == 1)

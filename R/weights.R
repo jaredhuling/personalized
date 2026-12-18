@@ -65,8 +65,13 @@ treatment.weights <- function(trt, pi.x, target = c("population", "overlap")) {
     if (length(arms) < 2L) stop("At least two treatment levels are required")
     p <- check_probabilities(pi.x, trt, arms)
     e <- propensity_vector(p, trt, arms)
+    weights_from_probabilities(trt, arms, p, e, target)
+}
+
+# Use the probabilities already validated and ordered by the fitting code.
+weights_from_probabilities <- function(trt, arms, p, e, target) {
     if (length(arms) == 2L) {
-        if (!is.matrix(p)) p <- cbind(1 - e, e)
+        if (target == "overlap" && !is.matrix(p)) p <- cbind(1 - e, e)
         e <- ifelse(trt == arms[2L], e, 1 - e)
     }
     w <- 1 / e
@@ -105,7 +110,7 @@ propensity_design <- function(x, trt, arms, propensity.func, target, match.id) {
 
     probabilities <- check_probabilities(pi.x, trt, arms)
     pi.x <- propensity_vector(probabilities, trt, arms)
-    weighting <- treatment.weights(trt, probabilities, target)
+    weighting <- weights_from_probabilities(trt, arms, probabilities, pi.x, target)
     # Keep the full matrix locally for corrections involving every arm.
     weighting$probabilities <- probabilities
     weighting$pi.x <- pi.x

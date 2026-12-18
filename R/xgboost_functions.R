@@ -17,6 +17,15 @@ boost_loss <- function(score, y, multiplier, w, offset, family, metric = FALSE) 
     list(grad = w * multiplier * (mu - y), hess = w * multiplier^2 * curvature)
 }
 
+# Do not retain the training DMatrix, fold responses or CV callbacks in
+# the prediction function.
+boost_predictor <- function(model) {
+    force(model)
+    function(x, type = "link") {
+        drop(predict(model, newdata = x, outputmargin = TRUE))
+    }
+}
+
 fit_sq_loss_xgboost <- function(x, y, trt, n.trts, wts, family, match.id, trt.multiplier,
                                 params = list(max_depth = 3, eta = 0.05, nthread = 2,
                                               subsample = 0.623, colsample_bytree = 0.8),
@@ -81,10 +90,7 @@ fit_sq_loss_xgboost <- function(x, y, trt, n.trts, wts, family, match.id, trt.mu
     if (!length(rounds)) stop("No finite validation loss")
     model <- xgboost::xgb.train(params = params, data = data, nrounds = rounds,
                                 objective = calculate, verbose = FALSE)
-    pred <- function(x, type = "link") {
-        drop(predict(model, newdata = x, outputmargin = TRUE))
-    }
-    list(predict = pred, model = model, coefficients = NULL, best.iter = rounds,
+    list(predict = boost_predictor(model), model = model, coefficients = NULL, best.iter = rounds,
          evaluation.log = cv$evaluation_log, foldid = id)
 }
 

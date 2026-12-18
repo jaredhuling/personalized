@@ -3,7 +3,7 @@
 # positive quadratic penalty even on the treatment main effects.
 canonical_loss <- function(eta, y, family) {
     if (family == "binomial")
-        pmax(eta, 0) + log1p(exp(-abs(eta))) - y * eta
+        pmax.int(eta, 0) + log1p(exp(-abs(eta))) - y * eta
     else exp(eta) - y * eta
 }
 
@@ -13,19 +13,26 @@ corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
     grad <- function(v, b) drop(crossprod(x, w * (inverse(v) - y))) + l2 * b
     u <- beta
     momentum <- 1
+    reuse <- FALSE
     for (i in seq_len(maxit)) {
-        v <- drop(x %*% u)
-        old <- value(v, u)
-        if (!is.finite(old)) {
-            u <- beta
-            momentum <- 1
-            next
+        if (reuse) {
+            # A restart leaves the iterate at the last accepted point.
+            old <- new
+            g <- error
+        } else {
+            v <- drop(x %*% u)
+            old <- value(v, u)
+            if (!is.finite(old)) {
+                u <- beta
+                momentum <- 1
+                next
+            }
+            g <- grad(v, u)
         }
-        g <- grad(v, u)
         if (any(!is.finite(g))) stop("Non-finite gradient in the corrected lasso")
         repeat {
             tmp <- u - g / L
-            b <- sign(tmp) * pmax(abs(tmp) - l1 / L, 0)
+            b <- sign(tmp) * pmax.int(abs(tmp) - l1 / L, 0)
             step <- b - u
             new.v <- drop(x %*% b)
             new <- value(new.v, b)
@@ -35,13 +42,15 @@ corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
             if (!is.finite(L)) stop("Corrected lasso line search failed")
         }
         error <- grad(new.v, b)
-        kkt <- max(ifelse(b == 0, pmax(abs(error) - l1, 0), abs(error + sign(b) * l1)))
+        # At zero the residual is the excess absolute gradient over l1.
+        kkt <- max(0, abs(error + sign(b) * l1) - (b == 0) * l1)
         if (is.finite(kkt) && kkt <= thresh)
             return(list(beta = b, kkt = kkt, iterations = i, L = L,
                         objective = new + sum(l1 * abs(b))))
         if (sum((u - b) * (b - beta)) > 0) momentum <- 1
         t <- (1 + sqrt(1 + 4 * momentum^2)) / 2
-        u <- b + ((momentum - 1) / t) * (b - beta)
+        reuse <- momentum == 1
+        u <- if (reuse) b else b + ((momentum - 1) / t) * (b - beta)
         beta <- b
         momentum <- t
         L <- max(0.8 * L, .Machine$double.eps)

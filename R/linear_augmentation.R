@@ -15,20 +15,29 @@ logistic_pilot <- function(u, p, method) {
         hi <- pmin(hi, u[, j])
     }
     lo <- lo - 1
+    complement <- 1 - u
+    idx <- seq_len(nrow(u))
     for (i in seq_len(55L)) {
-        mid <- (lo + hi) / 2
-        active <- mid > lo & mid < hi
-        if (!any(active)) break
+        mid <- (lo[idx] + hi[idx]) / 2
+        active <- mid > lo[idx] & mid < hi[idx]
+        # Keep the working matrices intact until an interval has no
+        # representable interior point. Each row is removed at most once.
+        if (!all(active)) {
+            if (!any(active)) break
+            idx <- idx[active]
+            mid <- mid[active]
+            u <- u[active, , drop = FALSE]
+            complement <- complement[active, , drop = FALSE]
+            if (method == "a_learning") p <- p[active]
+        }
         # Computing the two distances separately avoids rounding 1-eps
         # to 1 near the upper endpoint.
-        logits <- log(u[active, , drop = FALSE] - mid[active]) -
-            log((1 - u[active, , drop = FALSE]) + mid[active])
+        logits <- log(u - mid) - log(complement + mid)
         above <- if (method == "a_learning") {
-            (1 - p[active]) * logits[, 1L] + p[active] * logits[, 2L] > 0
+            (1 - p) * logits[, 1L] + p * logits[, 2L] > 0
         } else rowSums(logits) > 0
-        idx <- which(active)
-        lo[idx[above]] <- mid[idx[above]]
-        hi[idx[!above]] <- mid[idx[!above]]
+        lo[idx[above]] <- mid[above]
+        hi[idx[!above]] <- mid[!above]
     }
     (lo + hi) / 2
 }
@@ -38,7 +47,7 @@ logistic_pilot <- function(u, p, method) {
 augmented_ridge <- function(z, response, w, lambda, thresh, maxit, family) {
     logistic <- family == "binomial"
     # Stable softplus and curvature for large predictors of either sign.
-    cumulant <- if (logistic) function(v) pmax(v, 0) + log1p(exp(-abs(v))) else exp
+    cumulant <- if (logistic) function(v) pmax.int(v, 0) + log1p(exp(-abs(v))) else exp
     b <- numeric(ncol(z))
     value <- function(v, beta) sum(w * (cumulant(v) - response * v)) + lambda * sum(beta^2) / 2
     v <- numeric(nrow(z))

@@ -155,6 +155,27 @@ nuisance_model <- function(object, spec, x, trt, y, match.id, train) {
     fit
 }
 
+# Each counterfactual design has the same covariates and at most one
+# nonzero treatment indicator and interaction block. Keep their order in
+# the glmnet linear predictor, including the intercept except for Cox fits.
+outcome_predictions <- function(object, x, arms) {
+    p <- ncol(x)
+    k <- length(arms)
+    cox <- object$family == "cox"
+    q <- p + !cox
+    beta <- as.numeric(coef(object$model, s = "lambda.min"))
+    main <- beta[q + seq_len(k - 1L)]
+    interactions <- matrix(beta[-seq_len(q + k - 1L)], nrow = p)
+    # The first treatment has no treatment-specific terms. A sparse
+    # coefficient matrix uses the same multiplication as predict.glmnet.
+    B <- rbind(matrix(beta[seq_len(q)], q, k), c(0, main), cbind(0, interactions))
+    design <- if (cox) cbind(x, 1, x) else cbind(1, x, 1, x)
+    u <- as.matrix(design %*% methods::as(B, "dgCMatrix"))
+    dimnames(u) <- list(NULL, arms)
+    if (object$scale == "link") return(u)
+    switch(object$family, gaussian = u, binomial = 1 / (1 + exp(-u)), poisson = exp(u))
+}
+
 nuisance_predict <- function(object, x) {
     arms <- as.character(object$trts)
     n <- nrow(x)
@@ -173,6 +194,9 @@ nuisance_predict <- function(object, x) {
         } else {
             u <- matrix(p[, arms, 1L, drop = FALSE], nrow = n, dimnames = list(NULL, arms))
         }
+    } else if (is.matrix(x) && !is.object(x) && identical(class(model), "cv.glmnet") &&
+               inherits(model$glmnet.fit, c("elnet", "lognet", "fishnet", "coxnet"))) {
+        u <- outcome_predictions(object, x, arms)
     } else {
         u <- matrix(NA_real_, n, length(arms), dimnames = list(NULL, arms))
         for (j in seq_along(arms)) {

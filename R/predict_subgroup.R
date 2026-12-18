@@ -79,10 +79,14 @@ predict.subgroup_fitted <- function(object, newx, type = c("benefit.score", "trt
         !identical(object$predictor.names, colnames(newx)))
         stop("Supply the training predictors in their original order")
     if (is.data.frame(newx)) newx <- as.matrix(newx)
-    if (is.null(cutpoint)) cutpoint <- 0
     scores <- object$predict(newx)
+    subgroup_prediction(object, scores, type, cutpoint, NROW(newx))
+}
+
+subgroup_prediction <- function(object, scores, type, cutpoint, n) {
+    if (is.null(cutpoint)) cutpoint <- 0
     if (object$n.trts > 2L) {
-        if (!is.matrix(scores)) scores <- matrix(scores, nrow = NROW(newx))
+        if (!is.matrix(scores)) scores <- matrix(scores, nrow = n)
         colnames(scores) <- colnames(object$benefit.scores)
     } else scores <- drop(scores)
     if (type == "trt.group") {
@@ -104,6 +108,10 @@ recommend_treatment <- function(scores, arms, reference, larger, cutpoint) {
         return(arms[max.col(direction * scores, ties.method = "first")])
     if (NCOL(scores) != length(others)) stop("Expected one score per comparison arm")
     threshold <- convert.cutpoint(cutpoint, scores)
+    if (length(arms) == 2L && !is.object(scores)) {
+        take <- if (larger) as.vector(scores) > threshold else as.vector(scores) < threshold
+        return(ifelse(take, others[1L], reference))
+    }
     scores <- as.matrix(scores)
     best <- max.col(direction * scores, ties.method = "first")
     take <- direction * scores[cbind(seq_len(nrow(scores)), best)] > direction * threshold

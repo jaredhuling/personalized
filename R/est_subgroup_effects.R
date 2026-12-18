@@ -43,12 +43,16 @@ subgroup.effects <- function(benefit.scores, y, trt, pi.x, cutpoint = 0,
                              larger.outcome.better = TRUE, reference.trt = NULL,
                              weights = NULL, tau = NULL) {
     arms <- treatment_levels(trt)
-    k <- length(arms)
     if (NROW(benefit.scores) != NROW(y) || NROW(y) != length(trt))
         stop("Scores, y and trt must have the same number of observations")
     if (is.null(reference.trt)) reference.trt <- arms[1L]
     rec <- recommend_treatment(benefit.scores, arms, reference.trt, larger.outcome.better, cutpoint)
     if (is.null(weights)) weights <- treatment.weights(trt, pi.x)$weights
+    effects_by_recommendation(rec, y, trt, arms, weights, tau)
+}
+
+effects_by_recommendation <- function(rec, y, trt, arms, weights, tau) {
+    k <- length(arms)
     if (length(weights) != length(trt) || any(!is.finite(weights) | weights < 0))
         stop("Expected one finite nonnegative weight per observation")
     survival <- inherits(y, "Surv")
@@ -62,9 +66,15 @@ subgroup.effects <- function(benefit.scores, y, trt, pi.x, cutpoint = 0,
         }
         if (length(tau) != 1L || !is.finite(tau) || tau <= 0) stop("Invalid survival horizon")
     } else y <- drop(y)
+    positive <- weights > 0
     average <- function(idx) {
-        idx <- idx & weights > 0
-        if (!any(idx)) return(NaN)
+        if (is.logical(idx)) {
+            idx <- idx & positive
+            if (!any(idx)) return(NaN)
+        } else {
+            idx <- idx[positive[idx]]
+            if (!length(idx)) return(NaN)
+        }
         if (!survival) return(weighted.mean(y[idx], weights[idx]))
         sf <- survfit(y[idx] ~ 1, weights = weights[idx])
         if (max(sf$time) < tau && utils::tail(sf$surv, 1L) > 0) return(NaN)
@@ -73,20 +83,41 @@ subgroup.effects <- function(benefit.scores, y, trt, pi.x, cutpoint = 0,
     }
     sizes <- means <- matrix(0, k, k, dimnames = list(paste("Received", arms),
                                                       paste("Recommended", arms)))
+    agree <- rec == trt
     effects <- numeric(k)
-    for (j in seq_along(arms)) {
-        group <- rec == arms[j]
-        for (i in seq_along(arms)) {
-            idx <- group & trt == arms[i]
-            means[i, j] <- average(idx)
-            sizes[i, j] <- sum(idx)
+    if (k <= 2L || anyNA(rec)) {
+        # Direct comparisons avoid partitioning a two-treatment sample
+        # and preserve missing indicators when the cutoff is missing.
+        for (j in seq_along(arms)) {
+            group <- rec == arms[j]
+            for (i in seq_along(arms)) {
+                idx <- group & trt == arms[i]
+                means[i, j] <- average(idx)
+                sizes[i, j] <- sum(idx)
+            }
+            effects[j] <- means[j, j] - average(group & trt != arms[j])
         }
-        effects[j] <- means[j, j] - average(group & trt != arms[j])
+    } else {
+        # Partition once instead of scanning all patients for each cell.
+        # Keep input order within cells and in the pooled comparisons.
+        received <- match(trt, arms)
+        recommended <- match(rec, arms)
+        cell <- received + k * (recommended - 1L)
+        cells <- split(seq_along(trt), factor(cell, levels = seq_len(k * k)))
+        other <- which(!agree)
+        pooled <- split(other, factor(recommended[other], levels = seq_len(k)))
+        sizes[] <- lengths(cells)
+        for (j in seq_along(arms)) {
+            for (i in seq_along(arms)) {
+                means[i, j] <- average(cells[[i + k * (j - 1L)]])
+            }
+            effects[j] <- means[j, j] - average(pooled[[j]])
+        }
     }
     names(effects) <- paste0("Est of E[Y|T=", arms, ",Recom=", arms, "]-",
                              "E[Y|T=/=", arms, ",Recom=", arms, "]")
     result <- list(subgroup.effects = effects, avg.outcomes = means, sample.sizes = sizes,
-                   overall.subgroup.effect = average(rec == trt) - average(rec != trt))
+                   overall.subgroup.effect = average(agree) - average(!agree))
     if (survival) attr(result, "tau") <- tau
     result
 }

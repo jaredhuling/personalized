@@ -22,11 +22,13 @@ poisson_pilot <- function(u, p, method) {
     # to avoid exponentiating large scores under poor overlap.
     d <- u[, 2L] - u[, 1L]
     a <- if (method == "weighting") 0.5 else ifelse(d >= 0, 1 - p, p)
+    complement <- 1 - a
+    distance <- abs(d)
     lo <- numeric(nrow(u))
     hi <- rep(1, nrow(u))
     for (i in seq_len(55L)) {
         mid <- (lo + hi) / 2
-        below <- a * log(mid) + (1 - a) * log(mid + abs(d)) < 0
+        below <- a * log(mid) + complement * log(mid + distance) < 0
         lo[below] <- mid[below]
         hi[!below] <- mid[!below]
     }

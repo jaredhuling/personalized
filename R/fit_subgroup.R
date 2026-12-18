@@ -811,7 +811,10 @@ fit.subgroup <- function(x,
         extra.args <- list(offset = rep(0, NROW(y)))
     }
 
-    if (is.owl || angle) {
+    # Only angle losses with a linear correction use the intercept column here.
+    if (angle && !linear.aug) {
+        x.tilde <- NULL
+    } else if (is.owl || angle) {
         x.tilde <- cbind(1, x)
         trt.multiplier <- rep(1, NROW(x))
     } else if (n.trts > 2L) {
@@ -841,7 +844,7 @@ fit.subgroup <- function(x,
             all.cnames[idx.cur] <- c( trt.name.cur,
                                       paste(vnames, tr, sep = ".") )
         }
-    } else
+    } else if (!is.null(x.tilde))
     {
         if (comparison.trts[1] != 1 & comparison.trts[1] != "1")
         {
@@ -860,7 +863,7 @@ fit.subgroup <- function(x,
     }
 
 
-    colnames(x.tilde) <- all.cnames
+    if (!is.null(x.tilde)) colnames(x.tilde) <- all.cnames
 
 
     # extra preparation needed for OWL-type losses
@@ -1062,10 +1065,19 @@ fit.subgroup <- function(x,
     }
 
     fitted.model$threshold <- convert.cutpoint(cutpoint, bene.scores)
-    fitted.model$recommended.trts <- predict.subgroup_fitted(fitted.model, newx = x, type = "trt.group")
-    fitted.model$subgroup.trt.effects <- subgroup.effects(bene.scores, y, trt, pi.x, cutpoint,
-                                                          larger.outcome.better, reference.trt,
-                                                          weights = weighting$weights, tau = tau)
+    # Reuse the training scores. A user-supplied predictor may have side
+    # effects, so retain the original call sequence for custom fits.
+    if (loss == "custom") {
+        fitted.model$recommended.trts <- predict.subgroup_fitted(fitted.model, x, type = "trt.group")
+        fitted.model$subgroup.trt.effects <- subgroup.effects(bene.scores, y, trt, pi.x, cutpoint,
+                                                              larger.outcome.better, reference.trt,
+                                                              weights = weighting$weights, tau = tau)
+    } else {
+        fitted.model$recommended.trts <- subgroup_prediction(fitted.model, bene.scores, "trt.group",
+                                                            fitted.model$threshold, nrow(x))
+        fitted.model$subgroup.trt.effects <- effects_by_recommendation(
+            fitted.model$recommended.trts, y, trt, unique.trts, weighting$weights, tau)
+    }
     fitted.model$individual.trt.effects <- suppressWarnings(treatment.effects.subgroup_fitted(fitted.model))
     if (keep.nuisance) {
         # Additional fits for prediction should not influence the folds or

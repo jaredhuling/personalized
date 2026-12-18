@@ -21,6 +21,7 @@ URL: https://jaredhuling.org/personalized/,
 BugReports: https://github.com/jaredhuling/personalized/issues
 License: GPL-2
 Encoding: UTF-8
+NeedsCompilation: yes
 LazyData: true
 Suggests:
     cobalt,

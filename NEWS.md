@@ -27,6 +27,10 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 * `policy.value()` uses `cobalt` to assess balance within each recommendation group when `balance = TRUE`.
 * For fixed rules, `policy.value()` offers population intervals and, with augmented balancing weights, intervals conditional on the observed covariates and treatments.
 
+## Performance
+
+* Scalar angle losses use less memory to construct treatment interactions. The compiled solver for `sq_loss_group_angle` reduces fitting time by skipping unnecessary matrix products. Installing from source requires a C compiler and the libraries used by R.
+
 # personalized 0.2.8
 
 * Fixes latest CRAN errors

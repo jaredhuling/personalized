@@ -31,6 +31,33 @@ cv_args <- function(args, n, match.id, minimum = 3L) {
     args
 }
 
+# The fitted object already contains the full cross-validation fit. Capture
+# only the selected coefficients for prediction, outside the fitting frame.
+binary_glmnet_predictor <- function(beta, cox, offset) {
+    force(beta)
+    force(cox)
+    force(offset)
+    function(x, type = "link") {
+        # The modified design has its own treatment main effect. glmnet
+        # also supplies an intercept for non-Cox families.
+        design <- if (cox) cbind(1, x) else cbind(1, 1, x)
+        score <- drop(as.matrix(design %*% beta))
+        if (offset) score <- score + 0
+        if (cox) -score else score
+    }
+}
+
+multitreatment_predictor <- function(beta, cox) {
+    force(beta)
+    force(cox)
+    function(x, type = "link") {
+        free <- cbind(1, x) %*% beta
+        # Contrast with the constrained arm, whose score is -rowSums(free).
+        contrasts <- free + rowSums(free)
+        if (cox) -contrasts else contrasts
+    }
+}
+
 fit_sq_loss_lasso <- function(x, y, trt, n.trts, wts, family, match.id,
                               trt.multiplier, intercept = FALSE, ...) {
     args <- cv_args(list(...), nrow(x), match.id)
@@ -49,6 +76,9 @@ fit_sq_loss_lasso <- function(x, y, trt, n.trts, wts, family, match.id,
             if (type == "class") return(drop(p))
             matrix(p, nrow = NROW(x), dimnames = dimnames(p)[1:2])
         }
+    } else if (n.trts == 2L && identical(class(model), "cv.glmnet") &&
+               inherits(model$glmnet.fit, c("elnet", "lognet", "fishnet", "coxnet"))) {
+        pred <- binary_glmnet_predictor(coefs, cox, isTRUE(model$glmnet.fit$offset))
     } else if (n.trts == 2L) {
         pred <- function(x, type = "link") {
             score <- drop(predict(model, newx = cbind(1, x), type = "link",
@@ -59,12 +89,7 @@ fit_sq_loss_lasso <- function(x, y, trt, n.trts, wts, family, match.id,
         beta <- as.numeric(coefs)
         if (!cox) beta <- beta[-1L]
         beta <- matrix(beta, ncol = blocks)
-        pred <- function(x, type = "link") {
-            free <- cbind(1, x) %*% beta
-            # Contrast with the constrained arm, whose score is -rowSums(free).
-            contrasts <- free + rowSums(free)
-            if (cox) -contrasts else contrasts
-        }
+        pred <- multitreatment_predictor(beta, cox)
     }
     list(predict = pred, model = model, coefficients = coefs)
 }
