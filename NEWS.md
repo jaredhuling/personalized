@@ -2,6 +2,7 @@
 
 ## Corrections
 
+* Stable weighting now retries failed fits after rescaling covariates within the affected treatment group. The specified balance tolerances are unchanged.
 * Additive models now center each covariate contribution over the training sample. This separates the treatment main effect from the smooths. Refitting can change the estimated scores and recommendations.
 * With three or more treatments, modified covariates models now compare fitted scores with the reference score. Using zero as the reference could lead to recommending an inferior treatment.
 * XGBoost now uses observation weights to fit each tree. Previously, the weights affected only the cross-validation error.
@@ -17,9 +18,10 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 * Scalar angle models now allow group elastic net penalties, group-specific penalty factors and standardization within groups for squared error, logistic and Poisson losses.
 * Additive benefit scores now accommodate three or more treatments with shared smoothing parameters across treatment contrasts. `select = "all"` penalizes both smooths and binary covariates.
 * For additive models, `predict()` with `type = "terms"` gives the contribution of each covariate to the estimated benefit score.
-* `create.balancing.function()` estimates energy or entropy balancing weights through WeightIt. `covariate.balance()` now reports optional energy distances between covariate distributions.
+* `create.balancing.function()` estimates energy, kernel, stable and entropy balancing weights. For stable and entropy weights, `tol` bounds differences between treatment and target means in sample standard deviations.
 * `fit.subgroup()` accepts balancing weights and gives each treatment equal total weight. Validation recomputes the weights separately in each training and test sample.
-* `covariate.balance()` compares covariate means before and after weighting, both between treatments and relative to the target population.
+* `covariate.balance()` compares treatments with each other and with the target population. Options include balance of benefit score terms, comparisons within recommendation groups, energy distances and Gaussian kernel discrepancies.
+* `plotBalance()` displays covariate balance and weight concentration by treatment and compares balance with effective sample size across weighting procedures.
 * `treatment.effects()` now uses saved outcome and propensity models to estimate risk differences and differences in mean counts for new patients.
 * `fit.nuisance()` returns cross-fitted predictions and a model for new patients. Both nuisance model helpers accept custom learners and prespecified folds.
 * `create.propensity.function()` accepts known randomization probabilities.

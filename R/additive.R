@@ -66,9 +66,22 @@ additive_components <- function(model, spec, vertices, reference) {
     list(main = drop(contrast %*% beta[seq_len(q)]), components = components)
 }
 
+additive_basis <- function(part, x) {
+    z <- as.numeric(x[, part$column])
+    sm <- part$basis
+    if (is.null(sm)) return(matrix(z - part$center, ncol = 1L))
+    # A unit multiplier recovers the centered marginal smooth.
+    data <- stats::setNames(list(z, rep(1, length(z))), c(sm$term, sm$by))
+    mgcv::PredictMat(sm, data, n = length(z))
+}
+
 additive_predictor <- function(parts) {
     force(parts)
-    function(x, type = "link", terms = FALSE) {
+    function(x, type = "link", terms = FALSE, basis = FALSE) {
+        if (basis) {
+            blocks <- lapply(parts$components, additive_basis, x = x)
+            return(stats::setNames(blocks, vapply(parts$components, function(p) p$column, integer(1))))
+        }
         n <- NROW(x)
         q <- length(parts$main)
         score <- matrix(parts$main, n, q, byrow = TRUE)
@@ -77,15 +90,7 @@ additive_predictor <- function(parts) {
             out[, 1L, ] <- score
         }
         for (part in parts$components) {
-            z <- as.numeric(x[, part$column])
-            sm <- part$basis
-            if (is.null(sm)) {
-                value <- (z - part$center) %*% part$beta
-            } else {
-                # A unit multiplier recovers the centered marginal smooth.
-                data <- stats::setNames(list(z, rep(1, n)), c(sm$term, sm$by))
-                value <- mgcv::PredictMat(sm, data, n = n) %*% part$beta
-            }
+            value <- additive_basis(part, x) %*% part$beta
             if (terms) out[, part$column + 1L, ] <- value else score <- score + value
         }
         if (terms) return(out)

@@ -63,7 +63,8 @@ In the table below, `fit` is the object returned by `fit.subgroup()` and `newx` 
 | Estimated conditional mean difference, when available | `treatment.effects(fit, newx = newx)$delta` |
 | Recommended treatment | `predict(fit, newx, type = "trt.group")` |
 | Treatment probabilities and outcome means by treatment | [`fit.nuisance()`](#augmentation-model) |
-| Fitting with balancing weights and assessing covariate balance | [`fit.subgroup()` and `covariate.balance()`](#balancing) |
+| Estimation with balancing weights | [Normalization](#balancing), [stable, entropy, energy and kernel balancing](#energy-and-entropy-balancing) |
+| Assessment of covariate balance | [Benefit score terms](#score-balance), [graphical comparisons](#balance-plots), [balance and effective sample size](#balance-precision), [recommendation groups](#balance-example) |
 | Recommendations for patients omitted from fitting and tuning | [`crossfit.subgroup()`](#validation) |
 | Estimated effects within subgroups defined by a rule | [`subgroup.effects()`](#subgroups) |
 | Subgroup estimates after refitting the rule in repeated samples | [`validate.subgroup()`](#validation) |
@@ -347,24 +348,121 @@ covariate.balance(z, a, formula = ~ x1 * x2)$pairwise
 covariate.balance(z, a, energy = TRUE)$energy$pairwise
 ```
 
-### Energy and entropy balancing
+### Covariate balance and estimation of the benefit score {#score-balance}
 
-The function `create.balancing.function()` uses [WeightIt](https://ngreifer.github.io/WeightIt/) to estimate weights for two or more treatments. The two methods differ in the features of the covariate distribution used to determine the weights.
+Consider a benefit score $f(x)=\beta^\top H(x)$ for two treatments, where $H(x)$ is a vector of functions of the covariates. Let $P_a h$ denote the weighted mean of $h(X)$ among patients receiving treatment $a$, and let $P_b h$ denote the target mean. Under weighting with squared error loss and no augmentation or penalty, the normal equations are
 
-* With [energy balancing](https://doi.org/10.1515/jci-2022-0029) (`"energy"`) we minimize a sum of energy distances from the weighted treatment groups to the full sample, with a quadratic penalty on the weights. Increasing `lambda` in `create.balancing.function()` places more emphasis on limiting weight variability. The option `improved = TRUE` adds distances between each pair of weighted treatment groups. This implementation uses equal target masses and requires `osqp`.
-* With [entropy balancing](https://doi.org/10.1093/pan/mpr025) (`"ebal"`) we require equality of the weighted means of the specified functions of the covariates and the corresponding target means, up to numerical tolerance. Among weights satisfying these constraints, we minimize relative entropy with respect to the sampling weights. The default target is the full sample. With `target.weights` the sampling weights are proportional to $b_i$. Adding constraints can increase weight variability or make the constraints infeasible.
+$$\{P_1(HH^\top)+P_0(HH^\top)\}\beta=P_1(HY)-P_0(HY),$$
 
-For example, to balance age, baseline blood pressure and their product, we can use the same formula for estimation and assessment of balance. The formula for the weights can differ from the model for the benefit score.
+where $P_a(HY)$ denotes the weighted mean of the observed products. Suppose $\mu_0(x)=\mu_1(x)=m(x)$. Conditional on the covariates and treatment assignments, with weights determined by these variables, the expectation of the right hand side is $(P_1-P_0)(Hm)$. For a constant $m$, balance of the means of $H$ suffices to make this expectation zero. For $m(x)=\gamma^\top H(x)$, differences in the means of products of the components of $H$ also enter the estimating equations.
+
+More generally, let the linear predictor under treatment $a$ be $\eta_a(x)=g(x)+H(x)^\top B v_a$, where $g$ is a common offset, $B$ is a matrix of coefficients and $v_a$ is the treatment sign or a [simplex vertex](#angle-scalar). Write $h$ for the inverse link and $c$ for a common linear [augmentation](#augmentation) term, with $c=0$ in its absence. For fixed $B$, $g$ and $c$, the conditional mean contribution to the gradient of the squared error, logistic or Poisson loss is proportional to
+
+$$G_a(x)=H(x)v_a^\top \{h(\eta_a(x))-\mu_a(x)+c(x)\}.$$
+
+The difference between averaging these contributions over the weighted treatment groups and over the target distribution is $\sum_a (P_a-P_b)G_a$. Thus the functions for which balance matters depend on the outcome means, the loss and the augmentation. With a nonlinear inverse link, even agreement of the first two moments of $H$ generally leaves differences in the means of $G_a$. These calculations pertain to fixed functions. They do not account for the estimation of $g$, $c$ or the rule from the same outcomes.
+
+For a fitted model, `covariate.balance(fit, score = TRUE)` compares the functions in $H$ before multiplication by treatment indicators or coefficients. A spline term, for example, contributes several columns. Replacing the basis by another basis for the same space can change each column's standardized difference. For a term with vector of mean differences $d$ and unweighted sample covariance matrix $S$, the largest absolute standardized difference over its linear combinations is
+
+$$\sup_{\alpha:\,\alpha^\top S\alpha>0}
+\frac{|\alpha^\top d|}{\sqrt{\alpha^\top S\alpha}}
+=\sqrt{d^\top S^+ d},$$
+
+where $S^+$ denotes the Moore-Penrose inverse. This quantity depends only on the span of the centered columns. For a single covariate it reduces to the absolute standardized mean difference. The maximum is taken over more directions for a term of higher rank. A common cutoff across terms of different ranks can therefore be misleading.
 
 ```r
-terms.to.balance <- ~ age * bp
-balance <- create.balancing.function("ebal", formula = terms.to.balance)
-fit <- fit.subgroup(x, y, trt, weights = balance)
-covariate.balance(fit, formula = terms.to.balance)$by.treatment
-covariate.balance(fit, energy = TRUE)$energy$by.treatment
+bal <- covariate.balance(fit, score = TRUE)
+bal$by.treatment          # Individual basis columns
+bal$terms$by.treatment    # Each term relative to the target
+bal$terms$pairwise        # Each term between treatments
 ```
 
+The same comparisons are available for a prespecified `formula` or a set of columns identified by `group`. With `subgroup = "recommended"` the comparisons use the original basis and weights within each [recommendation group](#balance-example). If the outcome was used to select variables or define the groups, the resulting comparisons describe the fitted rule.
+
+### Choice of balancing weights {#energy-and-entropy-balancing}
+
+**Balance of means.** Let $s_j$ be the unweighted sample standard deviation of $H_j(X)$. The stable and entropy balancing weights in `create.balancing.function()` satisfy
+
+$$|P_a H_j-P_b H_j|\leq \delta_j s_j$$
+
+for every treatment $a$ and column $j$. The argument `tol` specifies $\delta_j$ in units of $s_j$, including for binary covariates. Its default value of zero requires exact balance up to numerical tolerance. With `tol = 0.05`, two treatment means can differ by as much as 0.10 sample standard deviations. A separate tolerance for each column allows exact balance on some functions and approximate balance on others.
+
+For patients receiving treatment $a$, let $q_i=b_i/\sum_{j:A_j=a}b_j$. Write the normalized analysis weights as $q_i r_i$, with $r_i\geq 0$ and $\sum_{i:A_i=a}q_i r_i=1$. Among weights satisfying the constraints, the methods differ in the measure of dispersion minimized within each treatment.
+
+| Method | Criterion | Interpretation |
+|:--|:--|:--|
+| `"stable"` | $\sum_i q_i(r_i-1)^2$ | Squared deviations of the adjustments from one. With equal $b_i$ this choice maximizes effective sample size. |
+| `"ebal"` | $\sum_i q_i r_i \log r_i$ | Relative entropy of the analysis weights with respect to the target weights within treatment. |
+
+See [Zubizarreta (2015)](https://doi.org/10.1080/01621459.2015.1023805), [Hainmueller (2012)](https://doi.org/10.1093/pan/mpr025) and [Wang and Zubizarreta (2020, Section 2)](https://doi.org/10.1093/biomet/asz050). Additional constraints can increase weight variability or make the problem infeasible. Exact entropy balancing uses [WeightIt](https://ngreifer.github.io/WeightIt/reference/method_ebal.html). Stable and approximate entropy balancing use [optweight](https://ngreifer.github.io/optweight/reference/optweight.svy.html) with `osqp` and `clarabel`, respectively.
+
+**Balance of distributions.** For normalized treatment masses $u_a$ and target masses $u_b$, energy and kernel balancing minimize a sum of discrepancies between $u_a$ and $u_b$ with a quadratic penalty on the weights. With `improved = TRUE` the criterion also includes a discrepancy for each pair of treatments.
+
+* [Energy balancing](https://doi.org/10.1515/jci-2022-0029) (`"energy"`) uses the energy distance defined above. The [WeightIt implementation](https://ngreifer.github.io/WeightIt/reference/method_energy.html) uses equal target masses in `personalized`.
+* Kernel balancing (`"kernel"`) uses the squared maximum mean discrepancy $(u_a-u_b)^\top K(u_a-u_b)$ with Gaussian kernel $K_{ij}=\exp\{-D_{ij}^2/(2h^2)\}$. The penalty is $\lambda\sum_a u_a^\top u_a$. This criterion applies the quadratic formulation of [Kallus (2020, Definition 14 and Proposition 15)](https://jmlr.org/papers/v21/19-120.html) to each treatment relative to a common target. Smaller bandwidths $h$ give less weight to similarities between patients far apart in covariate space. The default is the median positive distance. A numerical `bandwidth` in the weight function and the same value of `kernel` in `covariate.balance()` specify a common bandwidth for estimation and assessment.
+
+Both methods require `osqp` and storage proportional to the square of the sample size. Increasing `lambda` gives greater weight to limiting variability of the weights. The scales of the two penalties differ. Neither criterion imposes a specified bound on differences in means.
+
 We compute one set of weights from all covariates and treatment assignments in the fitting sample. The outcomes play no role in this calculation. We can [cross-fit an outcome regression](#augmentation-model) for augmentation while holding these weights fixed. A-learning and the correction at zero for logistic and Poisson losses require assignment probabilities. With balancing weights we can use the pilot correction for either loss.
+
+### Graphical assessment of balance {#balance-plots}
+
+For each treatment, `plotBalance()` displays the absolute standardized differences from the target before and after weighting. In the following example, the target is the full sample. The proportions of patients with elevated blood pressure differ between treatment groups. We weight each group to reproduce the overall proportion and examine balance of age and the product of age and elevated blood pressure.
+
+```{r balance-plot, fig.width=6.6, fig.height=2.65, fig.retina=2, fig.alt="After weighting the proportion with elevated blood pressure agrees with the target in both treatments. Differences in the product of age and elevated blood pressure remain in both groups."}
+x.bp <- cbind(age = c(42, 45, 53, 64, 50, 55, 39, 51, 58, 63, 67, 70),
+              elevated = c(0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1))
+a.bp <- rep(0:1, each = 6)
+w.bp <- 1 / ave(a.bp, a.bp, x.bp[, "elevated"], FUN = length)
+d.bp <- covariate.balance(x.bp, a.bp, w.bp, formula = ~ age * elevated)
+plotBalance(d.bp)
+```
+
+With `comparison = "pairwise"` the differences compare the two treatment groups directly. For a fitted score with several columns per term, `plotBalance(fit, type = "terms")` gives the joint comparison for each term. With many covariates, `top = 10` retains the ten with the largest absolute differences after weighting across all panels. A reference line at a specified tolerance pertains to the columns and comparisons used to define that tolerance.
+
+The effective sample size and the largest share of the total weight describe different aspects of weight concentration. In the example, the two patients with elevated blood pressure receiving treatment 0 each account for one fourth of the weight in their group. The effective sample size in that group is $1/\{2(1/4)^2+4(1/8)^2\}=16/3$.
+
+```r
+plotBalance(d.bp, type = "ess")
+plotBalance(d.bp, type = "max.weight")
+plotBalance(covariate.balance(fit, subgroup = "recommended"))
+```
+
+### Balance and effective sample size {#balance-precision}
+
+Suppose $Y(0)=Y(1)=X$. In each treatment group of 100 patients the distribution of $X$ is symmetric about zero. Under treatment 0, 10% have $|X|=2$ and 90% have $|X|=1$. Under treatment 1 these proportions are 60% and 40%. Both groups have mean zero and the same four covariate values. The means of $X^2$ are 1.3 and 2.8. With unit weights the fitted squared error score $f(x)=\hat\beta x$ has slope
+
+$$\hat\beta=\frac{2.8-1.3}{2.8+1.3}=\frac{15}{41}.$$
+
+The fitted rule favors treatment 1 for positive $X$ and treatment 0 for negative $X$, although the treatments yield identical outcomes at every $X$. Equating the weighted means of $X^2$ gives a slope of zero.
+
+```{r balance-moments}
+values <- c(-2, -1, 1, 2)
+z <- cbind(x = c(rep(values, c(5, 45, 45, 5)), rep(values, c(30, 20, 20, 30))))
+a <- rep(0:1, each = 100)
+moments <- ~ x + I(x^2)
+covariate.balance(z, a, formula = moments)$pairwise
+```
+
+For each tolerance on $X^2$ we retain exact balance on $X$ and compute stable weights. The effective sample size in treatment group $a$ is $1/\sum_{i:A_i=a} u_{ai}^2$, where $u_{ai}$ is the normalized weight of patient $i$.
+
+```{r balance-path, eval=requireNamespace("optweight", quietly=TRUE) && requireNamespace("osqp", quietly=TRUE)}
+compare.balance <- function(delta) {
+    w <- create.balancing.function("stable", formula = moments,
+                                   tol = c(0, delta))
+    covariate.balance(z, a, weights = w, formula = moments)
+}
+delta <- seq(0, 0.55, by = 0.025)
+path <- setNames(lapply(delta, compare.balance), delta)
+```
+
+For each treatment, the horizontal coordinate is the largest absolute standardized difference from the target among the columns in the comparison. Since the two means of $X$ agree, this is the difference for $X^2$. With `connect = TRUE` the points are joined in the order of the supplied tolerances. For distinct weighting procedures, a named list with the default `connect = FALSE` gives a separate panel for each treatment.
+
+```{r balance-figure, eval=requireNamespace("optweight", quietly=TRUE) && requireNamespace("osqp", quietly=TRUE), fig.width=6.5, fig.height=3.5, fig.retina=2, fig.alt="With exact balance of the first two moments, the effective sample sizes are about 59 and 79. Both approach 100 as the permitted difference increases."}
+plotBalance(path, type = "tradeoff", connect = TRUE)
+```
+
+Exact balance requires increasing the proportion with $|X|=2$ from 10% to 35% under treatment 0 and decreasing it from 60% to 35% under treatment 1. The first adjustment places 35% of the weight on ten patients. The effective sample sizes are approximately 59 and 79, respectively. Allowing larger differences increases both effective sample sizes but reintroduces a nonzero slope. The example illustrates the consequences of relaxing a particular constraint. The choice of tolerance in an application also depends on which functions of the covariates are prognostic.
 
 ## A-learning {#a-learning}
 
@@ -1093,8 +1191,8 @@ bal$pairwise
 The target mean of $X$ is 0. The two weighted means agree with this target up to rounding error. In this example, the construction of the weights also ensures agreement of the proportions at all three values of $X$. We can restrict the comparison to patients for whom the rule recommends treatment 1.
 
 ```{r balancing-subgroup}
-group <- weighted.fit$recommended.trts == 1
-covariate.balance(weighted.fit, subgroup = group)$by.treatment
+by.group <- covariate.balance(weighted.fit, subgroup = "recommended")
+by.group[["1"]]$by.treatment
 ```
 
 We restrict the weights computed for the full sample to this subgroup. The target mean in the subgroup is now $1/2$, since the fitted rule recommends treatment 1 at 0 and 1. The [value calculation](#value-balance) above pertains to the rule fitted in the independent trial sample. Evaluation of the newly fitted rule on the same outcomes used to estimate it can overstate its benefit.

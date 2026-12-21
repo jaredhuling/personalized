@@ -26,9 +26,10 @@ treatments.
 }
 See \code{\link{create.propensity.function}} for propensity score
 estimation, \code{\link{treatment.weights}} for weights and effective sample
-sizes, \code{\link{create.balancing.function}} for energy and entropy
-balancing, \code{\link{covariate.balance}} for comparisons of covariate distributions
-and \code{\link{check.overlap}} for graphical diagnostics.
+sizes, \code{\link{create.balancing.function}} for balancing weights,
+\code{\link{covariate.balance}} for comparisons of covariate distributions,
+and \code{\link{plotBalance}} and \code{\link{check.overlap}} for
+graphical diagnostics.
 }
 
 \section{Models for the benefit score}{

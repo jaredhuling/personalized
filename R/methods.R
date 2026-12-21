@@ -23,9 +23,10 @@
 #' }
 #' See \code{\link{create.propensity.function}} for propensity score
 #' estimation, \code{\link{treatment.weights}} for weights and effective sample
-#' sizes, \code{\link{create.balancing.function}} for energy and entropy
-#' balancing, \code{\link{covariate.balance}} for comparisons of covariate distributions
-#' and \code{\link{check.overlap}} for graphical diagnostics.
+#' sizes, \code{\link{create.balancing.function}} for balancing weights,
+#' \code{\link{covariate.balance}} for comparisons of covariate distributions,
+#' and \code{\link{plotBalance}} and \code{\link{check.overlap}} for
+#' graphical diagnostics.
 #'
 #' @section Models for the benefit score:
 #' \describe{
@@ -176,9 +177,11 @@ NULL
 #' @section Balancing weights:
 #' Alternatively, we can choose weights for the patients receiving each
 #' treatment to approximate a common target distribution of the covariates.
-#' Energy balancing minimizes a distance between covariate distributions
-#' (Huling and Mak, 2024). Entropy balancing equates means of specified
-#' functions of the covariates to their target values (Hainmueller, 2012).
+#' Energy and kernel balancing minimize discrepancies between covariate
+#' distributions with a penalty on weight variability (Huling and Mak,
+#' 2024, Kallus, 2020). Stable and entropy balancing constrain differences
+#' in means of specified functions of the covariates (Zubizarreta, 2015,
+#' Hainmueller, 2012, Wang and Zubizarreta, 2020).
 #' In \code{\link{fit.subgroup}}, supply the weights directly or specify
 #' a function that computes them, e.g., \code{\link{create.balancing.function}}.
 #' Given weights \eqn{v_i} for the treatments received, we use
@@ -205,6 +208,15 @@ NULL
 #'
 #' Huling JD and Mak S (2024). Energy balancing of covariate distributions.
 #' \doi{10.1515/jci-2022-0029}.
+#'
+#' Zubizarreta JR (2015). Stable weights that balance covariates for
+#' estimation with incomplete outcome data. \doi{10.1080/01621459.2015.1023805}.
+#'
+#' Wang Y and Zubizarreta JR (2020). Minimal dispersion approximately
+#' balancing weights. \doi{10.1093/biomet/asz050}.
+#'
+#' Kallus N (2020). Generalized optimal matching methods for causal inference,
+#' Definition 14 and Proposition 15. \url{https://jmlr.org/papers/v21/19-120.html}.
 #'
 #' @seealso \link{fit.subgroup}, \link{personalized_methods},
 #' \link{method_a_learning}, \link{treatment.weights}, \link{check.overlap}

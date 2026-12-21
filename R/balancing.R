@@ -94,7 +94,9 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' @param target.weights Nonnegative weights defining the target covariate
 #' distribution. The default gives each patient equal mass in the target.
 #' @param subgroup Optional logical vector indicating the patients to include
-#' in the comparisons. We restrict the original weights to the subgroup.
+#' in the comparisons. With a fitted model, \code{"recommended"} gives
+#' separate comparisons for each recommended treatment. The original
+#' weights are restricted to each subgroup.
 #' @param match.id Optional matched set identifiers for a weight function.
 #' @param energy If \code{TRUE}, also compute energy distances between the
 #' joint covariate distributions. Storage is quadratic in the number of
@@ -102,12 +104,31 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' @param formula Optional one-sided formula for the covariates to compare,
 #' as in \code{\link{create.balancing.function}}. The basis is constructed
 #' before restricting the comparison to a subgroup. The weights are unchanged.
+#' @param score If \code{TRUE}, assess balance of the covariate functions
+#' used to model the benefit score. Linear and angle-based models use the
+#' original columns or the expansion of \code{score.formula}. Additive
+#' models use the centered basis of each retained term. Treatment indicators
+#' and fitted coefficients are excluded. Omit \code{formula} and \code{group}.
+#' @param group Optional vector with one group label per covariate column
+#' for joint assessment of the columns in each group. A formula defines
+#' its own groups.
+#' @param kernel If \code{TRUE}, compute the squared maximum mean discrepancy
+#' with a Gaussian kernel. A positive number specifies the bandwidth.
 #' @details We divide each difference in means by the unweighted sample
 #' standard deviation of the covariate among all patients included in the
 #' comparison. We use the same denominator before and after weighting and
 #' for all treatment pairs. Standardized differences are undefined for a
 #' constant covariate. A treatment group with zero total weight has an
 #' undefined weighted mean and an effective sample size of zero.
+#'
+#' For each term, let \eqn{d} be the vector of differences in column means
+#' and \eqn{S} the unweighted sample covariance matrix of the columns.
+#' The largest absolute standardized mean difference over linear combinations
+#' of these columns is \eqn{\sqrt{d^\top S^+ d}}, where \eqn{S^+} is the
+#' Moore-Penrose inverse. This comparison depends only on the space spanned
+#' by the centered columns. For one column it equals the absolute
+#' standardized mean difference. It is undefined for a constant term.
+#' Balance of the score terms alone need not imply balance of their products.
 #'
 #' Balance in the full sample need not hold within a subgroup.
 #' For balance among patients who received the recommended treatment
@@ -122,7 +143,14 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' distance between two patients after scaling each nonconstant covariate
 #' by its sample standard deviation. A distance of zero indicates identical
 #' empirical distributions of the covariates included in the comparison.
-#' @return A list with the following components.
+#' For the Gaussian kernel \eqn{K_{ij}=\exp\{-D_{ij}^2/(2h^2)\}}, the
+#' squared maximum mean discrepancy is \eqn{(u-v)^\top K(u-v)}. The default
+#' bandwidth \eqn{h} is the median positive distance in the comparison.
+#' When all distances are zero the bandwidth is set to one.
+#' @return With \code{subgroup = "recommended"}, a named list indexed by
+#' recommended treatment. Each element contains the comparisons below or
+#' \code{NULL} for a subgroup with zero target mass. Otherwise a single
+#' list with the following components.
 #' \item{by.treatment}{Covariate means and differences from the target
 #' (treatment minus target). The columns \code{difference} and
 #' \code{weighted.difference} give the differences before and after weighting.
@@ -136,10 +164,19 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' \item{energy}{If requested, \code{by.treatment} and \code{pairwise}
 #' tables of energy distances before and after weighting. A distance is
 #' undefined if either distribution has zero mass.}
+#' \item{terms}{With \code{score = TRUE}, \code{formula} or \code{group},
+#' tables of the rank of each centered term and its largest absolute
+#' standardized mean difference before and after weighting, by treatment
+#' and for each pair of treatments.}
+#' \item{kernel}{If requested, tables as for \code{energy} with the squared
+#' maximum mean discrepancy and the bandwidth used.}
 #' @references Huling JD and Mak S (2024). Energy balancing of covariate
 #' distributions. \doi{10.1515/jci-2022-0029}.
+#'
+#' Kallus N (2020). Generalized optimal matching methods for causal inference,
+#' Definition 14 and Proposition 15. \url{https://jmlr.org/papers/v21/19-120.html}.
 #' @seealso \link{method_weighting}, \code{\link{create.balancing.function}},
-#' \code{\link{treatment.weights}},
+#' \code{\link{plotBalance}}, \code{\link{treatment.weights}},
 #' \code{\link{policy.value}}
 #' @examples
 #' x <- cbind(z = c(0, 0, 1, 0, 1, 1))
@@ -148,12 +185,23 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' b <- covariate.balance(x, a, weights = w)
 #' b$by.treatment
 #' b$pairwise
+#' covariate.balance(x, a, w, group = "z")$terms$by.treatment
 #' @export
 covariate.balance <- function(x, trt = NULL, weights = NULL, target.weights = NULL,
-                              subgroup = NULL, match.id = NULL, energy = FALSE, formula = NULL) {
+                              subgroup = NULL, match.id = NULL, energy = FALSE, formula = NULL,
+                              score = FALSE, group = NULL, kernel = FALSE) {
+    fitted <- inherits(x, "subgroup_fitted")
+    by.rule <- identical(subgroup, "recommended")
+    if (!is.logical(score) || length(score) != 1L || is.na(score))
+        stop("score must be TRUE or FALSE")
+    if ((score || by.rule) && !fitted)
+        stop("Supply a fitted model for score = TRUE or subgroup = 'recommended'")
+    if (score && (!is.null(formula) || !is.null(group)))
+        stop("score = TRUE uses the fitted terms. Omit formula and group.")
+    if (!identical(kernel, TRUE) && !identical(kernel, FALSE)) check_bandwidth(kernel)
     if (!is.logical(energy) || length(energy) != 1L || is.na(energy))
         stop("energy must be TRUE or FALSE")
-    if (inherits(x, "subgroup_fitted")) {
+    if (fitted) {
         if (!is.null(trt) || !is.null(weights) || !is.null(target.weights) || !is.null(match.id))
             stop("A fitted model supplies its own treatments, weights and target")
         fit <- x
@@ -173,10 +221,27 @@ covariate.balance <- function(x, trt = NULL, weights = NULL, target.weights = NU
         stop("Supply one treatment per row and at least two treatments")
     if (is.null(weights)) weights <- rep(1, n)
     design <- balance_design(x, trt, weights, target.weights, match.id)
+    if (score || !is.null(formula) || !is.null(group)) {
+        basis <- if (score) balance_score_basis(fit, x) else
+            score_design(as.matrix(x), formula, group)
+        x <- basis$x
+        group <- basis$groups
+    }
+    if (by.rule) {
+        subgroups <- lapply(arms, function(a) {
+            use <- fit$recommended.trts == a
+            if (!any(design$target.weights[use] > 0)) return(NULL)
+            balance_summary(x, trt, arms, design, use, group, energy, kernel)
+        })
+        return(stats::setNames(subgroups, as.character(arms)))
+    }
     if (is.null(subgroup)) subgroup <- rep(TRUE, n)
     if (!is.logical(subgroup) || !is.null(dim(subgroup)) || length(subgroup) != n ||
         anyNA(subgroup) || !any(subgroup)) stop("Supply a nonempty logical subgroup indicator")
-    if (!is.null(formula)) x <- score_design(as.matrix(x), formula, NULL)$x
+    balance_summary(x, trt, arms, design, subgroup, group, energy, kernel)
+}
+
+balance_summary <- function(x, trt, arms, design, subgroup, group, energy, kernel) {
     x <- x[subgroup, , drop = FALSE]
     trt <- trt[subgroup]
     w <- design$weights[subgroup]
@@ -214,32 +279,47 @@ covariate.balance <- function(x, trt = NULL, weights = NULL, target.weights = NU
     result <- list(by.treatment = do.call(rbind, per.arm), pairwise = do.call(rbind, pairs),
          weight.diagnostics = weight_diagnostics(trt, arms, w),
          target.mass = sum(b) / sum(design$target.weights))
-    if (energy) result$energy <- balance_energy(as.matrix(x), spread, trt, arms, w, b)
+    if (!is.null(group))
+        result$terms <- balance_terms(x, spread, group, trt, arms, w, b)
+    if (energy || !identical(kernel, FALSE)) {
+        d <- balance_distances(as.matrix(x), spread)
+        if (energy) result$energy <- balance_distance_table(d, trt, arms, w, b)
+        if (!identical(kernel, FALSE)) {
+            g <- gaussian_kernel(d, if (is.numeric(kernel)) kernel)
+            result$kernel <- balance_distance_table(-g$K, trt, arms, w, b)
+            result$kernel$bandwidth <- g$bandwidth
+        }
+    }
     result
 }
 
-# For normalized empirical masses u and v the energy distance is
-# -(u - v)' D (u - v), where D is the matrix of Euclidean distances.
-balance_energy <- function(x, spread, trt, arms, w, b) {
+balance_distances <- function(x, spread) {
     keep <- is.finite(spread) & spread > 0
-    d <- if (any(keep)) {
-        z <- sweep(x[, keep, drop = FALSE], 2L, spread[keep], "/")
-        as.matrix(stats::dist(z))
-    } else matrix(0, nrow(x), nrow(x))
+    if (!any(keep)) return(matrix(0, nrow(x), nrow(x)))
+    z <- sweep(x[, keep, drop = FALSE], 2L, spread[keep], "/")
+    as.matrix(stats::dist(z))
+}
+
+balance_mass <- function(trt, arms, weights, b) {
+    mass <- vapply(arms, function(a) {
+        v <- weights * (trt == a)
+        if (sum(v) > 0) v / sum(v) else rep(NA_real_, length(v))
+    }, numeric(length(trt)))
+    matrix(mass, nrow = length(trt)) - b / sum(b)
+}
+
+# The diagonal compares each treatment to the target. A contrast of
+# two columns of delta eliminates the target for a pairwise comparison.
+balance_distance_table <- function(d, trt, arms, w, b) {
     pair <- utils::combn(seq_along(arms), 2L)
     distances <- function(weights) {
-        mass <- vapply(arms, function(a) {
-            v <- weights * (trt == a)
-            if (sum(v) > 0) v / sum(v) else rep(NA_real_, length(v))
-        }, numeric(nrow(x)))
-        mass <- matrix(mass, nrow = nrow(x))
-        delta <- mass - b / sum(b)
+        delta <- balance_mass(trt, arms, weights, b)
         gram <- -crossprod(delta, d %*% delta)
         s <- diag(gram)
         between <- s[pair[1L, ]] + s[pair[2L, ]] - 2 * gram[t(pair)]
         list(target = pmax(s, 0), pair = pmax(between, 0))
     }
-    before <- distances(rep(1, nrow(x)))
+    before <- distances(rep(1, length(trt)))
     after <- distances(w)
     list(by.treatment = data.frame(treatment = arms, distance = before$target,
                                    weighted.distance = after$target),

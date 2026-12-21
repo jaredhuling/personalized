@@ -2,18 +2,21 @@
 % Please edit documentation in R/balancing_functions.R
 \name{create.balancing.function}
 \alias{create.balancing.function}
-\title{Energy and entropy balancing weights}
+\title{Balancing weights for two or more treatments}
 \usage{
 create.balancing.function(
-  method = c("energy", "ebal"),
+  method = c("energy", "ebal", "stable", "kernel"),
   formula = NULL,
   improved = FALSE,
-  lambda = 1e-04
+  lambda = 1e-04,
+  tol = 0,
+  bandwidth = NULL
 )
 }
 \arguments{
-\item{method}{\code{"energy"} for energy balancing or \code{"ebal"} for
-entropy balancing.}
+\item{method}{\code{"energy"} for energy balancing, \code{"ebal"} for
+entropy balancing, \code{"stable"} for stable balancing weights or
+\code{"kernel"} for balancing with a Gaussian kernel.}
 
 \item{formula}{Optional one-sided formula for the covariates to balance.
 The default includes all columns of \code{x}. For example,
@@ -21,11 +24,23 @@ The default includes all columns of \code{x}. For example,
 squared age. The terms have the same specification as \code{score.formula}
 in \code{\link{fit.subgroup}} and can differ from those in the benefit score.}
 
-\item{improved}{With energy balancing, include the pairwise energy
-distances between treatment groups in the objective.}
+\item{improved}{For energy and kernel balancing, include the discrepancy
+between each pair of weighted treatment groups in the objective.}
 
-\item{lambda}{Nonnegative penalty on weight variability for energy
-balancing, on the scale used by \pkg{WeightIt}.}
+\item{lambda}{Nonnegative penalty on weight variability. Energy balancing
+uses the scale of \pkg{WeightIt}. Kernel balancing penalizes the sum of
+squared weights after normalization to sum to one within each treatment.}
+
+\item{tol}{For stable and entropy balancing, the largest allowed absolute
+difference between a treatment mean and the target mean, in units of the
+unweighted sample standard deviation. The default is exact balance.
+Supply one number or one per column after expansion of \code{formula},
+in column order or named by column. The same convention applies to binary
+covariates. Constant columns impose no constraint.}
+
+\item{bandwidth}{Positive bandwidth of the Gaussian kernel. The default
+is the median positive distance between observations after division of
+each nonconstant column by its sample standard deviation.}
 }
 \value{
 A function of \code{x}, \code{trt} and optional \code{target.weights}
@@ -35,24 +50,37 @@ in \code{\link{fit.subgroup}}, \code{\link{covariate.balance}} or
 to have the same total in each treatment group.
 }
 \description{
-Creates a function for estimating balancing weights in a
-sample with two or more treatments using \code{\link[WeightIt]{weightit}}.
+Creates a function that estimates weights for each treatment
+group relative to a common target distribution of the covariates.
 }
 \details{
-Energy balancing minimizes a sum of energy distances between
-the weighted covariate distribution in each treatment group and the
-empirical distribution in the full sample, with a quadratic penalty on
-the weights. The calculation requires storage proportional to the square
-of the sample size. This option requires \pkg{osqp} and equal target weights.
+\strong{Balance of means.} For treatment \eqn{a}, let \eqn{q_i} denote
+the target weights normalized to sum to one among patients receiving
+\eqn{a}. Write the normalized analysis weights as \eqn{q_i r_i}. Subject
+to the bounds on the differences in means, stable balancing minimizes
+\eqn{\sum_i q_i(r_i-1)^2} and entropy balancing minimizes
+\eqn{\sum_i q_i r_i \log r_i} within each treatment. With equal target
+weights the former maximizes the effective sample size. A tolerance
+of 0.05 permits two treatment means to differ by up to 0.10 sample
+standard deviations. Estimation stops if the solver fails or a bound
+is exceeded by more than \eqn{10^{-5}} sample standard deviations.
 
-Entropy balancing equates the weighted means of the specified covariates
-in each treatment group to the target means. By default each patient has
-equal mass in the target population. With \code{target.weights} we use
-these weights as sampling weights and include them once in the analysis
-weights. A patient with zero target weight receives zero analysis weight.
-The constraints may be infeasible if the treatment groups have little
-overlap. Estimation stops if the solver fails or a difference from a
-target mean exceeds \eqn{10^{-5}} sample standard deviations.
+Exact entropy balancing uses \pkg{WeightIt}. Stable balancing and
+approximate entropy balancing use \code{\link[optweight:optweight.svy]{optweight.svy.fit}}
+with \pkg{osqp} and \pkg{clarabel}, respectively.
+
+\strong{Balance of distributions.} Energy balancing minimizes the sum
+of energy distances between the weighted treatment groups and the full
+sample, with a quadratic penalty on the weights. This option requires
+equal target weights and uses \pkg{WeightIt}. Kernel balancing uses the
+squared maximum mean discrepancy for the Gaussian kernel in place of
+the energy distance. Both methods require \pkg{osqp} and storage
+proportional to the square of the sample size. See
+\code{\link{covariate.balance}} for the definitions of both discrepancies.
+
+The default target assigns equal mass to each patient. With unequal
+\code{target.weights}, the analysis weights already account for the
+target. Patients with zero target weight receive zero analysis weight.
 
 The weights depend on the covariates and treatments of all patients in
 the current sample. In \code{\link{validate.subgroup}} the training and
@@ -66,6 +94,13 @@ if (requireNamespace("WeightIt", quietly = TRUE)) {
     balance <- create.balancing.function("ebal")
     covariate.balance(x, a, weights = balance)$by.treatment
 }
+if (requireNamespace("optweight", quietly = TRUE) &&
+    requireNamespace("osqp", quietly = TRUE)) {
+    x <- cbind(z = c(0, 0, 1, 0, 1, 1))
+    a <- rep(0:1, each = 3)
+    stable <- create.balancing.function("stable", tol = 0.05)
+    covariate.balance(x, a, weights = stable)$by.treatment
+}
 }
 \references{
 Huling JD and Mak S (2024). Energy balancing of covariate distributions.
@@ -73,6 +108,15 @@ Huling JD and Mak S (2024). Energy balancing of covariate distributions.
 
 Hainmueller J (2012). Entropy balancing for causal effects.
 \doi{10.1093/pan/mpr025}.
+
+Zubizarreta JR (2015). Stable weights that balance covariates for
+estimation with incomplete outcome data. \doi{10.1080/01621459.2015.1023805}.
+
+Wang Y and Zubizarreta JR (2020). Minimal dispersion approximately
+balancing weights. \doi{10.1093/biomet/asz050}.
+
+Kallus N (2020). Generalized optimal matching methods for causal inference,
+Definition 14 and Proposition 15. \url{https://jmlr.org/papers/v21/19-120.html}.
 }
 \seealso{
 \link{method_weighting}, \code{\link[WeightIt]{method_energy}},

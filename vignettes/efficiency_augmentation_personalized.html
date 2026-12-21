@@ -12,7 +12,7 @@
 
 <meta name="author" content="Jared Huling" />
 
-<meta name="date" content="2022-06-26" />
+<meta name="date" content="2026-12-21" />
 
 <title>Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation</title>
 
@@ -31,25 +31,26 @@ document.addEventListener('DOMContentLoaded', function(e) {
 </script>
 
 <style type="text/css">
-  code{white-space: pre-wrap;}
-  span.smallcaps{font-variant: small-caps;}
-  span.underline{text-decoration: underline;}
-  div.column{display: inline-block; vertical-align: top; width: 50%;}
-  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-  ul.task-list{list-style: none;}
-    </style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
 
 
 
 <style type="text/css">
-  code {
-    white-space: pre;
-  }
-  .sourceCode {
-    overflow: visible;
-  }
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
 pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
@@ -65,55 +66,54 @@ pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
-  { counter-reset: source-line 0; }
+{ counter-reset: source-line 0; }
 pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
+{ position: relative; left: -4em; counter-increment: source-line; }
 pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-    color: #aaaaaa;
-  }
-pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
 div.sourceCode
-  {   }
+{ }
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-code span.al { color: #ff0000; font-weight: bold; } /* Alert */
-code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
-code span.at { color: #7d9029; } /* Attribute */
-code span.bn { color: #40a070; } /* BaseN */
-code span.bu { } /* BuiltIn */
-code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
-code span.ch { color: #4070a0; } /* Char */
-code span.cn { color: #880000; } /* Constant */
-code span.co { color: #60a0b0; font-style: italic; } /* Comment */
-code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
-code span.do { color: #ba2121; font-style: italic; } /* Documentation */
-code span.dt { color: #902000; } /* DataType */
-code span.dv { color: #40a070; } /* DecVal */
-code span.er { color: #ff0000; font-weight: bold; } /* Error */
-code span.ex { } /* Extension */
-code span.fl { color: #40a070; } /* Float */
-code span.fu { color: #06287e; } /* Function */
-code span.im { } /* Import */
-code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
-code span.kw { color: #007020; font-weight: bold; } /* Keyword */
-code span.op { color: #666666; } /* Operator */
-code span.ot { color: #007020; } /* Other */
-code span.pp { color: #bc7a00; } /* Preprocessor */
-code span.sc { color: #4070a0; } /* SpecialChar */
-code span.ss { color: #bb6688; } /* SpecialString */
-code span.st { color: #4070a0; } /* String */
-code span.va { color: #19177c; } /* Variable */
-code span.vs { color: #4070a0; } /* VerbatimString */
-code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
-
+code span.al { color: #ff0000; font-weight: bold; }
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.at { color: #7d9029; }
+code span.bn { color: #40a070; }
+code span.bu { color: #008000; }
+code span.cf { color: #007020; font-weight: bold; }
+code span.ch { color: #4070a0; }
+code span.cn { color: #880000; }
+code span.co { color: #60a0b0; font-style: italic; }
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.do { color: #ba2121; font-style: italic; }
+code span.dt { color: #902000; }
+code span.dv { color: #40a070; }
+code span.er { color: #ff0000; font-weight: bold; }
+code span.ex { }
+code span.fl { color: #40a070; }
+code span.fu { color: #06287e; }
+code span.im { color: #008000; font-weight: bold; }
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.kw { color: #007020; font-weight: bold; }
+code span.op { color: #666666; }
+code span.ot { color: #007020; }
+code span.pp { color: #bc7a00; }
+code span.sc { color: #4070a0; }
+code span.ss { color: #bb6688; }
+code span.st { color: #4070a0; }
+code span.va { color: #19177c; }
+code span.vs { color: #4070a0; }
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
 </style>
 <script>
 // apply pandoc div.sourceCode style to pre.sourceCode instead
@@ -122,13 +122,20 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
   for (var i = 0; i < sheets.length; i++) {
     if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
     try { var rules = sheets[i].cssRules; } catch (e) { continue; }
-    for (var j = 0; j < rules.length; j++) {
+    var j = 0;
+    while (j < rules.length) {
       var rule = rules[j];
       // check if there is a div.sourceCode rule
-      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") continue;
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
       var style = rule.style.cssText;
       // check if color or background-color is set
-      if (rule.style.color === '' && rule.style.backgroundColor === '') continue;
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
       // replace div.sourceCode by a pre.sourceCode rule
       sheets[i].deleteRule(j);
       sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
@@ -240,7 +247,7 @@ pre, code {
 background-color: #f7f7f7;
 border-radius: 3px;
 color: #333;
-white-space: pre-wrap; 
+white-space: pre-wrap;
 }
 pre {
 border-radius: 3px;
@@ -308,18 +315,18 @@ text-decoration: underline; }
 a[href^="https:"] {
 text-decoration: underline; }
 
-code > span.kw { color: #555; font-weight: bold; } 
-code > span.dt { color: #902000; } 
-code > span.dv { color: #40a070; } 
-code > span.bn { color: #d14; } 
-code > span.fl { color: #d14; } 
-code > span.ch { color: #d14; } 
-code > span.st { color: #d14; } 
-code > span.co { color: #888888; font-style: italic; } 
-code > span.ot { color: #007020; } 
-code > span.al { color: #ff0000; font-weight: bold; } 
-code > span.fu { color: #900; font-weight: bold; } 
-code > span.er { color: #a61717; background-color: #e3d2d2; } 
+code > span.kw { color: #555; font-weight: bold; }
+code > span.dt { color: #902000; }
+code > span.dv { color: #40a070; }
+code > span.bn { color: #d14; }
+code > span.fl { color: #d14; }
+code > span.ch { color: #d14; }
+code > span.st { color: #d14; }
+code > span.co { color: #888888; font-style: italic; }
+code > span.ot { color: #007020; }
+code > span.al { color: #ff0000; font-weight: bold; }
+code > span.fu { color: #900; font-weight: bold; }
+code > span.er { color: #a61717; background-color: #e3d2d2; }
 </style>
 
 
@@ -335,287 +342,742 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <h1 class="title toc-ignore">Utilities for Improving Estimation
 Efficiency via Augmentation and for Propensity Score Estimation</h1>
 <h4 class="author">Jared Huling</h4>
-<h4 class="date">2022-06-26</h4>
+<h4 class="date">2026-12-21</h4>
 
 
 <div id="TOC">
 <ul>
-<li><a href="#efficiency-augmentation"><span class="toc-section-number">1</span> Efficiency augmentation</a></li>
-<li><a href="#propensity-score-utilities"><span class="toc-section-number">2</span> Propensity score utilities</a></li>
-<li><a href="#augmentation-utilities"><span class="toc-section-number">3</span> Augmentation utilities</a></li>
-<li><a href="#comparing-performance-with-augmentation"><span class="toc-section-number">4</span> Comparing performance with
+<li><a href="#efficiency-augmentation" id="toc-efficiency-augmentation"><span class="toc-section-number">1</span> Efficiency augmentation</a></li>
+<li><a href="#propensity-score-estimation" id="toc-propensity-score-estimation"><span class="toc-section-number">2</span> Propensity score estimation</a></li>
+<li><a href="#outcome-regression" id="toc-outcome-regression"><span class="toc-section-number">3</span> Outcome regression</a></li>
+<li><a href="#comparison-of-estimates-with-and-without-augmentation" id="toc-comparison-of-estimates-with-and-without-augmentation"><span class="toc-section-number">4</span> Comparison of estimates with and
+without augmentation</a>
+<ul>
+<li><a href="#choosing-an-augmentation-scale" id="toc-choosing-an-augmentation-scale"><span class="toc-section-number">4.1</span> Choice of augmentation
+scale</a></li>
+<li><a href="#linear-augmentation-for-binary-outcomes" id="toc-linear-augmentation-for-binary-outcomes"><span class="toc-section-number">4.2</span> Linear augmentation for binary
+outcomes</a></li>
+<li><a href="#linear-augmentation-for-count-outcomes" id="toc-linear-augmentation-for-count-outcomes"><span class="toc-section-number">4.3</span> Linear augmentation for count
+outcomes</a></li>
+</ul></li>
+<li><a href="#nuisance" id="toc-nuisance"><span class="toc-section-number">5</span> Estimation of the propensity score
+and treatment-specific means</a>
+<ul>
+<li><a href="#estimation-of-the-risk-difference-for-new-patients" id="toc-estimation-of-the-risk-difference-for-new-patients"><span class="toc-section-number">5.1</span> Estimation of the risk difference
+for new patients</a></li>
+<li><a href="#cross-fitted-and-full-sample-predictions" id="toc-cross-fitted-and-full-sample-predictions"><span class="toc-section-number">5.2</span> Cross-fitted and full sample
+predictions</a></li>
+<li><a href="#user-specified-outcome-regression" id="toc-user-specified-outcome-regression"><span class="toc-section-number">5.3</span> User-specified outcome
+regression</a></li>
+<li><a href="#known-and-estimated-treatment-probabilities" id="toc-known-and-estimated-treatment-probabilities"><span class="toc-section-number">5.4</span> Known and estimated treatment
+probabilities</a></li>
+<li><a href="#rule-crossfit" id="toc-rule-crossfit"><span class="toc-section-number">5.5</span> Cross-fitting the treatment
+rule</a></li>
+<li><a href="#balancing-weights-and-outcome-augmentation" id="toc-balancing-weights-and-outcome-augmentation"><span class="toc-section-number">5.6</span> Balancing weights and outcome
 augmentation</a></li>
+</ul></li>
 </ul>
 </div>
 
 <div id="efficiency-augmentation" class="section level1" number="1">
 <h1><span class="header-section-number">1</span> Efficiency
 augmentation</h1>
-<p>To demonstrate how to use efficiency augmentation and the propensity
-score utilities available in the <code>personalized</code> package, we
-simulate data with two treatments. The treatment assignments are based
-on covariates and hence mimic an observational setting with no
-unmeasured confounders.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(personalized)</span></code></pre></div>
-<p>In this simulation, the treatment assignment depends on covariates
-and hence we must model the propensity score <span class="math inline">\(\pi(x) = Pr(T = 1 | X = x)\)</span>. In this
-simulation we will assume that larger values of the outcome are
-better.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(personalized)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>n.obs  <span class="ot">&lt;-</span> <span class="dv">500</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>n.vars <span class="ot">&lt;-</span> <span class="dv">10</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(n.obs <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), n.obs, n.vars)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate non-randomized treatment</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>xbetat   <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">9</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">1</span>]</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>trt.prob <span class="ot">&lt;-</span> <span class="fu">exp</span>(xbetat) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="fu">exp</span>(xbetat))</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>trt      <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n.obs, <span class="dv">1</span>, <span class="at">prob =</span> trt.prob)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate delta</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>delta <span class="ot">&lt;-</span> (<span class="fl">0.5</span> <span class="sc">+</span> x[,<span class="dv">2</span>] <span class="sc">-</span> <span class="fl">0.5</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">-</span> <span class="dv">1</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">1</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">*</span> x[,<span class="dv">4</span>] )</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate main effects g(X)</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">3</span> <span class="sc">*</span> x[,<span class="dv">4</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">2</span>]<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">5</span>] <span class="sc">^</span> <span class="dv">2</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> xbeta <span class="sc">+</span> delta <span class="sc">*</span> (<span class="dv">2</span> <span class="sc">*</span> trt <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate continuous outcomes</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">drop</span>(xbeta) <span class="sc">+</span> <span class="fu">rnorm</span>(n.obs, <span class="at">sd =</span> <span class="dv">3</span>)</span></code></pre></div>
+<p>We simulate an observational study with two treatments and no
+unmeasured confounding. See
+<code>vignette(&quot;methods&quot;, package = &quot;personalized&quot;)</code> for the
+estimating equations and the choice of augmentation scale for each
+loss.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(personalized)</span></code></pre></div>
+<p>Treatment assignment depends on the covariates through the propensity
+score
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x)=P(T=1\mid X=x)</annotation></semantics></math>.
+We assume that larger outcomes are preferable.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(personalized)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>n.obs  <span class="ot">&lt;-</span> <span class="dv">500</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>n.vars <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(n.obs <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), n.obs, n.vars)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co"># simulate non-randomized treatment</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>xbetat   <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">9</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">1</span>]</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>trt.prob <span class="ot">&lt;-</span> <span class="fu">exp</span>(xbetat) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="fu">exp</span>(xbetat))</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>trt      <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n.obs, <span class="dv">1</span>, <span class="at">prob =</span> trt.prob)</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co"># The coefficient of the signed treatment is half the mean difference</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>delta <span class="ot">&lt;-</span> (<span class="fl">0.5</span> <span class="sc">+</span> x[,<span class="dv">2</span>] <span class="sc">-</span> <span class="fl">0.5</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">-</span> <span class="dv">1</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">1</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">*</span> x[,<span class="dv">4</span>] )</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co"># simulate main effects g(X)</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">3</span> <span class="sc">*</span> x[,<span class="dv">4</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">2</span>]<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">5</span>] <span class="sc">^</span> <span class="dv">2</span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> xbeta <span class="sc">+</span> delta <span class="sc">*</span> (<span class="dv">2</span> <span class="sc">*</span> trt <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co"># simulate continuous outcomes</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">drop</span>(xbeta) <span class="sc">+</span> <span class="fu">rnorm</span>(n.obs, <span class="at">sd =</span> <span class="dv">3</span>)</span></code></pre></div>
 </div>
-<div id="propensity-score-utilities" class="section level1" number="2">
+<div id="propensity-score-estimation" class="section level1" number="2">
 <h1><span class="header-section-number">2</span> Propensity score
-utilities</h1>
-<p>Estimation of the propensity score is a fundamental aspect of the
-estimation of individualized treatment rules (ITRs). The
-<code>personalized</code> package offers support tools for construction
-of the propensity score function used by the <code>fit.subgroup()</code>
-function. The support is via the
-<code>create.propensity.function()</code> function. This tool allows for
-estimation of the propensity score in high dimensions via
-<code>glmnet</code>. In high dimensions it can be important to account
-for regularization bias via cross-fitting (<a href="https://arxiv.org/abs/1608.00060" class="uri">https://arxiv.org/abs/1608.00060</a>); the
-<code>create.propensity.function()</code> offers a cross-fitting
-approach for high-dimensional propensity score estimation. A basic usage
-of this function with cross-fitting (with 4 folds; normally we would set
-this larger, but have reduced it to make computation time shorter) is as
-follows:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># arguments can be passed to cv.glmnet via `cv.glmnet.args`</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>prop.func <span class="ot">&lt;-</span> <span class="fu">create.propensity.function</span>(<span class="at">crossfit =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">nfolds.crossfit =</span> <span class="dv">4</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">type.measure =</span> <span class="st">&quot;auc&quot;</span>, <span class="at">nfolds =</span> <span class="dv">3</span>))</span></code></pre></div>
-<p><code>prop.func</code> can then be passed to
-<code>fit.subgroup()</code> as follows:</p>
-<p>We have set <code>nfolds</code> to 3 for computational reasons; it
-should generally be higher, such as 10.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>subgrp.model <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(<span class="at">x =</span> x, <span class="at">y =</span> y,</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>                             <span class="at">trt =</span> trt,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                             <span class="at">propensity.func =</span> prop.func,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                             <span class="at">loss   =</span> <span class="st">&quot;sq_loss_lasso&quot;</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)    <span class="co"># option for cv.glmnet (for ITR estimation)</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(subgrp.model)</span></code></pre></div>
-<pre><code>## family:    gaussian 
-## loss:      sq_loss_lasso 
-## method:    weighting 
-## cutpoint:  0 
-## propensity 
-## function:  propensity.func 
-## 
-## benefit score: f(x), 
+estimation</h1>
+<p>We use <code>create.propensity.function()</code> to fit a penalized
+logistic regression for the treatment assignment. With cross-fitting,
+each patient’s treatment probability is estimated from a model fitted to
+the other folds. This avoids using a patient’s treatment assignment to
+predict that same assignment. Regularization can still introduce bias.
+See <a href="https://doi.org/10.1111/ectj.12097">Chernozhukov et
+al. (2018)</a> for cross-fitting.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># arguments can be passed to cv.glmnet via `cv.glmnet.args`</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>prop.func <span class="ot">&lt;-</span> <span class="fu">create.propensity.function</span>(<span class="at">crossfit =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>                                        <span class="at">nfolds.crossfit =</span> <span class="dv">4</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                                        <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">type.measure =</span> <span class="st">&quot;auc&quot;</span>, <span class="at">nfolds =</span> <span class="dv">3</span>))</span></code></pre></div>
+<p>We pass <code>prop.func</code> to <code>fit.subgroup()</code> and use
+three folds to select the penalty for the benefit score model.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>subgrp.model <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(<span class="at">x =</span> x, <span class="at">y =</span> y,</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>                             <span class="at">trt =</span> trt,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                             <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                             <span class="at">loss   =</span> <span class="st">&quot;sq_loss_lasso&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)    <span class="co"># option for cv.glmnet (for ITR estimation)</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="fu">summary</span>(subgrp.model)</span></code></pre></div>
+<pre><code>## Target population  population
+## family:    gaussian
+## loss:      sq_loss_lasso
+## method:    weighting
+## cutpoint:  0
+## propensity
+## function:  propensity.func
+##
+## benefit score: f(x),
 ## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-## 
+##
 ## Average Outcomes:
 ##                Recommended 0     Recommended 1
 ## Received 0  8.2176 (n = 136) -12.7821 (n = 69)
 ## Received 1 -1.7832 (n = 143) -0.4186 (n = 152)
-## 
+##
 ## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] 
-##                          10.0008 (n = 279) 
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] 
-##                          12.3635 (n = 221) 
-## 
-## NOTE: The above average outcomes are biased estimates of
-##       the expected outcomes conditional on subgroups. 
-##       Use &#39;validate.subgroup()&#39; to obtain unbiased estimates.
-## 
+## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
+##                          10.0008 (n = 279)
+## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##                          12.3635 (n = 221)
+##
+## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.
+##
 ## ---------------------------------------------------
-## 
-## Benefit score quantiles (f(X) for 1 vs 0): 
-##       0%      25%      50%      75%     100% 
-## -14.3195  -3.7348  -0.6998   2.0439  13.0446 
-## 
+##
+## Benefit score quantiles (f(X) for 1 vs 0):
+##       0%      25%      50%      75%     100%
+## -14.3195  -3.7348  -0.6998   2.0439  13.0446
+##
 ## ---------------------------------------------------
-## 
-## Summary of individual treatment effects: 
+##
+## Summary of individual treatment effects:
 ## E[Y|T=1, X] - E[Y|T=0, X]
-## 
-##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-## -28.639  -7.470  -1.400  -1.717   4.088  26.089 
-## 
-## ---------------------------------------------------
-## 
-## 4 out of 10 interactions selected in total by the lasso (cross validation criterion).
-## 
-## The first estimate is the treatment main effect, which is always selected. 
-## Any other variables selected represent treatment-covariate interactions.
-## 
-##            Trt1      V1    V2      V3     V8
-## Estimate -0.651 -1.0653 0.834 -0.4833 0.1437</code></pre>
+##
+##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+## -28.639  -7.470  -1.400  -1.717   4.088  26.089
+## Benefit score coefficients
+## 4 of 10 predictors selected
+##              1-vs-0
+## (Intercept) -0.6510
+## V1          -1.0653
+## V2           0.8340
+## V3          -0.4833
+## V8           0.1437</code></pre>
 </div>
-<div id="augmentation-utilities" class="section level1" number="3">
-<h1><span class="header-section-number">3</span> Augmentation
-utilities</h1>
-<p>Efficiency in estimating ITRs can be improved by including an
-augmentation term. The optimal augmentation term generally is a function
-of the main effects of the full outcome regression model marginalized
-over the treatment. Especially in high dimensions, regularization bias
-can potentially have a negative impact on performance. Cross-fitting is
-again another reasonable approach to circumventing this issue.
-Augmentation functions can be constructed (with cross-fitting as an
-option) via the <code>create.augmentation.function()</code> function,
-which works similarly as the <code>create.propensity.function()</code>
-function. The basic usage is as follows:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>aug.func <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="at">family =</span> <span class="st">&quot;gaussian&quot;</span>,</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">crossfit =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">nfolds.crossfit =</span> <span class="dv">4</span>,</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">type.measure =</span> <span class="st">&quot;mae&quot;</span>, <span class="at">nfolds =</span> <span class="dv">3</span>))</span></code></pre></div>
-<p>We have set <code>nfolds</code> to 3 for computational reasons; it
-should generally be higher, such as 10.</p>
-<p><code>aug.func</code> can be used for augmentation by passing it to
-<code>fit.subgroup()</code> like:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>subgrp.model.aug <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(<span class="at">x =</span> x, <span class="at">y =</span> y,</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>                             <span class="at">trt =</span> trt,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                             <span class="at">propensity.func =</span> prop.func,</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>                             <span class="at">augment.func =</span> aug.func,</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                             <span class="at">loss   =</span> <span class="st">&quot;sq_loss_lasso&quot;</span>,</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)    <span class="co"># option for cv.glmnet (for ITR estimation)</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(subgrp.model.aug)</span></code></pre></div>
-<pre><code>## family:    gaussian 
-## loss:      sq_loss_lasso 
-## method:    weighting 
-## cutpoint:  0 
-## augmentation 
-## function: augment.func 
-## propensity 
-## function:  propensity.func 
-## 
-## benefit score: f(x), 
+<div id="outcome-regression" class="section level1" number="3">
+<h1><span class="header-section-number">3</span> Outcome regression</h1>
+<p>With squared error loss, subtracting a common prediction from the
+outcome can improve precision when the covariates explain substantial
+variation in the outcome. We use cross-fitting to obtain a prediction
+for each patient from a model estimated on the remaining folds.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>aug.func <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="at">family =</span> <span class="st">&quot;gaussian&quot;</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                                         <span class="at">crossfit =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                                         <span class="at">nfolds.crossfit =</span> <span class="dv">4</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                                         <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">type.measure =</span> <span class="st">&quot;mae&quot;</span>, <span class="at">nfolds =</span> <span class="dv">3</span>))</span></code></pre></div>
+<p>We use four folds for cross-fitting and three folds within each
+training sample to select the penalty for the outcome model. We pass the
+resulting function to <code>fit.subgroup()</code> via
+<code>augment.func</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>subgrp.model.aug <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(<span class="at">x =</span> x, <span class="at">y =</span> y,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                             <span class="at">trt =</span> trt,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                             <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>                             <span class="at">augment.func =</span> aug.func,</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>                             <span class="at">loss   =</span> <span class="st">&quot;sq_loss_lasso&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)    <span class="co"># option for cv.glmnet (for ITR estimation)</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="fu">summary</span>(subgrp.model.aug)</span></code></pre></div>
+<pre><code>## Target population  population
+## family:    gaussian
+## loss:      sq_loss_lasso
+## method:    weighting
+## cutpoint:  0
+## augmentation
+## function: augment.func
+## propensity
+## function:  propensity.func
+##
+## benefit score: f(x),
 ## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-## 
+##
 ## Average Outcomes:
 ##                Recommended 0     Recommended 1
-## Received 0   9.571 (n = 103) -7.8823 (n = 102)
-## Received 1 -2.2994 (n = 120)   0.008 (n = 175)
-## 
+## Received 0 10.4127 (n = 106)  -8.3894 (n = 99)
+## Received 1 -2.1823 (n = 121) -0.4057 (n = 174)
+##
 ## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] 
-##                          11.8704 (n = 223) 
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] 
-##                           7.8903 (n = 277) 
-## 
-## NOTE: The above average outcomes are biased estimates of
-##       the expected outcomes conditional on subgroups. 
-##       Use &#39;validate.subgroup()&#39; to obtain unbiased estimates.
-## 
+## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
+##                          12.5949 (n = 227)
+## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##                           7.9838 (n = 273)
+##
+## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.
+##
 ## ---------------------------------------------------
-## 
-## Benefit score quantiles (f(X) for 1 vs 0): 
-##       0%      25%      50%      75%     100% 
-## -13.5302  -2.1872   0.6803   3.6881  13.3778 
-## 
+##
+## Benefit score quantiles (f(X) for 1 vs 0):
+##       0%      25%      50%      75%     100%
+## -13.9973  -2.6032   0.5832   3.5631  14.0150
+##
 ## ---------------------------------------------------
-## 
-## Summary of individual treatment effects: 
+##
+## Summary of individual treatment effects:
 ## E[Y|T=1, X] - E[Y|T=0, X]
-## 
-##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-## -27.060  -4.374   1.361   1.381   7.376  26.756 
-## 
-## ---------------------------------------------------
-## 
-## 6 out of 10 interactions selected in total by the lasso (cross validation criterion).
-## 
-## The first estimate is the treatment main effect, which is always selected. 
-## Any other variables selected represent treatment-covariate interactions.
-## 
-##            Trt1      V1     V2      V3      V5      V6    V8
-## Estimate 0.9222 -0.9353 1.0194 -0.4164 -0.0945 -0.1404 0.118</code></pre>
+##
+##     Min.  1st Qu.   Median     Mean  3rd Qu.     Max.
+## -27.9947  -5.2064   1.1665   0.9905   7.1262  28.0301
+## Benefit score coefficients
+## 6 of 10 predictors selected
+##              1-vs-0
+## (Intercept)  0.7159
+## V1          -1.0153
+## V2           1.0204
+## V3          -0.4591
+## V5          -0.0724
+## V6          -0.0921
+## V8           0.0428</code></pre>
 </div>
-<div id="comparing-performance-with-augmentation" class="section level1" number="4">
-<h1><span class="header-section-number">4</span> Comparing performance
-with augmentation</h1>
-<p>We first run the training/testing procedure to assess the performance
-of the non-augmented estimator:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>valmod <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(subgrp.model, <span class="at">B =</span> <span class="dv">3</span>,</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>                            <span class="at">method =</span> <span class="st">&quot;training_test&quot;</span>,</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                            <span class="at">train.fraction =</span> <span class="fl">0.75</span>)</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>valmod</span></code></pre></div>
-<pre><code>## family:  gaussian 
-## loss:    sq_loss_lasso 
-## method:  weighting 
-## 
-## validation method:  training_test_replication 
-## cutpoint:           0 
-## replications:       3 
-## 
-## benefit score: f(x), 
+<div id="comparison-of-estimates-with-and-without-augmentation" class="section level1" number="4">
+<h1><span class="header-section-number">4</span> Comparison of estimates
+with and without augmentation</h1>
+<p>We first estimate subgroup effects by repeated training and test
+splits without augmentation.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>valmod <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(subgrp.model, <span class="at">B =</span> <span class="dv">3</span>,</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>                            <span class="at">method =</span> <span class="st">&quot;training_test_replication&quot;</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>                            <span class="at">train.fraction =</span> <span class="fl">0.75</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>valmod</span></code></pre></div>
+<pre><code>## Target population  population
+## family:  gaussian
+## loss:    sq_loss_lasso
+## method:  weighting
+##
+## validation method:  training_test_replication
+## cutpoint:           0
+## replications:       3
+##
+## benefit score: f(x),
 ## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-## 
+##
 ## Average Test Set Outcomes:
-##                            Recommended 0                       Recommended 1
-## Received 0  7.0026 (SE = 3.0607, n = 31) -13.9625 (SE = 6.6671, n = 15.6667)
-## Received 1 -3.2555 (SE = 0.8747, n = 37)  -0.9539 (SE = 0.5936, n = 41.3333)
-## 
+##                                            Recommended 0
+## Received 0  8.3373 (resampling SD = 2.3137, n = 32.6667)
+## Received 1 -2.2969 (resampling SD = 3.2302, n = 40.3333)
+##                                             Recommended 1
+## Received 0 -12.5341 (resampling SD = 2.1801, n = 19.3333)
+## Received 1  -0.9753 (resampling SD = 1.9133, n = 32.6667)
+##
 ## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] 
-##               10.258 (SE = 3.5586, n = 68) 
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] 
-##              13.0086 (SE = 7.1043, n = 57) 
-## 
-## Est of 
-## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                     
-## 9.5398 (SE = 2.0051)</code></pre>
-<p>Then we compare with the augmented estimator. Although this is based
-on just 3 replications, we can see that the augmented estimator is
-better at discriminating between benefitting and non-benefitting
-patients, as evidenced by the large treatment effect among those
-predicted to benefit (and smaller standard error) by the augmented
-estimator versus the smaller conditional treatment effect above.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>valmod.aug <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(subgrp.model.aug, <span class="at">B =</span> <span class="dv">3</span>,</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                                <span class="at">method =</span> <span class="st">&quot;training_test&quot;</span>,</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>                                <span class="at">train.fraction =</span> <span class="fl">0.75</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>valmod.aug</span></code></pre></div>
-<pre><code>## family:  gaussian 
-## loss:    sq_loss_lasso 
-## method:  weighting 
-## 
-## validation method:  training_test_replication 
-## cutpoint:           0 
-## replications:       3 
-## 
-## benefit score: f(x), 
+## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
+##    10.6342 (resampling SD = 5.309, n = 73)
+## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##   11.5588 (resampling SD = 4.0857, n = 52)
+##
+## Est of
+## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:
+## 10.7886 (resampling SD = 2.3773)</code></pre>
+<p>We repeat the analysis using the augmented estimator. Since the same
+patients may be included in several test sets, we report the standard
+deviation across replications as a measure of how much the estimates
+vary with the split. With only three replications, this measure itself
+can be quite variable.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>valmod.aug <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(subgrp.model.aug, <span class="at">B =</span> <span class="dv">3</span>,</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>                                <span class="at">method =</span> <span class="st">&quot;training_test_replication&quot;</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>                                <span class="at">train.fraction =</span> <span class="fl">0.75</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>valmod.aug</span></code></pre></div>
+<pre><code>## Target population  population
+## family:  gaussian
+## loss:    sq_loss_lasso
+## method:  weighting
+##
+## validation method:  training_test_replication
+## cutpoint:           0
+## replications:       3
+##
+## benefit score: f(x),
 ## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-## 
+##
 ## Average Test Set Outcomes:
-##                                 Recommended 0
-## Received 0 10.5794 (SE = 2.6567, n = 23.6667)
-## Received 1      -4.9438 (SE = 4.4187, n = 31)
-##                                  Recommended 1
-## Received 0 -10.6693 (SE = 5.1586, n = 25.6667)
-## Received 1  -1.0748 (SE = 1.9236, n = 44.6667)
-## 
+##                                            Recommended 0
+## Received 0 10.6824 (resampling SD = 2.2742, n = 24.3333)
+## Received 1 -1.6676 (resampling SD = 1.6438, n = 34.3333)
+##                                           Recommended 1
+## Received 0      -8.6281 (resampling SD = 2.899, n = 24)
+## Received 1 1.2882 (resampling SD = 2.3494, n = 42.3333)
+##
 ## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] 
-##         15.5232 (SE = 1.8056, n = 54.6667) 
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] 
-##          9.5945 (SE = 5.7758, n = 70.3333) 
-## 
-## Est of 
-## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                      
-## 11.0473 (SE = 1.7645)</code></pre>
+##    Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
+## 12.3501 (resampling SD = 3.5057, n = 58.6667)
+##    Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##   9.9163 (resampling SD = 3.685, n = 66.3333)
+##
+## Est of
+## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:
+## 10.4963 (resampling SD = 3.2102)</code></pre>
+<div id="choosing-an-augmentation-scale" class="section level2" number="4.1">
+<h2><span class="header-section-number">4.1</span> Choice of
+augmentation scale</h2>
+<p>We define the event as a positive value of the continuous outcome
+simulated above. The treatment effect of interest is the difference in
+event probabilities under treatments 1 and 0. With squared error loss
+the augmentation term is a common prediction on the probability scale.
+For the logistic lasso fit below we use an offset on the logit scale. We
+include treatment-covariate interactions in the outcome model to allow
+the fitted associations with the covariates to differ by treatment.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">101</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>event <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(y <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>                                   <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>binary.fit <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, event, trt, <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>                           <span class="at">loss =</span> <span class="st">&quot;logistic_loss_lasso&quot;</span>, <span class="at">augment.func =</span> g, <span class="at">nfolds =</span> <span class="dv">3</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">treatment.effects</span>(binary.fit)<span class="sc">$</span>delta)</span></code></pre></div>
+<pre><code>## [1]  0.07045431 -0.14367035 -0.18716830 -0.34003491  0.15460427  0.25786732</code></pre>
+<p>Denote the offset by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">g(x)</annotation></semantics></math>,
+the benefit score by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math>
+and the inverse logit function by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>.
+Under the weighting method, the estimated difference in probabilities is
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">{</mo><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mi>h</mi><mo stretchy="false" form="prefix">{</mo><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+h\{g(x)+f(x)\}-h\{g(x)-f(x)\}.
+</annotation></semantics></math> For example, a benefit score of 1 gives
+an estimated risk difference of 0.462 when the offset is 0 and 0.101
+when the offset is 3. The recommended treatment is the same in both
+cases.</p>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">l_0(x)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">l_1(x)</annotation></semantics></math>
+denote the fitted logits and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p(x)</annotation></semantics></math>
+the probability of receiving treatment 1. Under weighting we average the
+two fitted logits. Under A-learning we use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><msub><mi>l</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><msub><mi>l</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">g(x)=\{1-p(x)\}l_0(x)+p(x)l_1(x)</annotation></semantics></math>,
+since adding
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>a</mi><mo>−</mo><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="prefix">{</mo><msub><mi>l</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>l</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{a-p(x)\}\{l_1(x)-l_0(x)\}</annotation></semantics></math>
+to this quantity yields
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">l_a(x)</annotation></semantics></math>
+for either value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
+The same calculation applies to a Poisson loss using the log means.</p>
+<p>When using outcome weighted learning or squared error angle-based
+direct learning, we subtract the augmentation term from the outcome. For
+binary or count outcomes, we therefore specify
+<code>scale = &quot;response&quot;</code> in
+<code>create.augmentation.function()</code>. Subtracting a prediction
+evaluated at the observed treatment can remove the treatment effect of
+interest.</p>
+</div>
+<div id="linear-augmentation-for-binary-outcomes" class="section level2" number="4.2">
+<h2><span class="header-section-number">4.2</span> Linear augmentation
+for binary outcomes</h2>
+<p>A common offset changes the treatment score corresponding to a given
+risk difference. Alternatively, we can use the same two fitted response
+probabilities to modify the estimating equation while retaining the
+interpretation of the score obtained without an offset.</p>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_a(x)</annotation></semantics></math>
+denote the fitted probability of the event under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
+For a patient with treatment score
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+we replace the logistic loss by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>+</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mo stretchy="false" form="prefix">{</mo><mi>Y</mi><mo>−</mo><mi>c</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mi>v</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">\log\{1+\exp(v)\}-\{Y-c(x)\}v.</annotation></semantics></math></p>
+<p>Under weighting,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>A</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">v=(2A-1)f(x)</annotation></semantics></math>.
+Since the weighted conditional mean of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>A</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2A-1</annotation></semantics></math>
+is zero with correct treatment probabilities, adding
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">c(x)v</annotation></semantics></math>
+to the loss before weighting leaves the expected loss unchanged. In
+particular, the estimated risk difference is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mi>h</mi><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">h\{f(x)\}-h\{-f(x)\}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
+is the inverse logit. No value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">c(x)</annotation></semantics></math>
+is needed at prediction.</p>
+<p>For the default pilot correction we choose a preliminary score
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>u</mi><mn>1</mn></msub><mo>−</mo><msub><mi>u</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">h(t)-h(-t)=u_1-u_0</annotation></semantics></math>.
+At this score the fitted residual means
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>−</mo><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_1-h(t)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>0</mn></msub><mo>−</mo><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_0-h(-t)</annotation></semantics></math>
+coincide. Their common value is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mn>0</mn></msub><mo>+</mo><msub><mi>u</mi><mn>1</mn></msub><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">c=(u_0+u_1-1)/2</annotation></semantics></math>.
+For example, if the two fitted probabilities are 0.10 and 0.30, the
+correction is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.30</mn></mrow><annotation encoding="application/x-tex">-0.30</annotation></semantics></math>.
+We add 0.30 to the response in either treatment group. The difference in
+the conditional means is unchanged. The resulting response can exceed
+one, so we use a positive ridge penalty on all coefficients, including
+the treatment main effect.</p>
+<p>With <code>augment.func = TRUE</code> and
+<code>logistic_loss_lasso</code> we estimate the probabilities using a
+penalized logistic regression. The lasso penalty on the slopes of the
+benefit score allows for variable selection. We use cross-validation to
+select this penalty, re-estimating the outcome regression in each
+training sample.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">317</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>adjusted <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, event, trt, <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>                         <span class="at">loss =</span> <span class="st">&quot;logistic_loss_lasso&quot;</span>, <span class="at">augment.func =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>                         <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">nlambda =</span> <span class="dv">12</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fu">predict</span>(adjusted<span class="sc">$</span>nuisance<span class="sc">$</span>outcome)</span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">cbind</span>(u, <span class="at">correction =</span> adjusted<span class="sc">$</span>linear.correction,</span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>           <span class="at">risk.difference =</span> <span class="fu">treatment.effects</span>(adjusted)<span class="sc">$</span>delta))</span></code></pre></div>
+<pre><code>##                0         1  correction risk.difference
+## [1,] 0.811667196 0.9442116  0.37793942       0.2633201
+## [2,] 0.756566202 0.3868219  0.07169404      -0.1352573
+## [3,] 0.496814720 0.3704739 -0.06635568      -0.1309542
+## [4,] 0.848929504 0.5059683  0.17744892      -0.2601574
+## [5,] 0.705699601 0.8792732  0.29248641       0.2302367
+## [6,] 0.008857705 0.2796858 -0.35572826       0.4411946</code></pre>
+<p>With <code>correction = &quot;zero&quot;</code> we use the approximation for
+small interactions of <a href="https://doi.org/10.1111/biom.12676">Chen
+et al. (2017, Web Appendix B)</a>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><mi>p</mi><msub><mi>u</mi><mn>0</mn></msub><mo>−</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">c=(1-p)u_1+pu_0-1/2</annotation></semantics></math>.
+With equal randomization this agrees with the pilot correction under
+weighting. In an observational study the two corrections will generally
+differ. For A-learning and for more than two treatments, see
+<code>?linear_augmentation</code>.</p>
+</div>
+<div id="linear-augmentation-for-count-outcomes" class="section level2" number="4.3">
+<h2><span class="header-section-number">4.3</span> Linear augmentation
+for count outcomes</h2>
+<p>For a count outcome, the treatment effect of interest in this example
+is the difference in the expected number of hospitalizations over one
+year under the two treatments. Denote the estimated mean count under
+treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>a</mi></msub><annotation encoding="application/x-tex">u_a</annotation></semantics></math>
+and the probability of receiving treatment 1 by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.</p>
+<p>For a Poisson loss, adding an offset
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+to the linear predictor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+changes the curvature of the loss. In particular, the second derivative
+changes from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(v)</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>g</mi><mo>+</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(g+v)</annotation></semantics></math>.
+Consequently, when the benefit score is restricted to be linear in the
+covariates, the choice of offset can affect which treatment we would
+recommend.</p>
+<p>An alternative is to add
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mi>v</mi></mrow><annotation encoding="application/x-tex">cv</annotation></semantics></math>
+to the loss before weighting, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+is a function of the covariates. For the weighting method
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>A</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">v=(2A-1)f(x)</annotation></semantics></math>,
+and for A-learning
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">v=(A-p)f(x)</annotation></semantics></math>.
+With the correct treatment probabilities the additional term has
+conditional expectation zero after accounting for the weights. Thus, the
+population minimizer is unchanged even if we restrict the form of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>.</p>
+<p>In Web Appendix B of <a href="https://doi.org/10.1111/biom.12676">Chen et al. (2017)</a>, the
+authors derive a choice of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+to reduce the variability of the estimating equation when the assignment
+probabilities are known. Evaluating their expression at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">f=0</annotation></semantics></math>
+gives
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><mi>p</mi><msub><mi>u</mi><mn>0</mn></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c=(1-p)u_1+pu_0-1</annotation></semantics></math>
+for the Poisson loss. This approximation corresponds to
+<code>correction = &quot;zero&quot;</code>. By default we first find the score for
+which the difference in the two fitted means is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>−</mo><msub><mi>u</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">u_1-u_0</annotation></semantics></math>.
+We then evaluate the correction at this pilot score and hold it fixed.
+For example, under weighting we obtain
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mfrac><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><msub><mi>u</mi><mn>0</mn></msub></mrow><mn>2</mn></mfrac><mo>−</mo><msqrt><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mn>1</mn></msub><mo>−</mo><msub><mi>u</mi><mn>0</mn></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><mn>4</mn></mfrac></mrow></msqrt><mi>.</mi></mrow><annotation encoding="application/x-tex">
+c=\frac{u_1+u_0}{2}-\sqrt{1+\frac{(u_1-u_0)^2}{4}}.
+</annotation></semantics></math></p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">391</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>rate <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fl">0.3</span> <span class="sc">+</span> <span class="fl">0.1</span> <span class="sc">*</span> x[, <span class="dv">1</span>] <span class="sc">+</span> trt <span class="sc">*</span> (<span class="fl">0.1</span> <span class="sc">-</span> <span class="fl">0.15</span> <span class="sc">*</span> x[, <span class="dv">2</span>]))</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>count <span class="ot">&lt;-</span> <span class="fu">rpois</span>(<span class="fu">nrow</span>(x), rate)</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>arm.means <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;poisson&quot;</span>, <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>,</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>                                          <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>                                          <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>count.fit <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, count, trt, <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>                          <span class="at">loss =</span> <span class="st">&quot;poisson_loss_lasso&quot;</span>, <span class="at">augment.func =</span> arm.means,</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>                          <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">nlambda =</span> <span class="dv">12</span>, <span class="at">larger.outcome.better =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="fu">head</span>(count.fit<span class="sc">$</span>linear.correction)</span></code></pre></div>
+<pre><code>## [1]  0.15912623  0.50902953  0.40405949  1.09864344  0.40705484 -0.06724929</code></pre>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">treatment.effects</span>(count.fit, <span class="at">newx =</span> x[<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, ])<span class="sc">$</span>delta)</span></code></pre></div>
+<pre><code>## [1]  0.01854746  0.18643433  0.64383978  0.07198203 -0.36393545 -0.59436621</code></pre>
+<p>Since fewer hospitalizations are preferable, a positive estimated
+difference favors treatment 0. For weighting we estimate the difference
+by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\exp\{f(x)\}-\exp\{-f(x)\}</annotation></semantics></math>.
+When applying the rule to new patients we only need their covariates.
+With A-learning, <code>treatment.effects()</code> uses the fitted
+propensity score model to estimate the probability of receiving the
+second treatment.</p>
+<p>The adjusted response
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>−</mo><mi>c</mi></mrow><annotation encoding="application/x-tex">Y-c</annotation></semantics></math>
+can be negative. To ensure that a finite solution exists we add
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="postfix">∥</mo><mi>β</mi><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\rho\|\beta\|^2/2</annotation></semantics></math>
+to the sum of the corrected losses in addition to the lasso penalty on
+the slopes. Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+includes the treatment main effect and <code>ridge</code> specifies
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+(default 1). The variance calculation with known probabilities does not
+imply that the resulting penalized estimator will give more precise
+estimates of treatment effects in a particular analysis.</p>
+</div>
+</div>
+<div id="nuisance" class="section level1" number="5">
+<h1><span class="header-section-number">5</span> Estimation of the
+propensity score and treatment-specific means</h1>
+<p>In the <a href="#choosing-an-augmentation-scale">binary outcome
+example</a> the estimand is the conditional risk difference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>μ</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(x)=\mu_1(x)-\mu_0(x)</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu_a(x)</annotation></semantics></math>
+denotes the probability of the event under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+among patients with covariates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
+We use the estimated propensity score to weight the observations and the
+estimated event probabilities to form the offset. We refer to the
+propensity score model and the outcome regression as <em>nuisance
+models</em> since both enter the estimation of the benefit score.</p>
+<div id="estimation-of-the-risk-difference-for-new-patients" class="section level2" number="5.1">
+<h2><span class="header-section-number">5.1</span> Estimation of the
+risk difference for new patients</h2>
+<p>We estimate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(x)</annotation></semantics></math>
+for three additional patients. The first estimate,
+<code>benefit.model</code>, is obtained from the fitted benefit score
+and the common offset. The second, <code>outcome.model</code>, is the
+difference in the two fitted probabilities from the outcome
+regression.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">190</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>newx <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">3</span> <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">3</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>outcome <span class="ot">&lt;-</span> binary.fit<span class="sc">$</span>nuisance<span class="sc">$</span>outcome</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>mu <span class="ot">&lt;-</span> <span class="fu">predict</span>(outcome, newx)</span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>eta <span class="ot">&lt;-</span> <span class="fu">predict</span>(outcome, newx, <span class="at">type =</span> <span class="st">&quot;link&quot;</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">predict</span>(binary.fit, newx)</span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a>g.new <span class="ot">&lt;-</span> <span class="fu">rowMeans</span>(eta)</span>
+<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a>rd <span class="ot">&lt;-</span> <span class="fu">treatment.effects</span>(binary.fit, newx)<span class="sc">$</span>delta</span>
+<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a></span>
+<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">offset =</span> g.new, <span class="at">score =</span> f, <span class="at">benefit.model =</span> rd,</span>
+<span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a>            <span class="at">outcome.model =</span> mu[, <span class="st">&quot;1&quot;</span>] <span class="sc">-</span> mu[, <span class="st">&quot;0&quot;</span>]), <span class="dv">3</span>)</span></code></pre></div>
+<pre><code>##      offset  score benefit.model outcome.model
+## [1,]  0.699  0.514         0.225         0.248
+## [2,] -1.097 -0.049        -0.018         0.051
+## [3,]  1.377 -0.851        -0.274        -0.356</code></pre>
+<p>For the second patient the estimated risk difference from the benefit
+score is -0.018, which favors treatment 0. The corresponding estimate
+from the outcome regression is 0.051, which favors treatment 1. The two
+procedures estimate the same risk difference using different criteria.
+In the outcome regression we estimate the treatment-specific log odds
+jointly by penalized logistic regression. In estimating the benefit
+score we hold the common offset fixed and minimize the inverse
+probability weighted logistic loss.</p>
+<p>For logistic A-learning, <code>treatment.effects()</code> also uses
+the fitted propensity score model to estimate the probability of
+treatment 1 for each new patient. When a user-specified function returns
+only the training offsets or probabilities, estimation of the risk
+difference for new patients requires the corresponding values of
+<code>offset</code> or <code>pi.x</code>.</p>
+</div>
+<div id="cross-fitted-and-full-sample-predictions" class="section level2" number="5.2">
+<h2><span class="header-section-number">5.2</span> Cross-fitted and full
+sample predictions</h2>
+<p>The columns <code>omitted</code> and <code>full</code> below give two
+estimates of the probability of the event under treatment 1 for each of
+the first six training observations. For patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+in fold
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>,
+<code>predict(outcome)</code> gives the estimate obtained by excluding
+all patients in fold
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+from model fitting and tuning. The call <code>predict(outcome, x)</code>
+uses the model fitted to all observations.</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">cbind</span>(<span class="at">fold =</span> outcome<span class="sc">$</span>foldid,</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>           <span class="at">omitted =</span> <span class="fu">predict</span>(outcome)[, <span class="st">&quot;1&quot;</span>],</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>           <span class="at">full =</span> <span class="fu">predict</span>(outcome, x)[, <span class="st">&quot;1&quot;</span>]))</span></code></pre></div>
+<pre><code>##      fold   omitted      full
+## [1,]    3 0.9408130 0.9336414
+## [2,]    3 0.6058012 0.4418820
+## [3,]    2 0.3457602 0.3223667
+## [4,]    1 0.4998228 0.4825875
+## [5,]    1 0.8206595 0.8848417
+## [6,]    2 0.2177924 0.2562764</code></pre>
+<p>We use the cross-fitted predictions to form the offsets for
+estimation of the benefit score. By default, <code>fit.subgroup()</code>
+retains a separate model fitted to the full sample for subsequent
+prediction. Specifying <code>keep.nuisance = FALSE</code> omits the
+additional fit.</p>
+</div>
+<div id="user-specified-outcome-regression" class="section level2" number="5.3">
+<h2><span class="header-section-number">5.3</span> User-specified
+outcome regression</h2>
+<p>In the following logistic regression we include an interaction of
+treatment with the first covariate and a quadratic term for the second
+covariate. The function <code>fit.logits()</code> fits the model to the
+supplied observations and returns a function of <code>newx</code>. Each
+column of the resulting matrix gives the fitted log odds under the
+treatment indicated by the column name.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>fit.logits <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, trt) {</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>    dat <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(y, trt, <span class="at">x1 =</span> x[, <span class="dv">1</span>], <span class="at">x2 =</span> x[, <span class="dv">2</span>])</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>    fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> trt <span class="sc">*</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> <span class="fu">I</span>(x2<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> <span class="fu">binomial</span>(), <span class="at">data =</span> dat)</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>    <span class="cf">function</span>(newx) {</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>        d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x1 =</span> newx[, <span class="dv">1</span>], <span class="at">x2 =</span> newx[, <span class="dv">2</span>])</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a>        <span class="fu">cbind</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">0</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>),</span>
+<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a>              <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">1</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>))</span>
+<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a>    }</span>
+<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a>}</span>
+<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a></span>
+<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">113</span>)</span>
+<span id="cb25-12"><a href="#cb25-12" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
+<span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a>custom <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> fit.logits,</span>
+<span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a>                                       <span class="at">foldid.crossfit =</span> fold)</span>
+<span id="cb25-15"><a href="#cb25-15" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(custom, x, trt, event)</span>
+<span id="cb25-16"><a href="#cb25-16" tabindex="-1"></a><span class="fu">predict</span>(reg, newx)</span></code></pre></div>
+<pre><code>##              0         1
+## [1,] 0.6474913 0.5110890
+## [2,] 0.1355440 0.4367637
+## [3,] 0.8710482 0.6036496</code></pre>
+<p>The function <code>fit.nuisance()</code> fits the outcome regression
+separately. By default, <code>predict(reg, newx)</code> returns
+probabilities. The argument <code>type = &quot;link&quot;</code> gives the fitted
+log odds. Specifying <code>augment.func = custom</code> in
+<code>fit.subgroup()</code> incorporates this regression into estimation
+of the benefit score. Any variable selection or tuning in
+<code>fit.logits()</code> should use only the observations supplied to
+the function.</p>
+</div>
+<div id="known-and-estimated-treatment-probabilities" class="section level2" number="5.4">
+<h2><span class="header-section-number">5.4</span> Known and estimated
+treatment probabilities</h2>
+<p>A user-specified propensity score model has the same form as the
+outcome model above, except that the fitting function takes
+<code>x</code> and <code>trt</code> as arguments. For two treatments,
+the prediction function may return a vector of probabilities of
+assignment to the second treatment level. For three or more treatments,
+it returns a matrix with a column named for each treatment.</p>
+<p>In a randomized trial with equal allocation to two treatments the
+propensity score is known. The corresponding specification is
+<code>create.propensity.function(probabilities = 0.5)</code>. For a
+trial with allocation probabilities of 0.25, 0.25 and 0.50 for
+treatments A, B and C, respectively, the specification is
+<code>create.propensity.function(probabilities = c(A = 0.25, B = 0.25, C = 0.5))</code>.</p>
+</div>
+<div id="rule-crossfit" class="section level2" number="5.5">
+<h2><span class="header-section-number">5.5</span> Cross-fitting the
+treatment rule</h2>
+<p>Cross-fitting the outcome regression excludes patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+from estimation of the offset for that patient. The outcome for patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+still contributes to estimation of the benefit score. In
+<code>crossfit.subgroup()</code> we exclude the entire fold containing
+patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+from estimation of both nuisance functions, selection of the tuning
+parameters and estimation of the treatment rule.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">919</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>cv <span class="ot">&lt;-</span> <span class="fu">crossfit.subgroup</span>(binary.fit, <span class="at">foldid =</span> fold)</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">data.frame</span>(<span class="at">fold =</span> cv<span class="sc">$</span>foldid, <span class="at">risk.difference =</span> cv<span class="sc">$</span>delta,</span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>                <span class="at">treatment =</span> cv<span class="sc">$</span>recommended.trts))</span></code></pre></div>
+<pre><code>##   fold risk.difference treatment
+## 1    5      0.01189487         1
+## 2    2     -0.05795228         0
+## 3    3     -0.19097854         0
+## 4    3     -0.44213141         0
+## 5    3      0.19079935         1
+## 6    4      0.30070799         1</code></pre>
+<p>Each of the five rules in this example is estimated using 400 of the
+500 patients. Within each training sample, the partitions used to
+estimate the nuisance functions and select the penalties can differ.</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Argument</th>
+<th align="left">Use of the omitted observations</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>foldid</code> in
+<code>crossfit.subgroup()</code></td>
+<td align="left">Prediction of the benefit score and recommended
+treatment</td>
+</tr>
+<tr class="even">
+<td align="left"><code>foldid.crossfit</code> in either nuisance model
+function</td>
+<td align="left">Prediction of assignment probabilities or outcomes for
+estimation of the benefit score</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>cv.glmnet.args$foldid</code></td>
+<td align="left">Evaluation of the tuning criterion for the nuisance
+model</td>
+</tr>
+<tr class="even">
+<td align="left"><code>foldid</code> in <code>fit.subgroup()</code> for
+the lasso</td>
+<td align="left">Evaluation of the tuning criterion for the benefit
+score</td>
+</tr>
+</tbody>
+</table>
+<p>With matched data we assign all members of a matched set to the same
+fold. The model specification is held fixed across training samples.
+Since the estimated rules can differ across folds and the training
+samples overlap, the confidence interval in <code>policy.value()</code>
+for a fixed rule evaluated on independent data does not apply to the
+pooled predictions.</p>
+</div>
+<div id="balancing-weights-and-outcome-augmentation" class="section level2" number="5.6">
+<h2><span class="header-section-number">5.6</span> Balancing weights and
+outcome augmentation</h2>
+<p>With
+<code>fit.subgroup(x, y, trt, weights = balance, augment.func = aug)</code>,
+the function <code>balance(x, trt)</code> computes the weights jointly
+for all patients in the training sample. Only the outcome regression is
+cross-fitted for augmentation. We use the same balancing weights across
+its folds. When we cross-fit the rule itself, we recompute the weights
+in each outer training sample.</p>
+<p>For evaluation of a fixed rule in an independent sample,
+<code>policy.value()</code> uses balancing weights computed from the
+covariates and treatment assignments in the evaluation sample. Here too,
+the weights remain fixed across folds used for outcome regression. The
+sections on balancing weights in
+<code>vignette(&quot;methods&quot;, package = &quot;personalized&quot;)</code> give examples
+of both calculations.</p>
+</div>
 </div>
 
 
@@ -623,15 +1085,6 @@ estimator versus the smaller conditional treatment effect above.</p>
 <!-- code folding -->
 
 
-<!-- dynamically load mathjax for compatibility with self-contained -->
-<script>
-  (function () {
-    var script = document.createElement("script");
-    script.type = "text/javascript";
-    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
-    document.getElementsByTagName("head")[0].appendChild(script);
-  })();
-</script>
 
 </body>
 </html>

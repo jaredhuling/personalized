@@ -27,6 +27,8 @@ Suggests:
     cobalt,
     WeightIt (>= 1.6.0),
     osqp,
+    optweight (>= 1.0.0),
+    clarabel,
     splines,
     knitr,
     rmarkdown,

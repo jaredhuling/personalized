@@ -12,7 +12,10 @@ covariate.balance(
   subgroup = NULL,
   match.id = NULL,
   energy = FALSE,
-  formula = NULL
+  formula = NULL,
+  score = FALSE,
+  group = NULL,
+  kernel = FALSE
 )
 }
 \arguments{
@@ -30,7 +33,9 @@ equal weight. For a fitted model we use the stored analysis weights.}
 distribution. The default gives each patient equal mass in the target.}
 
 \item{subgroup}{Optional logical vector indicating the patients to include
-in the comparisons. We restrict the original weights to the subgroup.}
+in the comparisons. With a fitted model, \code{"recommended"} gives
+separate comparisons for each recommended treatment. The original
+weights are restricted to each subgroup.}
 
 \item{match.id}{Optional matched set identifiers for a weight function.}
 
@@ -41,9 +46,25 @@ patients in the comparison.}
 \item{formula}{Optional one-sided formula for the covariates to compare,
 as in \code{\link{create.balancing.function}}. The basis is constructed
 before restricting the comparison to a subgroup. The weights are unchanged.}
+
+\item{score}{If \code{TRUE}, assess balance of the covariate functions
+used to model the benefit score. Linear and angle-based models use the
+original columns or the expansion of \code{score.formula}. Additive
+models use the centered basis of each retained term. Treatment indicators
+and fitted coefficients are excluded. Omit \code{formula} and \code{group}.}
+
+\item{group}{Optional vector with one group label per covariate column
+for joint assessment of the columns in each group. A formula defines
+its own groups.}
+
+\item{kernel}{If \code{TRUE}, compute the squared maximum mean discrepancy
+with a Gaussian kernel. A positive number specifies the bandwidth.}
 }
 \value{
-A list with the following components.
+With \code{subgroup = "recommended"}, a named list indexed by
+recommended treatment. Each element contains the comparisons below or
+\code{NULL} for a subgroup with zero target mass. Otherwise a single
+list with the following components.
 \item{by.treatment}{Covariate means and differences from the target
 (treatment minus target). The columns \code{difference} and
 \code{weighted.difference} give the differences before and after weighting.
@@ -57,6 +78,12 @@ analysis weights and effective sample size by treatment.}
 \item{energy}{If requested, \code{by.treatment} and \code{pairwise}
 tables of energy distances before and after weighting. A distance is
 undefined if either distribution has zero mass.}
+\item{terms}{With \code{score = TRUE}, \code{formula} or \code{group},
+tables of the rank of each centered term and its largest absolute
+standardized mean difference before and after weighting, by treatment
+and for each pair of treatments.}
+\item{kernel}{If requested, tables as for \code{energy} with the squared
+maximum mean discrepancy and the bandwidth used.}
 }
 \description{
 Compares covariate means in each treatment group with the
@@ -69,6 +96,15 @@ comparison. We use the same denominator before and after weighting and
 for all treatment pairs. Standardized differences are undefined for a
 constant covariate. A treatment group with zero total weight has an
 undefined weighted mean and an effective sample size of zero.
+
+For each term, let \eqn{d} be the vector of differences in column means
+and \eqn{S} the unweighted sample covariance matrix of the columns.
+The largest absolute standardized mean difference over linear combinations
+of these columns is \eqn{\sqrt{d^\top S^+ d}}, where \eqn{S^+} is the
+Moore-Penrose inverse. This comparison depends only on the space spanned
+by the centered columns. For one column it equals the absolute
+standardized mean difference. It is undefined for a constant term.
+Balance of the score terms alone need not imply balance of their products.
 
 Balance in the full sample need not hold within a subgroup.
 For balance among patients who received the recommended treatment
@@ -83,6 +119,10 @@ to one, the empirical energy distance is
 distance between two patients after scaling each nonconstant covariate
 by its sample standard deviation. A distance of zero indicates identical
 empirical distributions of the covariates included in the comparison.
+For the Gaussian kernel \eqn{K_{ij}=\exp\{-D_{ij}^2/(2h^2)\}}, the
+squared maximum mean discrepancy is \eqn{(u-v)^\top K(u-v)}. The default
+bandwidth \eqn{h} is the median positive distance in the comparison.
+When all distances are zero the bandwidth is set to one.
 }
 \examples{
 x <- cbind(z = c(0, 0, 1, 0, 1, 1))
@@ -91,13 +131,17 @@ w <- c(1, 1, 2, 2, 1, 1)
 b <- covariate.balance(x, a, weights = w)
 b$by.treatment
 b$pairwise
+covariate.balance(x, a, w, group = "z")$terms$by.treatment
 }
 \references{
 Huling JD and Mak S (2024). Energy balancing of covariate
 distributions. \doi{10.1515/jci-2022-0029}.
+
+Kallus N (2020). Generalized optimal matching methods for causal inference,
+Definition 14 and Proposition 15. \url{https://jmlr.org/papers/v21/19-120.html}.
 }
 \seealso{
 \link{method_weighting}, \code{\link{create.balancing.function}},
-\code{\link{treatment.weights}},
+\code{\link{plotBalance}}, \code{\link{treatment.weights}},
 \code{\link{policy.value}}
 }
