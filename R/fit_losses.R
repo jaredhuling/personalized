@@ -98,60 +98,6 @@ fit_logistic_loss_lasso <- fit_sq_loss_lasso
 fit_poisson_loss_lasso <- fit_sq_loss_lasso
 fit_cox_loss_lasso <- fit_sq_loss_lasso
 
-fit_gam <- function(x, y, trt, n.trts, wts, family, match.id, trt.multiplier,
-                    intercept = FALSE, ..., select.first = FALSE) {
-    args <- list(...)
-    names(args)[names(args) == "method.gam"] <- "method"
-    if (is.factor(y)) y <- as.integer(y) - 1L
-    selected <- seq_len(ncol(x))
-    if (select.first) {
-        cv <- args[intersect(names(args), union(names(formals(cv.glmnet)), names(formals(glmnet))))]
-        cv <- cv_args(cv, nrow(x), match.id)
-        cv$intercept <- intercept
-        if (is.null(cv$penalty.factor)) cv$penalty.factor <- rep(1, ncol(x))
-        cv$penalty.factor[1L] <- 0
-        fit <- do.call(cv.glmnet, c(list(x = trt.multiplier * x, y = y, weights = wts,
-                                         family = family), cv))
-        selected <- union(1L, as.integer(predict(fit, type = "nonzero", s = "lambda.min")[[1L]]))
-        args <- args[intersect(names(args), names(formals(gam)))]
-    }
-    if (identical(args$optimizer, "bfgs")) args$optimizer <- c("outer", "bfgs")
-    design <- x[, selected, drop = FALSE]
-    variables <- paste0("z", selected)
-    colnames(design) <- variables
-    distinct <- apply(design, 2L, function(v) length(unique(v)))
-    linear <- distinct <= 2L
-    if (identical(args[["select"]], "all")) {
-        args$select <- TRUE
-        # The first column represents the treatment main effect.
-        binary <- variables[selected != 1L & distinct == 2L]
-        if (length(binary))
-            args$paraPen <- stats::setNames(lapply(binary, function(v) list(matrix(1))), binary)
-    }
-    terms <- variables
-    terms[!linear] <- sprintf("s(%s, by = multiplier, k = %d)", variables[!linear],
-                               pmin(10L, distinct[!linear]))
-    if (select.first && is.null(args$gamma)) args$gamma <- sqrt(ncol(x) / (sum(!linear) + 1))
-    design[, linear] <- design[, linear, drop = FALSE] * trt.multiplier
-    data <- data.frame(y = y, design, multiplier = trt.multiplier)
-    formula <- as.formula(paste("y ~ -1 +", paste(terms, collapse = " + ")))
-    fam <- switch(family, gaussian = gaussian(), binomial = binomial(), poisson = poisson())
-    model <- do.call(gam, c(list(formula = formula, data = data, weights = wts,
-                                 family = fam, drop.intercept = TRUE), args))
-    pred <- function(x, type = "link") {
-        d <- as.data.frame(cbind(1, x)[, selected, drop = FALSE])
-        names(d) <- variables
-        d$multiplier <- 1
-        # mgcv omits a separately supplied offset in newdata predictions.
-        drop(predict(model, newdata = d, type = "link"))
-    }
-    list(predict = pred, model = model, coefficients = if (!select.first) coef(model))
-}
-
-fit_sq_loss_gam <- fit_logistic_loss_gam <- fit_poisson_loss_gam <- fit_gam
-fit_sq_loss_lasso_gam <- fit_logistic_loss_lasso_gam <- fit_poisson_loss_lasso_gam <-
-    function(...) fit_gam(..., select.first = TRUE)
-
 fit_owl_hinge_loss <- function(x, y, trt, n.trts, wts, family, match.id, trt.multiplier, ...) {
     args <- list(...)
     keep <- union(names(formals(weighted.ksvm)), names(formals(ipop)))

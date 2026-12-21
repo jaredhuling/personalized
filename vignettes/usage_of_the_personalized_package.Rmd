@@ -221,7 +221,7 @@ fits <- score.options(trt = trt, loss = "squared")
 fits[c("model", "penalty", "screen", "id", "alpha")]
 ```
 
-For an additive score, `screen = "lasso"` restricts the fit to covariates selected by a preliminary linear model. With `select = TRUE` the entire contribution of a smooth can shrink toward zero during fitting. With `select = "all"` the coefficients of binary covariates are also penalized. See [selection of treatment effect modifiers](methods.html#gam).
+With two treatments, `screen = "lasso"` restricts an additive score to covariates selected by a preliminary linear model. With `select = TRUE` the entire contribution of a smooth can shrink toward zero during fitting. With `select = "all"` the coefficients of binary covariates are also penalized. See [selection of treatment effect modifiers](methods.html#gam).
 
 #### `method`
 
@@ -257,6 +257,14 @@ subgrp.model2 <- fit.subgroup(x = x, y = y,
                              nfolds = 5)              # option for cv.glmnet
 
 summary(subgrp.model2)
+```
+
+The first column below is the mean fitted benefit score in the training sample. The remaining columns give each covariate's contribution to the score. Covariates excluded by the linear fit contribute zero. With squared error and weighting for two treatments, twice the row sum gives the estimated conditional mean difference.
+
+```{r additive-terms}
+parts <- predict(subgrp.model2, x[1:3, , drop = FALSE], type = "terms")
+round(parts[, colSums(abs(parts)) > 0, drop = FALSE], 3)
+2 * rowSums(parts)
 ```
 
 ### Binary outcomes

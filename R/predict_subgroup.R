@@ -8,7 +8,9 @@
 #' \code{predict.wksvm()}, by \code{\link{weighted.ksvm}}.
 #' @param newx Design matrix with the predictors in their original order.
 #' @param type Use \code{"benefit.score"} for the estimated scores and
-#' \code{"trt.group"} for the recommended treatments. For \code{predict.wksvm()},
+#' \code{"trt.group"} for the recommended treatments. For additive models,
+#' \code{"terms"} gives the contribution of each covariate to the score.
+#' For \code{predict.wksvm()},
 #' \code{"class"} returns the predicted class and \code{"linear.predictor"}
 #' returns the fitted decision function.
 #' @param cutpoint Cutoff for recommending a comparison treatment in place
@@ -19,6 +21,20 @@
 #' depend on the other patients in \code{newx}. See \code{\link{fit.subgroup}}
 #' for the direction of the comparison.
 #' @param ... Unused.
+#' @return A vector of treatment recommendations, a vector or matrix of
+#' scores, or the contributions to an additive score. With \code{type = "terms"}
+#' the rows correspond to patients and the columns to the treatment main
+#' effect (\code{"(Intercept)"}) and the original covariates in order.
+#' For three or more treatments the third dimension indexes comparisons
+#' with the reference treatment. Summing over columns recovers the fitted
+#' scores. Each covariate contribution has mean zero in the training sample.
+#' A constant or screened out covariate contributes zero.
+#' @details With two treatments and weighting, the squared error score is
+#' half the estimated mean difference. With three or more treatments the
+#' squared error scores are differences from the reference. Logistic and
+#' Poisson score contributions are on the linear predictor scale. Use
+#' \code{\link{treatment.effects}} for risk differences and differences
+#' in mean counts.
 #' @seealso \link{personalized_methods} for the scale of the benefit scores,
 #' \code{\link{fit.subgroup}} and \code{\link{treatment.effects}}.
 #' @rdname predict
@@ -69,7 +85,7 @@
 #'
 #' rec.trt.grp <- predict(subgrp.model, newx = x, type = "trt.group")
 #' @export
-predict.subgroup_fitted <- function(object, newx, type = c("benefit.score", "trt.group"),
+predict.subgroup_fitted <- function(object, newx, type = c("benefit.score", "trt.group", "terms"),
                                     cutpoint = object$threshold, ...) {
     type <- match.arg(type)
     if (is.null(dim(newx)) || NCOL(newx) != length(object$var.names))
@@ -79,6 +95,16 @@ predict.subgroup_fitted <- function(object, newx, type = c("benefit.score", "trt
         !identical(object$predictor.names, colnames(newx)))
         stop("Supply the training predictors in their original order")
     if (is.data.frame(newx)) newx <- as.matrix(newx)
+    if (type == "terms") {
+        if (!endsWith(object$loss, "_gam") || !"terms" %in% names(formals(object$predict)))
+            stop("Term contributions require an additive model fitted with the current version")
+        out <- object$predict(newx, terms = TRUE)
+        labels <- c("(Intercept)", object$var.names)
+        if (object$n.trts == 2L)
+            return(matrix(out, nrow(newx), length(labels), dimnames = list(rownames(newx), labels)))
+        dimnames(out) <- list(rownames(newx), labels, colnames(object$benefit.scores))
+        return(out)
+    }
     scores <- object$predict(newx)
     subgroup_prediction(object, scores, type, cutpoint, NROW(newx))
 }

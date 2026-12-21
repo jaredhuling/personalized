@@ -4,7 +4,8 @@ test_that("score options reflect treatment, weighting and augmentation restricti
     expect_equal(score.options(two, loss = "logistic", model = "gam")$screen,
                  c("lasso", "none"))
     expect_equal(nrow(score.options(two, model = "angle")), 0L)
-    expect_equal(nrow(score.options(n.trts = 3, select = TRUE)), 0L)
+    expect_setequal(score.options(n.trts = 3, select = TRUE)$loss,
+                    c("squared", "logistic", "poisson"))
     expect_equal(nrow(score.options(two, method = "a_learning", flip = TRUE)), 0L)
     expect_true(all(score.options(two, target = "overlap")$methods == "weighting"))
     w <- function(...) stop("weights evaluated")
@@ -34,7 +35,7 @@ test_that("incompatible and ambiguous requests fail before nuisance estimation",
                                         propensity.func = bad, ...)
     expect_error(fit(3, penalty = "group_lasso"), "multivariate.*angle|angle.*multivariate")
     expect_error(fit(3, loss = "logistic", penalty = "ridge"), "linear.*angle")
-    expect_error(fit(3, loss = "squared", model = "gam"), "Available")
+    expect_error(fit(3, loss = "squared", model = "gam", screen = "lasso"), "Available")
     expect_error(fit(3, loss = "owl_logistic", flip = TRUE), "No matching")
     expect_error(fit(2, loss = "owl_logistic", method = "a_learning"), "requires method")
     expect_error(fit(2, loss = "logistic", model = "gam", correction = "pilot"), "offset")

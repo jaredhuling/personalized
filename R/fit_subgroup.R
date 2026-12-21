@@ -66,8 +66,10 @@
 #' \describe{
 #' \item{\link{method_lasso}}{Linear scores with squared error, logistic
 #' or Poisson loss for two or more treatments.}
-#' \item{\link{method_gam}, \link{method_xgboost}}{Additive models or
-#' gradient boosted trees for the same three losses and two treatments.}
+#' \item{\link{method_gam}}{Additive scores for the same three losses and
+#' two or more treatments.}
+#' \item{\link{method_xgboost}}{Gradient boosted trees for the same three
+#' losses and two treatments.}
 #' \item{\link{method_cox}}{Cox regression for right-censored outcomes.}
 #' \item{\link{method_owl_logistic}, \link{method_owl_hinge}}{Outcome weighted
 #' classification by logistic regression or support vector machines.}
@@ -77,9 +79,10 @@
 #' \item{\link{method_custom}}{User-specified loss for two treatments.}
 #' }
 #' @param model Model for the benefit score. The default is \code{"linear"}
-#' except for \code{"owl_hinge"}, which uses \code{"svm"}. For two
-#' treatments, \code{"gam"} fits an additive model and \code{"xgboost"}
-#' fits boosted trees. For three or more treatments, \code{"angle"} uses
+#' except for \code{"owl_hinge"}, which uses \code{"svm"}.
+#' With \code{"gam"} we fit an additive model using simplex coding for
+#' three or more treatments. With \code{"xgboost"} we fit boosted trees
+#' for two treatments. For three or more treatments, \code{"angle"} uses
 #' simplex coding with a scalar outcome and \code{"multivariate"} uses a
 #' vector of transformed outcomes with squared error loss.
 #' @param penalty For \code{"linear"}, \code{"lasso"} (default),
@@ -91,7 +94,7 @@
 #' omitted if only one model is compatible with the loss and penalty.
 #' @param screen With \code{model = "gam"}, either \code{"none"} (default)
 #' or \code{"lasso"} for selection of covariates by a linear lasso fit
-#' prior to fitting the additive model.
+#' prior to fitting the additive model. Screening requires two treatments.
 #' @param flip For outcome weighted learning, \code{TRUE} reverses treatment
 #' labels for negative rewards and uses absolute rewards as weights.
 #' The default is \code{FALSE}. Reversal requires two treatments.
@@ -100,7 +103,13 @@
 #' each binary covariate also receives a separate quadratic penalty.
 #' The treatment main effect remains unpenalized. The default uses
 #' the usual smoothing penalties. Selection applies to the covariates
-#' retained after any screening. See \link{method_gam}.
+#' retained after any screening. With three or more treatments, smoothing
+#' parameters are shared across treatment contrasts. See \link{method_gam}.
+#' @param k Maximum basis dimension for each smooth in an additive score.
+#' Specify an integer of at least 3. The default is 10. The dimension is
+#' limited by the number of distinct training values. Centering removes
+#' one coefficient per smooth per treatment coordinate. Binary covariates
+#' enter linearly. Constant columns are omitted.
 #' @param method Use \code{\link[=method_weighting]{weighting}} for two or
 #' more treatments or \code{\link[=method_a_learning]{a_learning}} for two
 #' treatments. Outcome weighted learning requires weighting.
@@ -286,7 +295,9 @@
 #'
 #' For the remaining penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
 #' For the additive fits see \code{\link[mgcv]{gam}}. Use \code{method.gam}
-#' to specify its smoothing parameter selection method.
+#' to specify its smoothing parameter selection method. With three or more
+#' treatments the default is \code{"REML"}. For the contributions to each
+#' score see \code{\link{predict.subgroup_fitted}} with \code{type = "terms"}.
 #' See \link{method_xgboost} for tree parameters and early stopping,
 #' and \code{\link{weighted.ksvm}} for kernel and cost parameters.
 #' @seealso \link{personalized_methods} for the methods index and references,
@@ -588,7 +599,8 @@ fit.subgroup <- function(x,
                          penalty = NULL,
                          screen = NULL,
                          flip = NULL,
-                         select = NULL)
+                         select = NULL,
+                         k = NULL)
 {
 
     if (!is.logical(keep.nuisance) || length(keep.nuisance) != 1L || is.na(keep.nuisance))
@@ -607,6 +619,7 @@ fit.subgroup <- function(x,
     controls <- list(model = model, penalty = penalty, screen = screen, flip = flip)
     controls <- Filter(Negate(is.null), controls)
     if (!is.null(select)) dots$select <- select
+    if (!is.null(k)) dots$k <- k
     if (!is.null(fit.custom.loss)) {
         dots <- c(dots, controls)
         loss <- match_loss(loss)
@@ -624,6 +637,7 @@ fit.subgroup <- function(x,
             if (length(controls))
                 stop("Use a short loss name with model, penalty, screen or flip. See score.options().")
         }
+        if (!is.null(k) && !endsWith(loss, "_gam")) stop("k requires an additive model")
         if (!is.null(select)) {
             check_selection(select)
             if (!endsWith(loss, "_gam")) stop("select requires a GAM")
@@ -769,7 +783,8 @@ fit.subgroup <- function(x,
     if (is.null(vnames)) vnames <- paste0("V", 1:dims[2])
 
     is.owl <- startsWith(loss, "owl_")
-    angle <- endsWith(loss, "_angle")
+    additive.angle <- n.trts > 2L && !is.owl && endsWith(loss, "_gam")
+    angle <- additive.angle || endsWith(loss, "_angle")
     grouped <- endsWith(loss, "_group_angle")
     if (!grouped && !is.null(score.formula))
         stop("score.formula requires a group angle loss")
@@ -826,7 +841,7 @@ fit.subgroup <- function(x,
     # and plot.subgroup_fitted() functions
     if (retcall)
     {
-        inputs <- setdiff(names(formals()), c("...", "model", "penalty", "screen", "flip", "select"))
+        inputs <- setdiff(names(formals()), c("...", "model", "penalty", "screen", "flip", "select", "k"))
         this.call <- c(mget(inputs, sys.frame(sys.nframe())), dots)
     } else
     {
@@ -1006,7 +1021,13 @@ fit.subgroup <- function(x,
             if (endsWith(loss, "_xgboost"))
                 extra.args <- list(corrected.training = training, observed = y)
         }
-        if (grouped) {
+        if (additive.angle) {
+            vertices <- simplex_vertices(n.trts)
+            rownames(vertices) <- as.character(unique.trts)
+            fitted.model <- fit_additive(x, y, wts, family,
+                vertices[match(trt, unique.trts), , drop = FALSE], c(dots, extra.args),
+                vertices = vertices, reference = reference.idx)
+        } else if (grouped) {
             fitted.model <- fit_group_angle(x, y, trt, unique.trts, reference.idx, wts, match.id,
                                             B.x, augment.func, family, y.adj,
                                             if (linear.aug) training, score.formula = score.formula, ...)

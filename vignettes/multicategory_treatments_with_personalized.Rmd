@@ -309,3 +309,72 @@ head(treatment.effects(rule, newx = x)$delta)
 The table gives the number of design columns for each candidate term. We estimate the spline knots in each training sample and use those knots for the patients omitted from that sample. The models for the treatment probabilities and the outcome use all ten original covariates. The last two columns of output give the estimated risk differences for treatments 2 and 3 relative to treatment 1.
 
 The [group lasso](https://doi.org/10.1111/j.1467-9868.2007.00627.x) allows the entire spline to be excluded from the fitted score. The additional ridge penalty on all coefficients ensures a finite minimizer of the corrected loss. With `poisson_loss_group_angle` the same grouping applies and `treatment.effects()` gives differences in mean counts. See the [methods vignette](methods.html#angle-glm) for the two penalties and the validation criteria.
+
+# Additive treatment comparisons {#additive-comparisons}
+
+For a second example, consider a randomized study with a continuous baseline marker $U$ and an indicator $B$ of prior treatment. Suppose that the conditional mean differences relative to treatment 1 are
+
+$$
+\Delta_{21}(u,b)=1.5-u^2,\qquad
+\Delta_{31}(u,b)=0.9u+b-0.5.
+$$
+
+For a patient without prior treatment, treatment 1 is preferable at $u=-2$, treatment 2 at $u=0$ and treatment 3 at $u=2$. Prior treatment increases the benefit of treatment 3 by one unit at each value of the marker. The benefit of treatment 2 relative to treatment 1 is the same with and without prior treatment.
+
+```{r additive-data}
+set.seed(281)
+n <- 360
+u <- runif(n, -2, 2)
+b <- rbinom(n, 1, 0.5)
+covariates <- cbind(marker = u, prior = b)
+a <- sample(rep(1:3, each = n / 3))
+outcome <- 2 + u + (a == 2) * (1.5 - u^2) +
+    (a == 3) * (0.9 * u + b - 0.5) + rnorm(n, sd = 0.6)
+design <- create.propensity.function(probabilities = c("1" = 1/3, "2" = 1/3, "3" = 1/3))
+```
+
+We fit an [additive benefit score](methods.html#angle-gam) with a smooth function of the marker and a linear term for prior treatment. With `k = 7` we use six coefficients per simplex coordinate for the marker after centering. The two coordinates share the smoothing parameter for curvature. With `select = "all"` we also estimate one parameter for shrinkage of the linear component of the marker and one for the two coefficients of prior treatment.
+
+```{r additive-fit}
+additive <- fit.subgroup(covariates, outcome, a, propensity.func = design,
+                         loss = "squared", model = "gam", k = 7,
+                         select = "all", augment.func = TRUE)
+patients <- cbind(marker = c(-2, 0, 2), prior = 0)
+round(predict(additive, patients), 2)
+predict(additive, patients, type = "trt.group")
+```
+
+For a patient with a marker value of 1 and prior treatment, we can separate the contribution of each covariate to each estimated difference. The first row below gives the average fitted difference over the training sample. The second and third rows give the changes associated with the marker and prior treatment relative to their average contributions. Each column sums to the estimated mean difference for this patient.
+
+```{r additive-contributions}
+patient <- cbind(marker = 1, prior = 1)
+parts <- predict(additive, patient, type = "terms")[1, , ]
+round(rbind(parts, Total = colSums(parts)), 2)
+```
+
+The dashed curves in the figure give the two conditional mean differences used to generate the outcomes. The horizontal line at zero represents treatment 1. For each value of the marker the highest of the three solid lines indicates the recommended treatment.
+
+```{r additive-curves, fig.height=4.2, fig.width=7.2, dpi=144, fig.alt="Estimated and true treatment differences by marker value and prior treatment. The preferred treatment changes from 1 to 2 to 3 as the marker increases."}
+grid <- expand.grid(marker = seq(-2, 2, length.out = 121), prior = 0:1)
+est <- predict(additive, as.matrix(grid))
+curves <- rbind(
+    data.frame(grid, comparison = "2 vs. 1", estimate = est[, 1],
+               truth = 1.5 - grid$marker^2),
+    data.frame(grid, comparison = "3 vs. 1", estimate = est[, 2],
+               truth = 0.9 * grid$marker + grid$prior - 0.5)
+)
+curves$prior <- factor(curves$prior, labels = c("No prior treatment", "Prior treatment"))
+ggplot(curves, aes(marker, colour = comparison)) +
+    geom_hline(yintercept = 0, colour = "grey35") +
+    geom_line(aes(y = truth, linetype = "True"), linewidth = 0.7) +
+    geom_line(aes(y = estimate, linetype = "Estimated"), linewidth = 0.9) +
+    facet_wrap(~ prior) +
+    scale_colour_manual(values = c("#1065B3", "#C44A1B")) +
+    scale_linetype_manual(values = c(Estimated = "solid", True = "dashed")) +
+    labs(x = "Baseline marker", y = "Conditional mean difference",
+         colour = NULL, linetype = NULL) +
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "bottom", panel.grid.minor = element_blank())
+```
+
+For logistic and Poisson losses the same calculation gives contributions to a contrast on the linear predictor scale. The corresponding differences in probabilities or mean counts are obtained from `treatment.effects()` after including any common offset.

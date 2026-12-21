@@ -30,7 +30,8 @@ fit.subgroup(
   penalty = NULL,
   screen = NULL,
   flip = NULL,
-  select = NULL
+  select = NULL,
+  k = NULL
 )
 }
 \arguments{
@@ -70,8 +71,10 @@ help topic, e.g., \code{?sq_loss_group_angle}.
 \describe{
 \item{\link{method_lasso}}{Linear scores with squared error, logistic
 or Poisson loss for two or more treatments.}
-\item{\link{method_gam}, \link{method_xgboost}}{Additive models or
-gradient boosted trees for the same three losses and two treatments.}
+\item{\link{method_gam}}{Additive scores for the same three losses and
+two or more treatments.}
+\item{\link{method_xgboost}}{Gradient boosted trees for the same three
+losses and two treatments.}
 \item{\link{method_cox}}{Cox regression for right-censored outcomes.}
 \item{\link{method_owl_logistic}, \link{method_owl_hinge}}{Outcome weighted
 classification by logistic regression or support vector machines.}
@@ -264,7 +267,9 @@ The group optimality tolerance is \code{thresh = 1e-7}, with
 
 For the remaining penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
 For the additive fits see \code{\link[mgcv]{gam}}. Use \code{method.gam}
-to specify its smoothing parameter selection method.
+to specify its smoothing parameter selection method. With three or more
+treatments the default is \code{"REML"}. For the contributions to each
+score see \code{\link{predict.subgroup_fitted}} with \code{type = "terms"}.
 See \link{method_xgboost} for tree parameters and early stopping,
 and \code{\link{weighted.ksvm}} for kernel and cost parameters.}
 
@@ -314,9 +319,10 @@ and nuisance estimation use the original columns of \code{x}.
 The default uses a separate group for each column of \code{x}.}
 
 \item{model}{Model for the benefit score. The default is \code{"linear"}
-except for \code{"owl_hinge"}, which uses \code{"svm"}. For two
-treatments, \code{"gam"} fits an additive model and \code{"xgboost"}
-fits boosted trees. For three or more treatments, \code{"angle"} uses
+except for \code{"owl_hinge"}, which uses \code{"svm"}.
+With \code{"gam"} we fit an additive model using simplex coding for
+three or more treatments. With \code{"xgboost"} we fit boosted trees
+for two treatments. For three or more treatments, \code{"angle"} uses
 simplex coding with a scalar outcome and \code{"multivariate"} uses a
 vector of transformed outcomes with squared error loss.}
 
@@ -330,7 +336,7 @@ omitted if only one model is compatible with the loss and penalty.}
 
 \item{screen}{With \code{model = "gam"}, either \code{"none"} (default)
 or \code{"lasso"} for selection of covariates by a linear lasso fit
-prior to fitting the additive model.}
+prior to fitting the additive model. Screening requires two treatments.}
 
 \item{flip}{For outcome weighted learning, \code{TRUE} reverses treatment
 labels for negative rewards and uses absolute rewards as weights.
@@ -341,7 +347,14 @@ contribution of a smooth to shrink toward zero. With \code{"all"},
 each binary covariate also receives a separate quadratic penalty.
 The treatment main effect remains unpenalized. The default uses
 the usual smoothing penalties. Selection applies to the covariates
-retained after any screening. See \link{method_gam}.}
+retained after any screening. With three or more treatments, smoothing
+parameters are shared across treatment contrasts. See \link{method_gam}.}
+
+\item{k}{Maximum basis dimension for each smooth in an additive score.
+Specify an integer of at least 3. The default is 10. The dimension is
+limited by the number of distinct training values. Centering removes
+one coefficient per smooth per treatment coordinate. Binary covariates
+enter linearly. Constant columns are omitted.}
 }
 \value{
 An object of class \code{"subgroup_fitted"}.

@@ -150,9 +150,9 @@ filter_options <- function(field) {
 | [`sq_loss_lasso`](#lasso) | Numeric | 2+ | W, A | Mean difference |
 | [`logistic_loss_lasso`](#lasso) | Binary | 2+ | W, A | Mean difference |
 | [`poisson_loss_lasso`](#lasso) | Count | 2+ | W, A | Mean difference |
-| [`sq_loss_gam`](#gam) | Numeric | 2 | W, A | Mean difference |
-| [`logistic_loss_gam`](#gam) | Binary | 2 | W, A | Mean difference |
-| [`poisson_loss_gam`](#gam) | Count | 2 | W, A | Mean difference |
+| [`sq_loss_gam`](#gam) | Numeric | 2+ | W, A | Mean difference |
+| [`logistic_loss_gam`](#gam) | Binary | 2+ | W, A | Mean difference |
+| [`poisson_loss_gam`](#gam) | Count | 2+ | W, A | Mean difference |
 | [`sq_loss_lasso_gam`](#gam) | Numeric | 2 | W, A | Mean difference |
 | [`logistic_loss_lasso_gam`](#gam) | Binary | 2 | W, A | Mean difference |
 | [`poisson_loss_lasso_gam`](#gam) | Count | 2 | W, A | Mean difference |
@@ -268,7 +268,7 @@ A penalty limits the size or number of fitted coefficients. The tuning parameter
 | Model for the benefit score | Default form of regularization |
 |:--|:--|
 | [Linear benefit scores](#lasso), [linear logistic classification](#owl-logistic) and [Cox regression](#cox) with `_lasso` | Lasso on individual coefficients. The `alpha` argument allows a mixture of lasso and ridge penalties. |
-| [Additive benefit scores](#gam) or additive classification | Smoothing penalties. Optional selection of smooths and binary covariates during fitting (`select`) and linear screening before fitting (`screen`). |
+| Additive benefit scores for [two](#gam) or [three or more treatments](#angle-gam) | Smoothing penalties shared across treatment comparisons. Optional selection of smooths and binary covariates (`select`). Linear screening (`screen`) and additive classification are available for two treatments. |
 | [Boosted trees](#xgboost) | Tree depth, learning rate and number of boosting iterations |
 | [Multivariate squared error](#angle-multivariate) and [scalar squared error with `sq_loss_group_angle`](#angle-scalar) | Group lasso on the coefficients of each covariate across treatments |
 | [Scalar squared error with `sq_loss_rd_angle`](#angle-scalar) and [`logistic_loss_angle` and `poisson_loss_angle`](#angle-glm) | Ridge on treatment by covariate interactions. With linear augmentation of logistic or Poisson loss the penalty includes treatment main effects. |
@@ -477,9 +477,15 @@ The fitted mean differences are twice the fitted scores before rounding. We obta
 
 ## Generalized additive models {#gam}
 
-With `sq_loss_gam`, `logistic_loss_gam` and `poisson_loss_gam` we model $f(x)=\beta_0+\sum_{j=1}^P f_j(x_j)$. The transformation to a [mean difference](#scale) is the same as for a linear score. The additive model allows the contribution of a continuous covariate to vary nonlinearly with its value. It excludes interactions among the covariates in the score unless we supply them as additional predictors.
+With `model = "gam"` and two treatments we model $f(x)=\beta_0+\sum_{j=1}^P f_j(x_j)$. The full names `sq_loss_gam`, `logistic_loss_gam` and `poisson_loss_gam` also apply to [three or more treatments](#angle-gam). The transformation to a [mean difference](#scale) is the same as for a linear score. The additive model allows the contribution of a continuous covariate to vary nonlinearly with its value. It excludes interactions among the covariates in the score unless we supply them as additional predictors.
 
-We fit a smooth function for each continuous covariate and a linear term for each binary covariate. A smoothing penalty limits the curvature of the fitted function. The argument `method.gam` specifies the smoothing parameter selection method in `mgcv`, e.g., `"REML"` for restricted maximum likelihood. See [Wood (2004)](https://doi.org/10.1198/016214504000000980).
+We fit a smooth function for each continuous covariate and a linear term for each binary covariate. A constant in any of the smooths could be absorbed into $\beta_0$ without changing $f(x)$. We therefore impose the constraint
+
+$$\sum_{i=1}^n f_j(X_{ij})=0,\qquad j=1,\ldots,P,$$
+
+before multiplying by the treatment indicator or its centered value. Thus $\beta_0$ is the sample mean of the fitted scores, with equal weight given to each patient in the training sample. We use the same centering for new patients. The first column of `predict(fit, newx, type = "terms")` gives $\widehat\beta_0$ and the remaining columns give the estimated contributions of the covariates. Their sum, including the constant, gives the fitted score.
+
+We use [centered thin plate regression splines](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/te.html). The argument `k` limits the dimension of each basis before centering. For example, with `k = 6` and at least six distinct values of a covariate, its smooth has five coefficients. A smoothing penalty limits the curvature of the fitted function. The argument `method.gam` specifies the smoothing parameter selection method in `mgcv`, e.g., `"REML"` for restricted maximum likelihood. See [Wood (2004)](https://doi.org/10.1198/016214504000000980).
 
 ### Selection of treatment effect modifiers
 
@@ -539,13 +545,14 @@ We can also represent the $K$ treatments by $K$ equally spaced points $v_a$ on t
 
 For a vector $F(x)$ with $K-1$ components, the inner products $s_a(x)=v_a^\top F(x)$ sum to zero. The largest inner product corresponds to the smallest angle with $F(x)$ when $F(x)\ne 0$. We can fit $F$ without specifying a reference and then report the contrasts $(v_a-v_r)^\top F(x)$. Changing the reporting reference alone leaves the relative ordering unchanged.
 
-For squared error, let $R=Y-g(X)$ be the response after subtracting a common prediction, with $g=0$ if omitted. All three angle-based squared error methods target the same [mean differences](#contrasts). They differ in the response used to fit the model and in the penalty.
+For squared error, let $R=Y-g(X)$ be the response after subtracting a common prediction, with $g=0$ if omitted. The angle-based squared error methods target the same [mean differences](#contrasts). They differ in the response used to fit the model and in the penalty.
 
 | `loss` | Response for patient $i$ | Fitted quantity | Default penalty |
 |:--|:--|:--|:--|
 | `sq_loss_angle` | Vector $K R_i v_{A_i}$ | Vector $G(X_i)$ | Group lasso |
 | `sq_loss_rd_angle` | Scalar $R_i$ | Scalar $v_{A_i}^\top F(X_i)$ | Ridge |
 | `sq_loss_group_angle` | Scalar $R_i$ | Scalar $v_{A_i}^\top F(X_i)$ | Group lasso |
+| `sq_loss_gam` | Scalar $R_i$ | Scalar $v_{A_i}^\top F(X_i)$ | Smoothness of the additive components |
 
 ### Grouping of coefficients by covariate {#groups}
 
@@ -567,6 +574,39 @@ In the three scalar fits with `_group_angle`, a group can contain several column
 Let $B_j$ contain the rows of coefficients for term $j$. The group penalty is $\lambda\sum_j\|B_j\|_F$, where $\|B_j\|_F$ is the square root of the sum of the squared coefficients in the group. This penalty can exclude a curve from all comparisons. It does not penalize the curvature of the fitted function. The choice of basis, its dimension and the units of its columns can affect selection. For a matrix of prespecified predictors, the `group` argument assigns a label to each column. For example, `group = c(1, 2, 2)` groups the last two columns, as for indicators of two levels of a three-level covariate.
 
 We construct the basis in each training sample and use the same knots and boundary knots for prediction in the omitted fold. After fitting, `predict()` takes the original covariates. The propensity score model, balancing weights and outcome regression use the original covariates unless specified separately.
+
+## Additive benefit scores for three or more treatments {#angle-gam}
+
+Consider a baseline marker for which treatment 2 is preferable to treatment 1 at intermediate values and treatment 1 is preferable at either extreme. A linear contrast in the marker cannot represent both changes in the preferred treatment. The comparison of treatment 3 with treatment 1 may have a different form.
+
+For `model = "gam"` we use the scalar [simplex representation](#simplex) of [Qi et al. (2020, equations 16 and 18)](https://doi.org/10.1080/01621459.2018.1529597) with an additive model for the treatment scores. Let $b_j(x_j)$ be a column vector of centered basis functions for covariate $j$. A binary covariate has a single basis function, $x_j-\bar X_j$. We estimate
+
+$$F(x)=\beta_0+\sum_{j=1}^P B_j^\top b_j(x_j),
+\qquad s_a(x)=v_a^\top F(x),$$
+
+where $\beta_0$ is a vector of $K-1$ constants and $B_j$ has one column per simplex coordinate. The two centering constraints serve different purposes. Since the vertices sum to zero, the scores sum to zero across treatments for each patient. Since the basis functions have mean zero in the training sample, each covariate contributes zero on average to each fitted contrast.
+
+### Joint estimation across treatment comparisons
+
+For observation $i$, write $\eta_i=g(X_i)+s_{A_i}(X_i)$ and let $\ell(Y_i,\eta_i)$ denote half the squared error, logistic loss or Poisson loss. With weights $w_i$ we minimize, for fixed smoothing parameters,
+
+$$
+\sum_{i=1}^n w_i\ell(Y_i,\eta_i)
++\frac{1}{2}\sum_{j=1}^P\sum_m \lambda_{jm}
+\operatorname{tr}(B_j^\top S_{jm} B_j).
+$$
+
+For a smooth function, the first penalty matrix $S_{j1}$ measures curvature. With `select = TRUE` or `select = "all"` a second matrix penalizes the linear component. For a binary covariate, `select = "all"` gives a single penalty proportional to the sum of its squared coefficients. The treatment main effects are unpenalized.
+
+For each penalty we estimate one smoothing parameter $\lambda_{jm}$ across the $K-1$ coordinates, using restricted maximum likelihood by default. Thus the fitted curves can differ across treatment comparisons, with the same degree of penalization for a given covariate. For any orthogonal matrix $Q$, replacing $v_a$ by $Q^\top v_a$, $\beta_0$ by $Q^\top\beta_0$ and $B_j$ by $B_j Q$ preserves both the linear predictors and the traces in the criterion. Assigning separate smoothing parameters to individual coordinates would generally make the fit depend on the orientation of the simplex.
+
+[Park et al. (2022)](https://doi.org/10.1093/biostatistics/kxaa032) also consider joint selection of treatment-specific smooths for a covariate. They use a constraint weighted by treatment assignment probabilities and a penalty on the norm of each component function. Here we use equally spaced treatment vertices and quadratic penalties. A contribution can be small across all comparisons without being exactly zero. For exact exclusion of a prespecified spline or interaction, see [group penalties](#score-terms).
+
+### Interpretation of the fitted curves
+
+For treatment $a$ compared with treatment $r$, the contribution of covariate $j$ is $b_j(x_j)^\top B_j(v_a-v_r)$. The array returned by `predict(fit, newx, type = "terms")` has a row per patient, a column for the constant and each covariate, and a separate matrix for each comparison. With squared error the columns sum to the estimated mean difference. With logistic or Poisson loss the sum is a contrast on the linear predictor scale. To obtain differences on the outcome scale, we apply the [inverse link](#contrasts) to each treatment's linear predictor, including the common offset. These differences generally do not have an additive decomposition.
+
+The number of coefficients increases with $K$. For example, with four treatments and a basis of dimension ten, a smooth has $3(10-1)=27$ coefficients after centering. Reducing `k` limits the number of coefficients and can also limit the curvature that can be represented. See the [three-treatment example](multicategory_treatments_with_personalized.html#additive-comparisons) for estimation and interpretation.
 
 ## Multivariate least squares {#angle-multivariate}
 

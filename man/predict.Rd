@@ -8,7 +8,7 @@
 \method{predict}{subgroup_fitted}(
   object,
   newx,
-  type = c("benefit.score", "trt.group"),
+  type = c("benefit.score", "trt.group", "terms"),
   cutpoint = object$threshold,
   ...
 )
@@ -22,7 +22,9 @@
 \item{newx}{Design matrix with the predictors in their original order.}
 
 \item{type}{Use \code{"benefit.score"} for the estimated scores and
-\code{"trt.group"} for the recommended treatments. For \code{predict.wksvm()},
+\code{"trt.group"} for the recommended treatments. For additive models,
+\code{"terms"} gives the contribution of each covariate to the score.
+For \code{predict.wksvm()},
 \code{"class"} returns the predicted class and \code{"linear.predictor"}
 returns the fitted decision function.}
 
@@ -36,11 +38,29 @@ for the direction of the comparison.}
 
 \item{...}{Unused.}
 }
+\value{
+A vector of treatment recommendations, a vector or matrix of
+scores, or the contributions to an additive score. With \code{type = "terms"}
+the rows correspond to patients and the columns to the treatment main
+effect (\code{"(Intercept)"}) and the original covariates in order.
+For three or more treatments the third dimension indexes comparisons
+with the reference treatment. Summing over columns recovers the fitted
+scores. Each covariate contribution has mean zero in the training sample.
+A constant or screened out covariate contributes zero.
+}
 \description{
 Computes benefit scores or treatment recommendations for
 new observations.
 
 Function to obtain predictions for weighted ksvm objects
+}
+\details{
+With two treatments and weighting, the squared error score is
+half the estimated mean difference. With three or more treatments the
+squared error scores are differences from the reference. Logistic and
+Poisson score contributions are on the linear predictor scale. Use
+\code{\link{treatment.effects}} for risk differences and differences
+in mean counts.
 }
 \examples{
 library(personalized)

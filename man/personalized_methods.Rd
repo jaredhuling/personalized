@@ -39,8 +39,8 @@ binary and count outcomes.
 \code{sq_loss_lasso},
 \code{logistic_loss_lasso},
 \code{poisson_loss_lasso}}
-\item{\link{method_gam}}{Generalized additive models with or without
-variable selection.
+\item{\link{method_gam}}{Generalized additive models for two or more
+treatments. The last three options use linear screening for two treatments.
 \code{sq_loss_gam},
 \code{logistic_loss_gam},
 \code{poisson_loss_gam},

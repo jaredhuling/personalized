@@ -2,6 +2,7 @@
 
 ## Corrections
 
+* Additive models now center each covariate contribution over the training sample. This separates the treatment main effect from the smooths. Refitting can change the estimated scores and recommendations.
 * With three or more treatments, modified covariates models now compare fitted scores with the reference score. Using zero as the reference could lead to recommending an inferior treatment.
 * XGBoost now uses observation weights to fit each tree. Previously, the weights affected only the cross-validation error.
 * For two treatments, supplying a propensity score matrix now yields the same weights as supplying the probability of the second treatment. A-learning also uses the correct probability when the reference is reversed.
@@ -13,7 +14,8 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 ## New features
 
 * `fit.subgroup()` accepts separate `loss`, `model` and `penalty` arguments. `score.options()` lists compatible combinations. Full loss names remain valid.
-* For additive benefit scores, `screen = "lasso"` selects covariates before fitting. `select = "all"` penalizes both smooths and binary covariates during fitting.
+* Additive benefit scores now accommodate three or more treatments with shared smoothing parameters across treatment contrasts. `select = "all"` penalizes both smooths and binary covariates.
+* For additive models, `predict()` with `type = "terms"` gives the contribution of each covariate to the estimated benefit score.
 * `create.balancing.function()` estimates energy or entropy balancing weights through WeightIt. `covariate.balance()` now reports optional energy distances between covariate distributions.
 * `fit.subgroup()` accepts balancing weights and gives each treatment equal total weight. Validation recomputes the weights separately in each training and test sample.
 * `covariate.balance()` compares covariate means before and after weighting, both between treatments and relative to the target population.
