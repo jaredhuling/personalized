@@ -79,14 +79,14 @@
 #' estimated scores in the angle-based methods.
 #' \describe{
 #' \item{\link{method_angle_multivariate}}{Multivariate squared error with a
-#' group lasso penalty.
+#' group lasso, group elastic net or ridge penalty.
 #' \code{sq_loss_angle}}
-#' \item{\link{method_angle_scalar}}{Scalar squared error with a ridge or group
-#' lasso penalty.
+#' \item{\link{method_angle_scalar}}{Scalar squared error with a ridge,
+#' group lasso or group elastic net penalty.
 #' \code{sq_loss_rd_angle},
 #' \code{sq_loss_group_angle}}
 #' \item{\link{method_angle_glm}}{Logistic and Poisson losses with ridge
-#' or group lasso penalties.
+#' or group penalties.
 #' \code{logistic_loss_angle},
 #' \code{poisson_loss_angle},
 #' \code{logistic_loss_group_angle},
@@ -534,8 +534,8 @@ NULL
 #' from the sample size to 0.1. The original covariates are unscaled.
 #'
 #' With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle},
-#' \code{lambda} controls the group penalty and \code{ridge} the quadratic
-#' penalty. The defaults for the penalty sequence and folds are those for
+#' \code{lambda} controls the group penalty and \code{ridge} the additional
+#' stabilization penalty. The defaults for the penalty sequence and folds are those for
 #' \code{sq_loss_group_angle}. Validation uses the original canonical loss.
 #' See \link{method_angle_glm}.
 #'
@@ -764,19 +764,43 @@ NULL
 #' each term, including the basis functions of a spline, across treatments.
 #' With a matrix of predictors, use the same \code{group} label for columns
 #' to be selected jointly, e.g., indicators for a categorical covariate.
-#' In either case the penalty uses the Euclidean norm of all coefficients
-#' in the group. See \code{\link{fit.subgroup}} for the formula specification.
+#' Let \eqn{B_j} contain the coefficients for group \eqn{j} across all
+#' treatment coordinates. The group elastic net penalty is
+#' \deqn{P(B) = \lambda\sum_j f_j\{\alpha s_j\|B_j\|_F+
+#' (1-\alpha)\|B_j\|_F^2/2\}.}
+#' Here \eqn{f_j} is the corresponding entry of \code{penalty.factor}.
+#' By default \eqn{f_j=s_j=1}. With \code{scale.groups = TRUE},
+#' \eqn{s_j} is the square root of the number of columns of the term.
+#' The factors enter the criterion as supplied. A zero factor leaves
+#' the term out of \eqn{P(B)}. With a full loss name, \code{alpha}
+#' defaults to 1 (group lasso). The short specification
+#' \code{model = "angle", penalty = "group_net"} sets \code{alpha = 0.5}
+#' unless another value between zero and one is supplied.
+#'
+#' With \code{standardize = "group"}, the norm of a group equals the
+#' square root of the sum of the sample variances of its contributions
+#' in the simplex coordinates. Thus a nonsingular change of basis within a
+#' centered group preserves the penalty on its fitted contribution.
+#' See Simon and Tibshirani (2012) for group standardization and
+#' \code{\link{fit.subgroup}} for the formula specification.
 #'
 #' @section Tuning:
 #' The ridge fit uses \code{\link[glmnet]{cv.glmnet}} without rescaling the
-#' modified columns. The group lasso fit selects among 30 fractions of the
-#' smallest penalty yielding no selected interactions, down to 0.01, by default.
+#' modified columns. With group penalties we select among 30 fractions of
+#' the smallest penalty excluding all groups with positive factors, down to 0.01,
+#' by default.
 #' Use \code{nfolds} or \code{foldid} to specify folds.
-#' With \code{standardize = TRUE} the group lasso standardizes covariates within each training fold.
+#' With \code{standardize = TRUE} we standardize covariates within each training fold.
 #' An augmentation function used during tuning must accept \code{newx}. A
-#' single positive \code{lambda} skips tuning for the group lasso.
+#' single positive \code{lambda} skips tuning for the group penalties.
 #'
 #' @references
+#' Simon N and Tibshirani R (2012). Standardization and the group lasso
+#' penalty. \doi{10.5705/ss.2011.075}.
+#'
+#' Zou H and Hastie T (2005). Regularization and variable selection via
+#' the elastic net. \doi{10.1111/j.1467-9868.2005.00503.x}.
+#'
 #' Qi Z, Liu D, Fu H and Liu Y (2020), equation (16), for scalar simplex
 #' regression. \doi{10.1080/01621459.2018.1529597}.
 #'
@@ -817,17 +841,19 @@ NULL
 #' \code{augment.func = TRUE} we use \link{linear_augmentation}, set
 #' \eqn{g=0} and extend the penalty to the treatment main effects.
 #'
-#' @section Group lasso:
+#' @section Group penalties:
 #' With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle}
 #' let \eqn{B} contain all coefficients and \eqn{B_j} the rows corresponding
 #' to term \eqn{j}. We add the following penalty to the weighted mean loss,
 #' where \eqn{W} is the sum of the observation weights.
-#' \deqn{\lambda\sum_j\|B_j\|_F + \frac{\rho}{2W}\|B\|_F^2.}
-#' The Frobenius norm is the square root of the sum of the squared entries.
-#' The first term selects entire covariates, splines or interactions
-#' jointly across treatment contrasts. The second includes the treatment
-#' main effects and ensures a finite solution even when an adjusted
-#' response lies outside the support of the outcome. The argument
+#' \deqn{P(B) + \frac{\rho}{2W}\|B\|_F^2.}
+#' The group lasso or group elastic net penalty \eqn{P(B)} is defined in
+#' \link{method_angle_scalar}. It selects entire covariates, splines or
+#' interactions jointly across treatment contrasts. The second term
+#' applies to all groups, including those with zero penalty factors,
+#' and to the treatment main effects. It ensures a finite solution even
+#' when an adjusted response lies outside the support of the outcome.
+#' The argument
 #' \code{ridge} specifies \eqn{\rho} (default 1).
 #'
 #' The arguments \code{score.formula}, \code{group}, \code{standardize}

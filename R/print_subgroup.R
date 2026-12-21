@@ -19,7 +19,8 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
     alpha <- score_alpha(x)
     if (!is.null(alpha) && alpha < 1) {
         penalty <- if (alpha == 0) "Ridge" else "Elastic net"
-        if (alpha > 0 && x$loss == "sq_loss_angle") penalty <- "Group elastic net"
+        if (alpha > 0 && (x$loss == "sq_loss_angle" || endsWith(x$loss, "_group_angle")))
+            penalty <- "Group elastic net"
         cat(penalty, "penalty with alpha =", alpha, "\n")
     }
     if (endsWith(x$loss, "_gam")) {

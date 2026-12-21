@@ -32,18 +32,20 @@ penalty applies to the treatment by covariate interactions. With
 \eqn{g=0} and extend the penalty to the treatment main effects.
 }
 
-\section{Group lasso}{
+\section{Group penalties}{
 
 With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle}
 let \eqn{B} contain all coefficients and \eqn{B_j} the rows corresponding
 to term \eqn{j}. We add the following penalty to the weighted mean loss,
 where \eqn{W} is the sum of the observation weights.
-\deqn{\lambda\sum_j\|B_j\|_F + \frac{\rho}{2W}\|B\|_F^2.}
-The Frobenius norm is the square root of the sum of the squared entries.
-The first term selects entire covariates, splines or interactions
-jointly across treatment contrasts. The second includes the treatment
-main effects and ensures a finite solution even when an adjusted
-response lies outside the support of the outcome. The argument
+\deqn{P(B) + \frac{\rho}{2W}\|B\|_F^2.}
+The group lasso or group elastic net penalty \eqn{P(B)} is defined in
+\link{method_angle_scalar}. It selects entire covariates, splines or
+interactions jointly across treatment contrasts. The second term
+applies to all groups, including those with zero penalty factors,
+and to the treatment main effects. It ensures a finite solution even
+when an adjusted response lies outside the support of the outcome.
+The argument
 \code{ridge} specifies \eqn{\rho} (default 1).
 
 The arguments \code{score.formula}, \code{group}, \code{standardize}

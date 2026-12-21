@@ -88,14 +88,14 @@ contrasts we report. The choice of reference does not affect the
 estimated scores in the angle-based methods.
 \describe{
 \item{\link{method_angle_multivariate}}{Multivariate squared error with a
-group lasso penalty.
+group lasso, group elastic net or ridge penalty.
 \code{sq_loss_angle}}
-\item{\link{method_angle_scalar}}{Scalar squared error with a ridge or group
-lasso penalty.
+\item{\link{method_angle_scalar}}{Scalar squared error with a ridge,
+group lasso or group elastic net penalty.
 \code{sq_loss_rd_angle},
 \code{sq_loss_group_angle}}
 \item{\link{method_angle_glm}}{Logistic and Poisson losses with ridge
-or group lasso penalties.
+or group penalties.
 \code{logistic_loss_angle},
 \code{poisson_loss_angle},
 \code{logistic_loss_group_angle},

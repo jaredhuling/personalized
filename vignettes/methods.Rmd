@@ -259,7 +259,7 @@ fits <- score.options(n.trts = 3, loss = "squared", penalty = "group_lasso")
 fits[c("model", "id")]
 ```
 
-With `model = "angle"` we fit the [scalar model](#angle-scalar) to the observed outcome. With `model = "multivariate"` we fit a [multivariate model](#angle-multivariate) to a vector formed by multiplying the outcome by the treatment coding vector. Both yield estimates of conditional mean differences. The two criteria can give different fitted scores, so the choice of model is required in this case. With `score.formula`, only the scalar group lasso is available.
+With `model = "angle"` we fit the [scalar model](#angle-scalar) to the observed outcome. With `model = "multivariate"` we fit a [multivariate model](#angle-multivariate) to a vector formed by multiplying the outcome by the treatment coding vector. Both yield estimates of conditional mean differences. The two criteria can give different fitted scores, so the choice of model is required in this case. With `score.formula` or `group`, the scalar model allows either the group lasso or the group elastic net. For squared error, `penalty = "group_net"` alone retains the multivariate fit. To specify the scalar group elastic net, use `model = "angle", penalty = "group_net"`.
 
 ## Models and penalties {#penalties}
 
@@ -270,9 +270,9 @@ A penalty limits the size or number of fitted coefficients. The tuning parameter
 | [Linear benefit scores](#lasso), [linear logistic classification](#owl-logistic) and [Cox regression](#cox) with `_lasso` | Lasso on individual coefficients. The `alpha` argument allows a mixture of lasso and ridge penalties. |
 | Additive benefit scores for [two](#gam) or [three or more treatments](#angle-gam) | Smoothing penalties shared across treatment comparisons. Optional selection of smooths and binary covariates (`select`). Linear screening (`screen`) and additive classification are available for two treatments. |
 | [Boosted trees](#xgboost) | Tree depth, learning rate and number of boosting iterations |
-| [Multivariate squared error](#angle-multivariate) and [scalar squared error with `sq_loss_group_angle`](#angle-scalar) | Group lasso on the coefficients of each covariate across treatments |
+| [Multivariate squared error](#angle-multivariate) and [scalar squared error with `sq_loss_group_angle`](#angle-scalar) | Group lasso or group elastic net across treatments. The multivariate model also allows ridge regression. |
 | [Scalar squared error with `sq_loss_rd_angle`](#angle-scalar) and [`logistic_loss_angle` and `poisson_loss_angle`](#angle-glm) | Ridge on treatment by covariate interactions. With linear augmentation of logistic or Poisson loss the penalty includes treatment main effects. |
-| [Logistic and Poisson losses with `_group_angle`](#angle-glm) | Group lasso on the coefficients of each term across treatments and ridge on all coefficients |
+| [Logistic and Poisson losses with `_group_angle`](#angle-glm) | Group lasso or group elastic net across treatments, with an additional ridge penalty on all coefficients |
 | [Linear augmentation](#corrected-penalties) of logistic and Poisson losses with `_lasso` | Lasso on the slopes and ridge on all coefficients |
 | [Support vector machines](#owl-hinge) | Penalty on the complexity of the decision function relative to the hinge loss |
 
@@ -571,9 +571,28 @@ Ridge regression penalizes the sum of the squared row lengths. It can be useful 
 
 In the three scalar fits with `_group_angle`, a group can contain several columns. For example, with `score.formula = ~ splines::ns(age, df = 3) * stage` we use a natural cubic spline in age, a linear term for stage and their interaction. The three spline basis functions for age form a single group. With four treatments this group contains nine coefficients. The interaction is a separate group and can be selected even if a main effect is excluded.
 
-Let $B_j$ contain the rows of coefficients for term $j$. The group penalty is $\lambda\sum_j\|B_j\|_F$, where $\|B_j\|_F$ is the square root of the sum of the squared coefficients in the group. This penalty can exclude a curve from all comparisons. It does not penalize the curvature of the fitted function. The choice of basis, its dimension and the units of its columns can affect selection. For a matrix of prespecified predictors, the `group` argument assigns a label to each column. For example, `group = c(1, 2, 2)` groups the last two columns, as for indicators of two levels of a three-level covariate.
+Let $B_j$ contain the rows of coefficients for term $j$. With the group lasso the penalty is $\lambda\sum_j\|B_j\|_F$, where $\|B_j\|_F$ is the square root of the sum of the squared coefficients in the group. This penalty can exclude a curve from all comparisons. It does not penalize the curvature of the fitted function. For a matrix of prespecified predictors, the `group` argument assigns a label to each column. For example, `group = c(1, 2, 2)` groups the last two columns, as for indicators of two levels of a three-level covariate.
 
 We construct the basis in each training sample and use the same knots and boundary knots for prediction in the omitted fold. After fitting, `predict()` takes the original covariates. The propensity score model, balancing weights and outcome regression use the original covariates unless specified separately.
+
+### Group elastic net and standardization {#group-net}
+
+When two covariates are highly correlated, several combinations of their coefficients can yield similar fitted scores. With the [elastic net](https://doi.org/10.1111/j.1467-9868.2005.00503.x), we also penalize the sum of squared coefficients. For the scalar angle model we use
+
+$$
+P_\lambda(B)=\lambda\sum_j f_j
+\left\{\alpha s_j\|B_j\|_F+\frac{1-\alpha}{2}\|B_j\|_F^2\right\}.
+$$
+
+The sum excludes the treatment main effects. With `penalty = "group_net"` the default is $\alpha=0.5$. With the full loss name, $\alpha=1$ by default, which gives the group lasso. We specify $\alpha$ before selecting $\lambda$ by cross-validation.
+
+The factor $f_j$ specifies the relative penalty for term $j$. For example, with `group = c(1, 2, 2)` and `penalty.factor = c(0, 1)` we retain the first covariate and select the last two columns jointly. By default $f_j=s_j=1$. With `scale.groups = TRUE` we set $s_j=\sqrt{d_j}$, where $d_j$ is the number of design columns for term $j$. This increases the penalty on the norm of a spline with several basis functions relative to that of a single linear term. The quadratic component is unchanged.
+
+The same curve can have different coefficient norms under two choices of basis. Following [Simon and Tibshirani (2012)](https://doi.org/10.5705/ss.2011.075), with `standardize = "group"` we center and transform each group so that its sample covariance matrix is the identity. For the resulting matrix $Z_j$ of training values, $Z_j^\top Z_j=(n-1)I$. Thus
+
+$$\|B_j\|_F^2=\frac{1}{n-1}\sum_{i=1}^n\|B_j^\top Z_{ij}\|_2^2,$$
+
+where $Z_{ij}$ is the transpose of row $i$ of $Z_j$. The penalty depends on the fitted contribution of the term and is unchanged by a nonsingular change of basis within the centered group. This requires full column rank after centering within each training sample. The choice of spline space, including its dimension and knots, can still affect the fitted rule. See the [binary outcome example](multicategory_treatments_with_personalized.html#penalties-by-term).
 
 ## Additive benefit scores for three or more treatments {#angle-gam}
 
@@ -626,11 +645,11 @@ In `sq_loss_rd_angle` and `sq_loss_group_angle` each patient contributes a singl
 
 $$\frac{1}{2\sum_i w_i}\sum_i w_i\{R_i-v_{A_i}^\top F(X_i)\}^2+P_\lambda(\beta),$$
 
-where $P_\lambda$ is a ridge penalty for `sq_loss_rd_angle` and $\lambda\sum_j\|\beta_j\|_2$ for `sq_loss_group_angle`. See [Qi et al. (2020, equation 16)](https://doi.org/10.1080/01621459.2018.1529597) and [Meng and Qiao (2022, Section 3.2, equations 6 and 7)](https://doi.org/10.1214/22-EJS2025).
+where $P_\lambda$ is a ridge penalty for `sq_loss_rd_angle` and the [group penalty](#group-net) for `sq_loss_group_angle`. See [Qi et al. (2020, equation 16)](https://doi.org/10.1080/01621459.2018.1529597) and [Meng and Qiao (2022, Section 3.2, equations 6 and 7)](https://doi.org/10.1214/22-EJS2025).
 
 With correct weights, minimizing the conditional squared error subject to the sum constraint centers the $K$ residual means $\mu_a(x)-g(x)$ about their average. The resulting $s_a(x)=\mu_a(x)-\bar\mu(x)$ yields the same contrasts as multivariate least squares. There is a further property of the scalar criterion. If $g(x)=\bar\mu(x)$, the conditional residual means already sum to zero. Fitting each mean exactly then minimizes the unrestricted criterion for any positive weights depending only on $A$ and $X$. In an observational study $\bar\mu(x)$ generally differs from $E(Y\mid X=x)=\sum_a p_a(x)\mu_a(x)$. Neither argument removes the bias that can result from a linear approximation or penalization.
 
-For the scalar group lasso we select the penalty by minimizing the weighted squared prediction error for the treatment received across folds. By default we compare 30 logarithmically spaced fractions from 1 to 0.01 of the smallest penalty that excludes all interactions in each training fold. A single positive `lambda` skips tuning. With `standardize = TRUE` we center and scale the original covariates within each training fold. The default is `FALSE`. If we use augmentation during tuning, `augment.func` must accept `newx` so that we can fit the outcome model in each training fold and predict in the omitted fold.
+For the scalar group lasso and group elastic net we select the penalty by minimizing the weighted squared prediction error for the treatment received across folds. By default we compare 30 logarithmically spaced fractions from 1 to 0.01 of the smallest penalty that excludes all groups with positive factors in each training fold. A single positive `lambda` skips tuning. With `standardize = TRUE` we center and scale the original covariates within each training fold. The default is `FALSE`. If we use augmentation during tuning, `augment.func` must accept `newx` so that we can fit the outcome model in each training fold and predict in the omitted fold.
 
 ### Population scores for three treatments
 
@@ -656,9 +675,9 @@ With `logistic_loss_angle` and `poisson_loss_angle` we use a ridge penalty on th
 
 For joint selection of [terms across treatments](#score-terms), `logistic_loss_group_angle` and `poisson_loss_group_angle` add the penalty
 
-$$\lambda\sum_j\|B_j\|_F + \frac{\rho}{2W}\|B\|_F^2$$
+$$P_\lambda(B) + \frac{\rho}{2W}\|B\|_F^2$$
 
-to the weighted mean loss. Here $B$ includes the treatment main effects, $B_j$ contains the coefficients of term $j$ alone and $W=\sum_i w_i$. The group penalty controls selection, as in [Meier, van de Geer and Bühlmann (2008)](https://doi.org/10.1111/j.1467-9868.2007.00627.x) for logistic regression. The quadratic penalty with $\rho>0$ (`ridge = 1` by default) ensures a finite solution even with [adjusted responses outside the support of the outcome](#corrected-penalties). With `lambda = 0` only the quadratic penalty remains.
+to the weighted mean loss. Here $B$ includes the treatment main effects, $B_j$ contains the coefficients of term $j$ alone and $W=\sum_i w_i$. The [group penalty](#group-net) $P_\lambda(B)$ controls selection. For the group lasso with logistic loss see [Meier, van de Geer and Bühlmann (2008)](https://doi.org/10.1111/j.1467-9868.2007.00627.x). The additional quadratic penalty includes groups with zero penalty factors. A value of $\rho>0$ (`ridge = 1` by default) ensures a finite solution even with [adjusted responses outside the support of the outcome](#corrected-penalties). With `lambda = 0` only the quadratic penalty remains.
 
 We select $\lambda$ over the same fractions as for [scalar squared error](#angle-scalar) using the weighted mean logistic or Poisson loss for the treatments received. We use the original outcome in the validation fold. A common offset enters the validation predictor, whereas a linear correction enters only the training loss.
 

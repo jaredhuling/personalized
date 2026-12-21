@@ -13,7 +13,7 @@ angle_product <- function(z, gram) {
 }
 
 # Project out the unpenalized treatment main effects in batches of columns.
-angle_problem <- function(x, y, v, w, center = NULL) {
+angle_problem <- function(x, y, v, w, center = NULL, free = NULL) {
     sw <- sqrt(w / sum(w))
     main <- v * sw
     p <- ncol(x)
@@ -25,19 +25,29 @@ angle_problem <- function(x, y, v, w, center = NULL) {
     names(projected) <- c("design", "adjust", "curvature", "scale")
     design <- projected$design
     score <- drop(crossprod(design, outcome$residuals))
+    initial <- NULL
+    if (length(free)) {
+        fit <- stats::.lm.fit(design[, free, drop = FALSE], outcome$residuals)
+        if (fit$rank < length(free))
+            stop("Unpenalized groups are not identifiable in the training sample")
+        initial <- numeric(p * q)
+        initial[free] <- fit$coefficients
+    }
     # Small problems benefit from reusing the Gram matrix along the path.
     gram <- ncol(design) <= min(nrow(design), 512L)
     z <- if (gram) crossprod(design) else design
     list(z = z, gram = gram, times = angle_product(z, gram), score = score,
          p = p, q = q, max = max(group_norms(score, p, q)),
-         curvature = projected$curvature, intercept = outcome$coefficients,
+         initial = initial, curvature = projected$curvature, intercept = outcome$coefficients,
          adjust = projected$adjust, scale = projected$scale)
 }
 
 # Accelerated proximal gradient with backtracking. Check the subgradient
 # conditions separately for active and inactive groups.
 angle_solve <- function(problem, b, lambda, thresh, maxit) {
-    if (problem$max - lambda <= thresh)
+    if (!is.null(problem$penalties) && problem$max == 0 && is.null(problem$initial))
+        return(list(beta = numeric(length(b)), iterations = 0L, kkt = 0))
+    if (is.null(problem$penalties) && problem$max - lambda <= thresh)
         return(list(beta = numeric(length(b)), iterations = 0L, kkt = max(0, problem$max - lambda)))
     # Use the same matrix product as R. In particular, an explicit
     # request for internal multiplication must bypass BLAS.
@@ -61,6 +71,12 @@ angle_solve_r <- function(problem, b, lambda, thresh, maxit) {
     q <- problem$q
     times <- problem$times
     score <- problem$score
+    if (!is.null(problem$penalties)) {
+        ridge <- lambda * problem$penalties$l2[problem$blocks$id]
+        lambda <- lambda * problem$penalties$l1
+        L <- L + max(ridge)
+        if (any(ridge > 0)) times <- function(b) problem$times(b) + ridge * b
+    }
     for (i in seq_len(maxit)) {
         gradient <- times(u) - score
         repeat {
@@ -99,21 +115,35 @@ angle_solve_r <- function(problem, b, lambda, thresh, maxit) {
 }
 
 angle_path <- function(x, y, v, w, grid, relative, thresh, maxit, standardize = FALSE,
-                       groups = NULL) {
+                       groups = NULL, penalties = NULL) {
     # Use one scale per original predictor, shared across simplex directions.
     center <- if (standardize) colMeans(x)
-    problem <- angle_problem(x, y, v, w, center)
-    if (anyDuplicated(groups)) {
-        problem$blocks <- angle_groups(groups, ncol(x), ncol(v))
-        problem$max <- max(block_norms(problem$score, problem$blocks))
+    blocks <- if (anyDuplicated(groups) || !is.null(penalties))
+        angle_groups(groups, ncol(x), ncol(v))
+    free <- if (relative && !is.null(penalties))
+        which(rep(penalties$l1[blocks$id] == 0, ncol(v)))
+    problem <- angle_problem(x, y, v, w, center, free)
+    problem$blocks <- blocks
+    problem$penalties <- penalties
+    b <- numeric(length(problem$score))
+    if (!is.null(blocks) && (relative || is.null(penalties))) {
+        gradient <- -problem$score
+        if (length(free)) {
+            b <- problem$initial
+            gradient <- gradient + problem$times(b)
+        }
+        problem$max <- group_lambda_max(block_norms(gradient, blocks), penalties)
     }
     lambda <- if (relative) grid * problem$max else grid
-    b <- numeric(length(problem$score))
     path <- matrix(0, (ncol(x) + 1L) * ncol(v), length(grid))
     iterations <- integer(length(grid))
     kkt <- numeric(length(grid))
     for (i in seq_along(grid)) {
-        fit <- angle_solve(problem, b, lambda[i], thresh, maxit)
+        if (relative && i == 1L && !is.null(penalties)) {
+            error <- block_kkt(b, gradient, blocks, lambda[i] * penalties$l1)
+            if (error > thresh) stop("Initial group fit failed the optimality check")
+            fit <- list(beta = b, iterations = 0L, kkt = error)
+        } else fit <- angle_solve(problem, b, lambda[i], thresh, maxit)
         b <- fit$beta
         main <- problem$intercept - drop(problem$adjust %*% b)
         slopes <- matrix(b, nrow = ncol(x))
@@ -188,9 +218,15 @@ fit_group_angle <- function(x, y, trt, arms, reference, wts, match.id, common, a
                             family, response, training, ..., lambda = NULL, nlambda = 30L,
                             lambda.min.ratio = 0.01, nfolds = min(10L, nrow(x)), foldid = NULL,
                             standardize = FALSE, thresh = 1e-7, maxit = 5000L, ridge = 1,
-                            score.formula = NULL, group = NULL) {
-    if (!is.logical(standardize) || length(standardize) != 1L || is.na(standardize))
-        stop("standardize must be TRUE or FALSE")
+                            score.formula = NULL, group = NULL, alpha = 1,
+                            penalty.factor = NULL, scale.groups = FALSE) {
+    grouped.scale <- identical(standardize, "group")
+    if (!grouped.scale && (!is.logical(standardize) || length(standardize) != 1L || is.na(standardize)))
+        stop("standardize must be TRUE, FALSE or 'group'")
+    if (!is.logical(scale.groups) || length(scale.groups) != 1L || is.na(scale.groups))
+        stop("scale.groups must be TRUE or FALSE")
+    if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) || alpha <= 0 || alpha > 1)
+        stop("For group angle fits, alpha must be positive and at most 1")
     if (length(list(...))) stop("Unsupported argument for the group angle fit")
     relative <- is.null(lambda)
     if (relative) {
@@ -217,14 +253,27 @@ fit_group_angle <- function(x, y, trt, arms, reference, wts, match.id, common, a
     rownames(vertices) <- as.character(arms)
     v <- vertices[match(trt, arms), , drop = FALSE]
     path <- function(design, y, v, w, offset) {
-        if (family == "gaussian") {
-            if (!is.null(offset)) y <- y - offset
-            angle_path(design$x, y, v, w, grid, relative, thresh, maxit, standardize,
-                       design$groups)
-        } else {
-            canonical_angle_path(design$x, y, v, w, grid, relative, thresh, maxit,
-                                 standardize, design$groups, family, offset, ridge)
+        penalties <- group_penalties(design, alpha, penalty.factor, scale.groups)
+        raw <- design$x
+        if (grouped.scale) {
+            basis <- standardize_groups(raw, design$groups)
+            raw <- basis$x
         }
+        fit <- if (family == "gaussian") {
+            if (!is.null(offset)) y <- y - offset
+            angle_path(raw, y, v, w, grid, relative, thresh, maxit, isTRUE(standardize),
+                       design$groups, penalties)
+        } else {
+            canonical_angle_path(raw, y, v, w, grid, relative, thresh, maxit,
+                                 isTRUE(standardize), design$groups, family, offset, ridge, penalties)
+        }
+        if (grouped.scale) fit$beta <- restore_groups(fit$beta, basis)
+        if (!is.null(penalties)) {
+            fit$alpha <- alpha
+            fit$penalty.factor <- penalties$factor
+            fit$scale.groups <- scale.groups
+        }
+        fit
     }
     model <- list()
     index <- 1L

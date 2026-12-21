@@ -14,6 +14,7 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 ## New features
 
 * `fit.subgroup()` accepts separate `loss`, `model` and `penalty` arguments. `score.options()` lists compatible combinations. Full loss names remain valid.
+* Scalar angle models now allow group elastic net penalties, group-specific penalty factors and standardization within groups for squared error, logistic and Poisson losses.
 * Additive benefit scores now accommodate three or more treatments with shared smoothing parameters across treatment contrasts. `select = "all"` penalizes both smooths and binary covariates.
 * For additive models, `predict()` with `type = "terms"` gives the contribution of each covariate to the estimated benefit score.
 * `create.balancing.function()` estimates energy or entropy balancing weights through WeightIt. `covariate.balance()` now reports optional energy distances between covariate distributions.

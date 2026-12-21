@@ -111,7 +111,7 @@ For the logistic and Poisson corrections, return a matrix of fitted
 means with columns named by treatment. A vector supplies a common
 offset on the link scale. For squared error or outcome weighted
 learning return a common prediction on the response scale. During
-group lasso tuning, functions for a common prediction or offset must
+group penalty tuning, functions for a common prediction or offset must
 accept \code{newx} for prediction in the omitted fold.
 
 For squared error loss, one option is a regression of the outcome on
@@ -243,27 +243,36 @@ For the corrected logistic and Poisson lasso and angle fits, see
 A single \code{lambda} fits a fixed penalty. For the corrected lasso
 \code{ridge} defaults to 1 and \code{alpha} defaults to 1.
 
-For the three scalar group lasso fits, supply a positive \code{lambda}
+For the three scalar fits with group penalties, supply a positive \code{lambda}
 to fit without tuning or a vector to choose by cross-validation.
 With a matrix of predictors and no \code{score.formula}, \code{group}
 gives a group label for each column. Columns with the same label enter
-the penalty jointly. The penalty is \code{lambda} times the sum of the
-group norms on the weighted mean loss scale. For logistic and Poisson
+the penalty jointly. The group lasso (\code{alpha = 1}) penalizes the
+sum of group norms on the weighted mean loss scale. The group elastic
+net (\code{0 < alpha < 1}) also penalizes their squared norms.
+Supply one nonnegative \code{penalty.factor} per group, in order of
+first appearance or named by group label. The default is 1 for each
+group. A zero factor exempts a term from both parts of this penalty.
+At least one factor must be positive. With \code{scale.groups = TRUE}
+we multiply the norm of each group by the square root of its number
+of columns. See \link{method_angle_scalar}. For logistic and Poisson
 losses we also apply a positive ridge penalty to all coefficients
 (\code{ridge = 1} on the summed loss scale). For these two losses,
 \code{lambda = 0} retains only the ridge penalty. See
 \link{method_angle_glm}. By default we use \code{nlambda = 30}
-fractions of the smallest penalty that excludes all covariates, from
+fractions of the smallest penalty that excludes all groups with positive factors, from
 1 to \code{lambda.min.ratio = 0.01} on a log scale. Each training fold
 has its own maximum. Use \code{nfolds} (default 10) or \code{foldid}
 to specify folds. We refit the outcome model in each training fold and
 use the supplied assignment weights throughout tuning. Set
 \code{standardize = TRUE} to center and scale each column of the score
 design by its training mean and sample standard deviation within each
-fit. The default is \code{FALSE}. We report coefficients for the
-unstandardized columns.
+fit. With \code{standardize = "group"} we center the columns and
+transform each group to have identity sample covariance. This requires
+full column rank within each centered group in each training sample.
+The default is \code{FALSE}. We report coefficients for the original columns.
 The group optimality tolerance is \code{thresh = 1e-7}, with
-\code{maxit = 5000} per penalty. The group lasso and linearly corrected regressions use dense matrices.
+\code{maxit = 5000} per penalty. The group fits and linearly corrected regressions use dense matrices.
 
 For the remaining penalized linear fits see \code{\link[glmnet]{cv.glmnet}}.
 For the additive fits see \code{\link[mgcv]{gam}}. Use \code{method.gam}
@@ -328,11 +337,13 @@ vector of transformed outcomes with squared error loss.}
 
 \item{penalty}{For \code{"linear"}, \code{"lasso"} (default),
 \code{"ridge"} or \code{"elastic_net"}. For \code{"angle"},
-\code{"ridge"} (default) or \code{"group_lasso"}. For
+\code{"ridge"} (default), \code{"group_lasso"} or \code{"group_net"}. For
 \code{"multivariate"}, \code{"group_lasso"} (default), \code{"ridge"}
 or \code{"group_net"}. The mixing parameter \code{alpha} defaults to
-0.5 for both mixtures. With a specified penalty, \code{model} may be
-omitted if only one model is compatible with the loss and penalty.}
+0.5 for elastic net penalties. For squared error, \code{penalty = "group_net"}
+alone retains the multivariate fit. Specify \code{model = "angle"} for the
+scalar fit. A \code{group} or \code{score.formula} specification also
+identifies the scalar model.}
 
 \item{screen}{With \code{model = "gam"}, either \code{"none"} (default)
 or \code{"lasso"} for selection of covariates by a linear lasso fit

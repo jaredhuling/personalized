@@ -47,8 +47,10 @@ linear augmentation, \code{"pilot"} or \code{"zero"}.}
 \item{score.formula, group}{As in \code{\link{fit.subgroup}}. Either
 argument restricts the results to scalar angle fits with group penalties.}
 
-\item{alpha}{Mixing parameter between zero and one for linear and
-multivariate fits. The endpoints correspond to ridge and lasso penalties.}
+\item{alpha}{Mixing parameter for the elastic net. Linear and multivariate
+fits allow values from zero (ridge) to one (lasso or group lasso).
+For scalar group penalties use a positive value up to one.
+For scalar ridge fits specify \code{penalty = "ridge"} and omit \code{alpha}.}
 }
 \value{
 A data frame with one row per compatible model and penalty.

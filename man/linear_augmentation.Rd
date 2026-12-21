@@ -92,8 +92,8 @@ grid has \code{nlambda = 12} values equally spaced on the log scale
 from the sample size to 0.1. The original covariates are unscaled.
 
 With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle},
-\code{lambda} controls the group penalty and \code{ridge} the quadratic
-penalty. The defaults for the penalty sequence and folds are those for
+\code{lambda} controls the group penalty and \code{ridge} the additional
+stabilization penalty. The defaults for the penalty sequence and folds are those for
 \code{sq_loss_group_angle}. Validation uses the original canonical loss.
 See \link{method_angle_glm}.
 

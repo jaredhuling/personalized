@@ -15,8 +15,9 @@ test_that("score options reflect treatment, weighting and augmentation restricti
     expect_setequal(tab$model, c("angle", "linear"))
     expect_equal(score.options(1:3, loss = "logistic", penalty = "group_lasso")$id,
                  "logistic_loss_group_angle")
-    expect_equal(score.options(1:3, loss = "squared", score.formula = ~ u)$id,
-                 "sq_loss_group_angle")
+    terms <- score.options(1:3, loss = "squared", score.formula = ~ u)
+    expect_identical(unique(terms$id), "sq_loss_group_angle")
+    expect_identical(terms$penalty, c("group_lasso", "group_net"))
     expect_equal(score.options(loss = "sq_loss_angle", alpha = .3)$penalty, "group_net")
     expect_error(score.options(n.trts = 2.5), "integer")
     expect_error(score.options(two, n.trts = 2), "trt or n.trts")

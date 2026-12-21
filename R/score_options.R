@@ -8,6 +8,10 @@ score_catalogue <- local({
                 c("group_lasso", "ridge", "group_net")
             alpha <- c(1, 0, 0.5)
         }
+        if (model == "angle" && penalty == "group_lasso") {
+            penalty <- c("group_lasso", "group_net")
+            alpha <- c(1, 0.5)
+        }
         methods <- if (arms == "3+" || startsWith(loss, "owl_")) "weighting" else "both"
         data.frame(loss, model, penalty, screen, flip, arms, methods, id, alpha,
                    correction = loss %in% c("logistic", "poisson") && model != "gam",
@@ -89,8 +93,10 @@ check_score_design <- function(n.trts, method, weights, target, correction) {
 #' linear augmentation, \code{"pilot"} or \code{"zero"}.
 #' @param score.formula,group As in \code{\link{fit.subgroup}}. Either
 #' argument restricts the results to scalar angle fits with group penalties.
-#' @param alpha Mixing parameter between zero and one for linear and
-#' multivariate fits. The endpoints correspond to ridge and lasso penalties.
+#' @param alpha Mixing parameter for the elastic net. Linear and multivariate
+#' fits allow values from zero (ridge) to one (lasso or group lasso).
+#' For scalar group penalties use a positive value up to one.
+#' For scalar ridge fits specify \code{penalty = "ridge"} and omit \code{alpha}.
 #' @return A data frame with one row per compatible model and penalty.
 #' \code{id} is the full loss name. \code{arms} gives the number of
 #' treatments and \code{methods} indicates whether both weighting and
@@ -174,6 +180,7 @@ score.options <- function(trt = NULL, n.trts = NULL, loss = NULL, model = NULL,
 # The mixing parameter distinguishes penalties with the same full name.
 # The underlying fit retains it even with retcall = FALSE.
 score_alpha <- function(fit) {
+    if (endsWith(fit$loss, "_group_angle")) return(fit$model$alpha)
     if (inherits(fit$model, "corrected_lasso")) return(as.numeric(fit$model$alpha))
     if (inherits(fit$model, "cv.glmnet") &&
         (endsWith(fit$loss, "_lasso") || fit$loss == "sq_loss_angle")) {
@@ -213,9 +220,13 @@ resolve_score <- function(n.trts, loss, model, penalty, method, screen, flip, se
              ". Available models for this loss and design are ", paste(labels, collapse = ", "),
              ". See score.options().")
     }
+    # Preserve the original squared-error shorthand for the multivariate fit.
+    if (is.null(model) && identical(penalty, "group_net") && "multivariate" %in% fits$model)
+        fits <- fits[fits$model == "multivariate", ]
     choices <- unique(fits$model)
     if (length(choices) > 1L) {
-        if (is.null(penalty) && is.null(alpha) && "linear" %in% choices)
+        if (is.null(penalty) && "linear" %in% choices &&
+            (is.null(alpha) || loss %in% c("logistic", "poisson")))
             fits <- fits[fits$model == "linear", ]
         else stop("More than one formulation matches. Specify model = ",
                   paste(shQuote(choices), collapse = " or "), ".")
@@ -223,8 +234,8 @@ resolve_score <- function(n.trts, loss, model, penalty, method, screen, flip, se
     if (is.null(flip)) fits <- fits[!fits$flip, ]
     if (is.null(screen)) fits <- fits[fits$screen != "lasso", ]
     if (nrow(fits) > 1L) {
-        default <- switch(fits$model[1L], linear = "lasso", angle = "ridge",
-                          multivariate = "group_lasso")
+        default <- switch(fits$model[1L], linear = "lasso", multivariate = "group_lasso",
+                          angle = if ("ridge" %in% fits$penalty) "ridge" else "group_lasso")
         fits <- fits[fits$penalty == default, ]
     }
     stopifnot(nrow(fits) == 1L)

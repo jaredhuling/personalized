@@ -310,6 +310,26 @@ The table gives the number of design columns for each candidate term. We estimat
 
 The [group lasso](https://doi.org/10.1111/j.1467-9868.2007.00627.x) allows the entire spline to be excluded from the fitted score. The additional ridge penalty on all coefficients ensures a finite minimizer of the corrected loss. With `poisson_loss_group_angle` the same grouping applies and `treatment.effects()` gives differences in mean counts. See the [methods vignette](methods.html#angle-glm) for the two penalties and the validation criteria.
 
+### Penalties for individual terms {#penalties-by-term}
+
+Suppose that the second and third covariates are of particular interest and that we wish to retain both main terms regardless of whether we select their interaction. We set the penalty factors for `V2` and `V3` to zero and assign a factor of one to each remaining term. With the [group elastic net](methods.html#group-net) we estimate the following model.
+
+```{r penalties-by-term-fit}
+terms <- unique(rule$model$groups)
+factors <- setNames(rep(1, length(terms)), terms)
+factors[c("V2", "V3")] <- 0
+set.seed(261)
+net <- fit.subgroup(x, event, trt, propensity.func = ps, target = "overlap",
+                    loss = "logistic", model = "angle", penalty = "group_net",
+                    alpha = 0.5, augment.func = prob, penalty.factor = factors,
+                    score.formula = ~ V2 * V3 + splines::ns(V4, df = 3) + V5 + V6,
+                    standardize = "group", nfolds = 3, nlambda = 10)
+net$model$penalty.factor
+net$arm.coefficients
+```
+
+The two main terms remain subject to the additional ridge penalty for logistic loss. The product `V2:V3` can be excluded. With `standardize = "group"` the penalty on the spline depends on the variation in its fitted contribution across patients. The reported coefficients correspond to the original basis.
+
 # Additive treatment comparisons {#additive-comparisons}
 
 For a second example, consider a randomized study with a continuous baseline marker $U$ and an indicator $B$ of prior treatment. Suppose that the conditional mean differences relative to treatment 1 are
