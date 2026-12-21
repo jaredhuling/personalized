@@ -121,6 +121,13 @@ fit_gam <- function(x, y, trt, n.trts, wts, family, match.id, trt.multiplier,
     colnames(design) <- variables
     distinct <- apply(design, 2L, function(v) length(unique(v)))
     linear <- distinct <= 2L
+    if (identical(args[["select"]], "all")) {
+        args$select <- TRUE
+        # The first column represents the treatment main effect.
+        binary <- variables[selected != 1L & distinct == 2L]
+        if (length(binary))
+            args$paraPen <- stats::setNames(lapply(binary, function(v) list(matrix(1))), binary)
+    }
     terms <- variables
     terms[!linear] <- sprintf("s(%s, by = multiplier, k = %d)", variables[!linear],
                                pmin(10L, distinct[!linear]))

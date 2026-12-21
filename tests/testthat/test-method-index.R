@@ -35,6 +35,13 @@ test_that("each loss has a help topic, references and an entry in both indexes",
         losses <- sub("^\\| \\[`([^`]+)`.*", "\\1", rows)
         sections <- sub("^.*\\]\\(#([a-z-]+)\\).*", "\\1", rows)
         expect_equal(sort(losses), sort(all_losses))
+        fields <- strsplit(rows, "|", fixed = TRUE)
+        arms <- trimws(vapply(fields, "[", character(1), 4L))
+        methods <- trimws(vapply(fields, "[", character(1), 5L))
+        options <- score.options()
+        ids <- match(losses, options$id)
+        expect_equal(arms, options$arms[ids])
+        expect_equal(methods, ifelse(options$methods[ids] == "both", "W, A", "W"))
         expect_true(all(paste0("{#", sections, "}") %in%
                             sub("^.* ", "", grep("^## ", lines, value = TRUE))))
         for (i in seq_along(rows)) {

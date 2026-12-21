@@ -65,9 +65,9 @@ trt <- as.factor(paste0("Trt_", trt.num))
 
 # simulate response
 
-# effect of treatment 1 relative to treatment 3
+# conditional mean under treatment 1 minus the average across treatments
 delta1 <- 2 * (0.5 + x[,2] - 2 * x[,3]  )
-# effect of treatment 2 relative to treatment 3
+# conditional mean under treatment 2 minus the average across treatments
 delta2 <- (0.5 + x[,6] - 2 * x[,5] )
 
 # main covariate effects with nonlinearities
@@ -238,7 +238,7 @@ rd <- fit.subgroup(x, y, trt, propensity.func = ps, augment.func = g,
 head(treatment.effects(rd)$delta)
 ```
 
-For binary and count outcomes we can also use simplex coding in the modified covariates regression in Section 2.4 of [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05). For the logistic loss see [Qi et al. (2020, equations 18 and 22)](https://doi.org/10.1080/01621459.2018.1529597). In `personalized` we use a scalar response and a ridge penalty for both losses. The corresponding options are `logistic_loss_angle` and `poisson_loss_angle`. In these models a difference between arm scores is on the scale of the linear predictor. We use `treatment.effects()` to obtain differences on the outcome scale.
+For binary and count outcomes we can also use simplex coding in the modified covariates regression in Section 2.4 of [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05). For the logistic loss see [Qi et al. (2020, equations 18 and 22)](https://doi.org/10.1080/01621459.2018.1529597). The options `logistic_loss_angle` and `poisson_loss_angle` use a ridge penalty. The corresponding options for joint selection of treatment effect modifiers are `logistic_loss_group_angle` and `poisson_loss_group_angle`. In these models a difference between arm scores is on the scale of the linear predictor. We use `treatment.effects()` to obtain differences on the outcome scale.
 
 ## Estimation of risk differences with linear augmentation
 
@@ -277,7 +277,8 @@ We leave the treatment main effects $\beta_0$ unpenalized. Since the units in wh
 ```{r group-angle}
 set.seed(466)
 group.fit <- fit.subgroup(x, y, trt, propensity.func = ps, augment.func = g,
-                          loss = "sq_loss_group_angle", target = "overlap",
+                          loss = "squared", model = "angle",
+                          penalty = "group_lasso", target = "overlap",
                           standardize = TRUE, nfolds = 3)
 group.fit$model$lambda.min
 beta <- group.fit$arm.coefficients[-1, , drop = FALSE]
@@ -287,3 +288,24 @@ beta[rowSums(abs(beta)) > 0, , drop = FALSE]
 Each row gives the coefficients for a selected covariate on its original scale. The difference between two columns gives the estimated change in the treatment contrast per unit increase in the covariate, holding the remaining covariates fixed.
 
 To select the penalty we minimize the weighted mean squared prediction error for the treatment each patient received. We refit the outcome regression on each training sample and predict the common mean for patients in the corresponding validation fold. The treatment weights are held fixed during tuning. A user-supplied augmentation function must accept `newx` for these predictions. If we specify a single positive `lambda`, the penalty is fixed and we only need the common mean for the patients used to fit the rule.
+
+## Nonlinear treatment contrasts for a binary outcome
+
+In the example above, the fourth covariate has a quadratic effect on the conditional mean of the continuous outcome under all three treatments. This effect cancels from differences in conditional means. After dichotomizing the outcome at zero, however, the probability of exceeding zero depends on how close the mean is to zero. Thus the risk difference between two treatments can vary with the fourth covariate.
+
+We allow this dependence to vary smoothly by including a natural cubic spline in `V4`, the fourth column of `x`. We also include the product of the second and third covariates. The spline has three basis functions. With three treatments the six coefficients of these basis functions constitute a single group, and the two coefficients of the product constitute another group.
+
+```{r nonlinear-group}
+set.seed(261)
+rule <- fit.subgroup(x, event, trt, propensity.func = ps, target = "overlap",
+                     loss = "logistic", penalty = "group_lasso", augment.func = prob,
+                     score.formula = ~ V2 * V3 + splines::ns(V4, df = 3) + V5 + V6,
+                     standardize = TRUE, nfolds = 3, nlambda = 10)
+rule$model$lambda.min
+table(rule$model$groups)
+head(treatment.effects(rule, newx = x)$delta)
+```
+
+The table gives the number of design columns for each candidate term. We estimate the spline knots in each training sample and use those knots for the patients omitted from that sample. The models for the treatment probabilities and the outcome use all ten original covariates. The last two columns of output give the estimated risk differences for treatments 2 and 3 relative to treatment 1.
+
+The [group lasso](https://doi.org/10.1111/j.1467-9868.2007.00627.x) allows the entire spline to be excluded from the fitted score. The additional ridge penalty on all coefficients ensures a finite minimizer of the corrected loss. With `poisson_loss_group_angle` the same grouping applies and `treatment.effects()` gives differences in mean counts. See the [methods vignette](methods.html#angle-glm) for the two penalties and the validation criteria.

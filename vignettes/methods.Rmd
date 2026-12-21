@@ -75,7 +75,9 @@ In the table below, `fit` is the object returned by `fit.subgroup()` and `newx` 
 
 # Index of methods {#index}
 
-In `fit.subgroup()`, `method` specifies how we account for treatment assignment and `loss` specifies both the criterion we minimize and the form of the benefit score. For example, `logistic_loss_lasso` and `logistic_loss_xgboost` use logistic loss for a binary outcome. The first uses a linear score and the second a sum of trees. With `owl_logistic_loss_lasso` the classification outcome is the treatment received. We can use this last approach even when the observed outcome is continuous.
+In `fit.subgroup()`, `method` specifies how we account for treatment assignment, `loss` specifies the criterion for estimation and `model` specifies the form of the benefit score. For example, for a binary outcome we can use `loss = "logistic"` with either a linear score (`model = "linear"`) or a sum of trees (`model = "xgboost"`). With `loss = "owl_logistic"` we classify patients according to the treatment received, with weights that depend on the outcome. In this case the outcome can be continuous.
+
+We can also specify a fitting procedure by its full name in the first column of the table. For example, `loss = "logistic_loss_lasso"` gives the linear logistic fit with the default lasso penalty. The [choice of penalty](#penalties) can change the fit even when the full name is the same.
 
 The last column indicates the quantity we can estimate from the fitted score under the assumptions given for each method. A [mean difference](#scale) may require a transformation of the fitted score. A [reward ratio](#owl-logistic) compares the means of the shifted outcomes used in fitting. A [hazard ratio](#cox) requires a proportional hazards model. For methods labeled *Decision only*, we use the score to select a treatment and estimate [effects within the resulting subgroups](#subgroups) separately.
 
@@ -109,10 +111,33 @@ The last column indicates the quantity we can estimate from the fitted score und
 }
 </style>
 
+```{r method-filters, include=FALSE}
+# Each full name can have several penalties.
+choices <- score.options()
+filter_options <- function(field) {
+    values <- setdiff(unique(choices[[field]]), "")
+    paste(vapply(values, function(value) {
+        rows <- choices[choices[[field]] == value, ]
+        ids <- paste(unique(rows$id), collapse = " ")
+        # Indicate the extra argument needed when using a full name.
+        controls <- ""
+        if (field == "penalty") {
+            extra <- !is.na(rows$alpha) & rows$alpha != 1
+            if (any(extra)) controls <- sprintf(' data-alpha="%s" data-mixed="%s"',
+                unique(rows$alpha[extra]), paste(rows$id[extra], collapse = " "))
+        }
+        sprintf('<option data-ids="%s"%s>%s</option>', ids, controls, value)
+    }, character(1)), collapse = "")
+}
+```
+
 <div id="method-options" hidden>
 <label>Outcome <select id="outcome-type"><option value="">All</option><option>Continuous</option><option>Binary</option><option>Count</option><option>Survival</option><option value="User defined">User defined</option></select></label>
 <label>Treatments <select id="arm-count"><option value="">All</option><option value="2">Two</option><option value="3">Three or more</option></select></label>
 <label>Method <select id="fit-method"><option value="">All</option><option value="W">Weighting</option><option value="A">A-learning</option></select></label>
+<label>Loss <select id="fit-loss"><option value="">All</option>`r filter_options("loss")`</select></label>
+<label>Model <select id="fit-model"><option value="">All</option>`r filter_options("model")`</select></label>
+<label>Penalty <select id="fit-penalty"><option value="">All</option>`r filter_options("penalty")`</select></label>
 <label>Interpretation <select id="effect-type"><option value="">All</option><option>Mean difference</option><option>Reward ratio</option><option>Decision only</option><option>Hazard ratio</option><option>User defined</option></select></label>
 <button type="button" id="clear-methods">Reset</button>
 <span id="method-count" role="status"></span>
@@ -120,7 +145,7 @@ The last column indicates the quantity we can estimate from the fitted score und
 
 <div id="loss-list">
 
-| Loss | Outcome | Treatments | Method | Interpretation |
+| Full name | Outcome | Treatments | Method | Interpretation |
 |:-----|:--------|:----------:|:------:|:---------------|
 | [`sq_loss_lasso`](#lasso) | Numeric | 2+ | W, A | Mean difference |
 | [`logistic_loss_lasso`](#lasso) | Binary | 2+ | W, A | Mean difference |
@@ -147,7 +172,9 @@ The last column indicates the quantity we can estimate from the fitted score und
 | [`sq_loss_rd_angle`](#angle-scalar) | Numeric | 3+ | W | Mean difference |
 | [`sq_loss_group_angle`](#angle-scalar) | Numeric | 3+ | W | Mean difference |
 | [`logistic_loss_angle`](#angle-glm) | Binary | 3+ | W | Mean difference |
+| [`logistic_loss_group_angle`](#angle-glm) | Binary | 3+ | W | Mean difference |
 | [`poisson_loss_angle`](#angle-glm) | Count | 3+ | W | Mean difference |
+| [`poisson_loss_group_angle`](#angle-glm) | Count | 3+ | W | Mean difference |
 | [`custom`](#custom) | User defined | 2 | W, A | User defined |
 
 </div>
@@ -156,6 +183,8 @@ The last column indicates the quantity we can estimate from the fitted score und
 (function () {
   var rows = document.querySelectorAll('#loss-list tbody tr');
   rows.forEach(function (row) {
+    row.dataset.id = row.cells[0].textContent.trim();
+    row.cells[0].appendChild(document.createElement('div')).className = 'mixing';
     row.dataset.treatments = row.cells[2].textContent.trim();
     row.dataset.methods = row.cells[3].textContent.trim();
   });
@@ -163,8 +192,18 @@ The last column indicates the quantity we can estimate from the fitted score und
   var arms = document.getElementById('arm-count');
   var method = document.getElementById('fit-method');
   var effect = document.getElementById('effect-type');
+  var options = ['fit-loss', 'fit-model', 'fit-penalty'].map(function (id) {
+    return document.getElementById(id);
+  });
+  var fields = [outcome, arms, method, effect].concat(options);
   function filterMethods() {
     var n = 0;
+    var penalty = document.getElementById('fit-penalty');
+    var spec = penalty.options[penalty.selectedIndex].dataset;
+    var mixed = (spec.mixed || '').split(' ');
+    var matches = options.filter(function (field) { return field.value; }).map(function (field) {
+      return field.options[field.selectedIndex].dataset.ids.split(' ');
+    });
     rows.forEach(function (row) {
       var y = row.cells[1].textContent.trim().replace(/\s+/g, ' ');
       var k = row.dataset.treatments;
@@ -176,20 +215,23 @@ The last column indicates the quantity we can estimate from the fitted score und
         (!effect.value || effect.value === row.cells[4].textContent.trim().replace(/\s+/g, ' ')) &&
         (!arms.value || k === '2+' || k.charAt(0) === arms.value) &&
         (!method.value || m.includes(method.value)) &&
+        matches.every(function (ids) { return ids.includes(row.dataset.id); }) &&
         !(arms.value === '3' && method.value === 'A');
+      row.querySelector('.mixing').textContent = mixed.includes(row.dataset.id) ?
+        'alpha = ' + spec.alpha : '';
       row.hidden = !eligible;
       if (eligible) n++;
     });
     document.getElementById('method-count').textContent =
       arms.value === '3' && method.value === 'A' ? 'A-learning requires two treatments.' :
-      n + ' of ' + rows.length + ' losses shown' +
+      n + ' of ' + rows.length + ' fitting procedures shown' +
       (method.value === 'A' ? ' for two treatments' : '');
   }
-  [outcome, arms, method, effect].forEach(function (field) {
+  fields.forEach(function (field) {
     field.addEventListener('change', filterMethods);
   });
   document.getElementById('clear-methods').addEventListener('click', function () {
-    outcome.value = arms.value = method.value = effect.value = '';
+    fields.forEach(function (field) { field.value = ''; });
     filterMethods();
   });
   filterMethods();
@@ -199,6 +241,26 @@ The last column indicates the quantity we can estimate from the fitted score und
 
 The links in the first column lead to the fitting procedures. See also [penalty choices](#penalties), [propensity score specification](#propensity) and [outcome augmentation](#augmentation). In R, `?personalized_methods` gives the help index and each loss has a help topic, e.g., `?sq_loss_group_angle`. For logistic and Poisson losses the choice of [linear augmentation](#augmentation) applies to the lasso, angle-based methods and boosted trees.
 
+## Specification of the benefit score {#specification}
+
+The function `score.options()` lists the available combinations of losses, models and penalties. For example, suppose that there are three treatments and we wish to use the logistic loss. We can supply either the vector of treatment assignments `trt` or the number of treatments `n.trts`.
+
+```{r logistic-options}
+fits <- score.options(n.trts = 3, loss = "logistic")
+fits[c("model", "penalty", "id", "alpha")]
+```
+
+The first three rows correspond to the same full name (`id`). With `model = "linear"`, the lasso, ridge and elastic net penalties correspond to `alpha = 1`, `alpha = 0` and `0 < alpha < 1`, respectively. The default for `penalty = "elastic_net"` is `alpha = 0.5`. For example, `loss = "logistic", model = "linear", penalty = "ridge"` and `loss = "logistic_loss_lasso", alpha = 0` specify the same fit. A missing value of `alpha` indicates that the fitting procedure does not use this mixing parameter.
+
+Only the [scalar angle model](#angle-glm) allows a group lasso with logistic loss. Thus `loss = "logistic", penalty = "group_lasso"` suffices to identify the model. With squared error loss, two models allow a group lasso.
+
+```{r group-options}
+fits <- score.options(n.trts = 3, loss = "squared", penalty = "group_lasso")
+fits[c("model", "id")]
+```
+
+With `model = "angle"` we fit the [scalar model](#angle-scalar) to the observed outcome. With `model = "multivariate"` we fit a [multivariate model](#angle-multivariate) to a vector formed by multiplying the outcome by the treatment coding vector. Both yield estimates of conditional mean differences. The two criteria can give different fitted scores, so the choice of model is required in this case. With `score.formula`, only the scalar group lasso is available.
+
 ## Models and penalties {#penalties}
 
 A penalty limits the size or number of fitted coefficients. The tuning parameter $\lambda$ determines the extent of penalization. With the lasso, some coefficients may be estimated to be exactly zero. A ridge penalty shrinks the estimates toward zero and generally retains all of the covariates. With several treatments we can select the coefficients for a covariate jointly using a [group lasso](#groups).
@@ -206,11 +268,12 @@ A penalty limits the size or number of fitted coefficients. The tuning parameter
 | Model for the benefit score | Default form of regularization |
 |:--|:--|
 | [Linear benefit scores](#lasso), [linear logistic classification](#owl-logistic) and [Cox regression](#cox) with `_lasso` | Lasso on individual coefficients. The `alpha` argument allows a mixture of lasso and ridge penalties. |
-| [Additive benefit scores](#gam) or additive classification | Smoothing penalties. With `_lasso_gam` we first select covariates by the lasso. |
+| [Additive benefit scores](#gam) or additive classification | Smoothing penalties. Optional selection of smooths and binary covariates during fitting (`select`) and linear screening before fitting (`screen`). |
 | [Boosted trees](#xgboost) | Tree depth, learning rate and number of boosting iterations |
 | [Multivariate squared error](#angle-multivariate) and [scalar squared error with `sq_loss_group_angle`](#angle-scalar) | Group lasso on the coefficients of each covariate across treatments |
-| [Scalar squared error with `sq_loss_rd_angle`](#angle-scalar) and [angle-based logistic and Poisson losses](#angle-glm) | Ridge on treatment by covariate interactions |
-| [Linear augmentation](#corrected-penalties) of logistic and Poisson losses | Lasso on the slopes and ridge on all coefficients for `_lasso`. Ridge on all coefficients for `_angle`. |
+| [Scalar squared error with `sq_loss_rd_angle`](#angle-scalar) and [`logistic_loss_angle` and `poisson_loss_angle`](#angle-glm) | Ridge on treatment by covariate interactions. With linear augmentation of logistic or Poisson loss the penalty includes treatment main effects. |
+| [Logistic and Poisson losses with `_group_angle`](#angle-glm) | Group lasso on the coefficients of each term across treatments and ridge on all coefficients |
+| [Linear augmentation](#corrected-penalties) of logistic and Poisson losses with `_lasso` | Lasso on the slopes and ridge on all coefficients |
 | [Support vector machines](#owl-hinge) | Penalty on the complexity of the decision function relative to the hinge loss |
 
 We use cross-validation to select many of the tuning parameters. In cross-validation we partition the data into folds, fit the model omitting each fold in turn and evaluate the criterion on the omitted observations. A small prediction error for the chosen loss need not imply a large improvement in the value of the treatment rule. For example, fitting a large treatment effect more accurately may have little effect on treatment choice if the estimated sign remains the same.
@@ -273,20 +336,32 @@ If each weighted treatment group represents the target covariate distribution, t
 
 The component `covariate.balance(fit)$by.treatment` gives the difference between each treatment mean and the corresponding target mean before and after weighting. The component `pairwise` gives differences between treatments. The weighted means in two treatment groups may agree with each other and both differ from the target mean. We standardize all differences for a covariate by its unweighted sample standard deviation among the patients included in the comparison. For a constant covariate we report only the unstandardized differences. See the [example with a discrete covariate](#balance-example).
 
-### Computation of the weights
+For example, suppose two covariates each take the values $-1$ and $1$ with equal frequency in each treatment group. In the first group the two covariates always agree, and in the second they always differ. All differences in covariate means are zero, although the two groups have no covariate profiles in common. The difference in the mean of the product of the two covariates is 2.
 
-For a single fit, `weights` can be a vector or a function of the covariates and treatment assignments. The following function uses [energy balancing in WeightIt](https://ngreifer.github.io/WeightIt/reference/method_energy.html) for the full sample. It returns the convergence status along with the weights. Some optimizers return finite weights even when optimization fails. If the function returns `converged = FALSE`, estimation stops.
+With `energy = TRUE` we compare the joint covariate distributions using the empirical energy distance. Let $u$ and $v$ be vectors of masses on the observed patients, each normalized to sum to one. Let $D_{ij}$ be the Euclidean distance between the covariates for patients $i$ and $j$ after dividing each nonconstant covariate by its sample standard deviation. The energy distance $-(u-v)^\top D(u-v)$ is zero if and only if the two empirical distributions agree. The distance matrix requires storage proportional to the square of the sample size.
+
+```{r joint-balance}
+z <- cbind(x1 = c(-1, 1, -1, 1), x2 = c(-1, 1, 1, -1))
+a <- c(0, 0, 1, 1)
+covariate.balance(z, a, formula = ~ x1 * x2)$pairwise
+covariate.balance(z, a, energy = TRUE)$energy$pairwise
+```
+
+### Energy and entropy balancing
+
+The function `create.balancing.function()` uses [WeightIt](https://ngreifer.github.io/WeightIt/) to estimate weights for two or more treatments. The two methods differ in the features of the covariate distribution used to determine the weights.
+
+* With [energy balancing](https://doi.org/10.1515/jci-2022-0029) (`"energy"`) we minimize a sum of energy distances from the weighted treatment groups to the full sample, with a quadratic penalty on the weights. Increasing `lambda` in `create.balancing.function()` places more emphasis on limiting weight variability. The option `improved = TRUE` adds distances between each pair of weighted treatment groups. This implementation uses equal target masses and requires `osqp`.
+* With [entropy balancing](https://doi.org/10.1093/pan/mpr025) (`"ebal"`) we require equality of the weighted means of the specified functions of the covariates and the corresponding target means, up to numerical tolerance. Among weights satisfying these constraints, we minimize relative entropy with respect to the sampling weights. The default target is the full sample. With `target.weights` the sampling weights are proportional to $b_i$. Adding constraints can increase weight variability or make the constraints infeasible.
+
+For example, to balance age, baseline blood pressure and their product, we can use the same formula for estimation and assessment of balance. The formula for the weights can differ from the model for the benefit score.
 
 ```r
-energy <- function(x, trt) {
-    ans <- WeightIt::weightit(treatment ~ ., data = data.frame(treatment = trt, x),
-                              method = "energy", estimand = "ATE",
-                              include.obj = TRUE, adaptive_rho = FALSE)
-    list(weights = ans$weights,
-         converged = identical(ans$obj$info$status, "solved"))
-}
-energy.fit <- fit.subgroup(x, y, trt, weights = energy)
-covariate.balance(energy.fit)$by.treatment
+terms.to.balance <- ~ age * bp
+balance <- create.balancing.function("ebal", formula = terms.to.balance)
+fit <- fit.subgroup(x, y, trt, weights = balance)
+covariate.balance(fit, formula = terms.to.balance)$by.treatment
+covariate.balance(fit, energy = TRUE)$energy$by.treatment
 ```
 
 We compute one set of weights from all covariates and treatment assignments in the fitting sample. The outcomes play no role in this calculation. We can [cross-fit an outcome regression](#augmentation-model) for augmentation while holding these weights fixed. A-learning and the correction at zero for logistic and Poisson losses require assignment probabilities. With balancing weights we can use the pilot correction for either loss.
@@ -406,7 +481,15 @@ With `sq_loss_gam`, `logistic_loss_gam` and `poisson_loss_gam` we model $f(x)=\b
 
 We fit a smooth function for each continuous covariate and a linear term for each binary covariate. A smoothing penalty limits the curvature of the fitted function. The argument `method.gam` specifies the smoothing parameter selection method in `mgcv`, e.g., `"REML"` for restricted maximum likelihood. See [Wood (2004)](https://doi.org/10.1198/016214504000000980).
 
-The corresponding `_lasso_gam` options first select covariates by fitting a linear score with a lasso penalty. Screening reduces the number of smooth functions to estimate. It can also exclude a covariate whose association with benefit is nonlinear. For example, if treatment 1 is preferable at both extremes of a symmetrically distributed covariate and treatment 0 is preferable near the middle, the linear association may be negligible.
+### Selection of treatment effect modifiers
+
+The usual smoothing penalty leaves a linear function of the covariate unpenalized. Thus a large smoothing parameter can result in an approximately linear contribution to the score. With `select = TRUE`, a [second penalty](https://doi.org/10.1016/j.csda.2011.02.004) on the unpenalized component allows the entire smooth to shrink toward zero. This option leaves the coefficients of binary covariates unpenalized.
+
+With `select = "all"`, we also apply a [quadratic penalty](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/gam.models.html) $\lambda_j \beta_j^2$ to the coefficient $\beta_j$ of each binary covariate $j$. We estimate a separate smoothing parameter $\lambda_j$ for each such covariate. The treatment main effect $\beta_0$ remains unpenalized. A fitted contribution can be negligible even though the coefficient is nonzero.
+
+With `screen = "lasso"` (the `_lasso_gam` options), we first select covariates by fitting a linear score with a lasso penalty. Screening reduces the number of smooth functions to estimate. It can also exclude a covariate whose association with benefit is nonlinear. For example, if treatment 1 is preferable at both extremes of a symmetrically distributed covariate and treatment 0 is preferable near the middle, the linear association may be negligible. When both `screen` and `select` are specified, only covariates retained by the linear fit enter the additive model.
+
+For comparisons with and without screening, the argument `gamma` in `mgcv::gam()` also affects the amount of smoothing. Its default in `fit.subgroup()` is 1 without screening and $\sqrt{(p+1)/(s+1)}$ with screening, where $p$ is the number of candidate covariates and $s$ is the number of smooths retained. Specifying `gamma = 1` in both fits holds this aspect of the fitting criterion fixed.
 
 ## Gradient boosted trees {#xgboost}
 
@@ -473,9 +556,17 @@ $$\begin{pmatrix}
 \beta_{\mathrm{BP},1} & \beta_{\mathrm{BP},2} & \beta_{\mathrm{BP},3}
 \end{pmatrix}.$$
 
-Each row is a group. The [group lasso penalty of Yuan and Lin (2006)](https://doi.org/10.1111/j.1467-9868.2005.00532.x) is proportional to $\sum_j\|\beta_j\|_2$, the sum of the Euclidean lengths of the rows. If the first row is zero, age drops out of all treatment contrasts in the score. A retained row may still yield a zero contrast for a particular pair of treatments. Each column of `x` defines a separate group, including each indicator column representing a categorical variable.
+Each row is a group. The [group lasso penalty of Yuan and Lin (2006)](https://doi.org/10.1111/j.1467-9868.2005.00532.x) is proportional to $\sum_j\|\beta_j\|_2$, the sum of the Euclidean lengths of the rows. If the first row is zero, age drops out of all treatment contrasts in the score. A retained row may still yield a zero contrast for a particular pair of treatments. By default each column of `x` defines a separate group.
 
-Ridge regression penalizes the sum of the squared row lengths. It can be useful if many covariates have small effects on the contrasts. Both penalties leave the treatment main effects $\beta_0$ unpenalized and are unchanged by rotating the simplex. The same grouping applies to the coefficient vectors in the multivariate model for $G$.
+Ridge regression penalizes the sum of the squared row lengths. It can be useful if many covariates have small effects on the contrasts. For squared error both penalties leave the treatment main effects $\beta_0$ unpenalized and are unchanged by rotating the simplex. The same grouping applies to the coefficient vectors in the multivariate model for $G$.
+
+### Nonlinear benefit scores and interactions {#score-terms}
+
+In the three scalar fits with `_group_angle`, a group can contain several columns. For example, with `score.formula = ~ splines::ns(age, df = 3) * stage` we use a natural cubic spline in age, a linear term for stage and their interaction. The three spline basis functions for age form a single group. With four treatments this group contains nine coefficients. The interaction is a separate group and can be selected even if a main effect is excluded.
+
+Let $B_j$ contain the rows of coefficients for term $j$. The group penalty is $\lambda\sum_j\|B_j\|_F$, where $\|B_j\|_F$ is the square root of the sum of the squared coefficients in the group. This penalty can exclude a curve from all comparisons. It does not penalize the curvature of the fitted function. The choice of basis, its dimension and the units of its columns can affect selection. For a matrix of prespecified predictors, the `group` argument assigns a label to each column. For example, `group = c(1, 2, 2)` groups the last two columns, as for indicators of two levels of a three-level covariate.
+
+We construct the basis in each training sample and use the same knots and boundary knots for prediction in the omitted fold. After fitting, `predict()` takes the original covariates. The propensity score model, balancing weights and outcome regression use the original covariates unless specified separately.
 
 ## Multivariate least squares {#angle-multivariate}
 
@@ -519,9 +610,17 @@ The two estimates can differ in a sample. Each observation contributes to the er
 
 ## Logistic and Poisson losses {#angle-glm}
 
-With `logistic_loss_angle` and `poisson_loss_angle` we use the scalar predictor $g(x)+v_a^\top F(x)$ for treatment $a$ and replace squared error by [logistic or Poisson loss](#scale). The fitted score columns estimate differences on the linear predictor scale. For a risk difference or a difference in mean counts, `treatment.effects(fit)$delta` applies the [transformation for centered scores](#contrasts). A nonzero common offset enters that transformation.
+For binary and count outcomes we use the scalar predictor $g(x)+v_a^\top F(x)$ for treatment $a$ and replace squared error by [logistic or Poisson loss](#scale). The fitted score columns estimate differences on the linear predictor scale. For a risk difference or a difference in mean counts, `treatment.effects(fit)$delta` applies the [transformation for centered scores](#contrasts). A nonzero common offset enters that transformation.
 
-We use a ridge penalty on the interaction coefficients. The treatment main effects are unpenalized unless we use [linear augmentation](#corrected-penalties). Scaling each modified column separately would change the relative scales of the simplex coordinates. We therefore leave these columns unscaled. When units differ substantially, we can scale the original predictors using the training sample and apply the same transformation to future observations.
+With `logistic_loss_angle` and `poisson_loss_angle` we use a ridge penalty on the interaction coefficients. The treatment main effects are unpenalized unless we use [linear augmentation](#corrected-penalties). Scaling each modified column separately would change the relative scales of the simplex coordinates. We therefore leave these columns unscaled. When units differ substantially, we can scale the original predictors using the training sample and apply the same transformation to future observations.
+
+For joint selection of [terms across treatments](#score-terms), `logistic_loss_group_angle` and `poisson_loss_group_angle` add the penalty
+
+$$\lambda\sum_j\|B_j\|_F + \frac{\rho}{2W}\|B\|_F^2$$
+
+to the weighted mean loss. Here $B$ includes the treatment main effects, $B_j$ contains the coefficients of term $j$ alone and $W=\sum_i w_i$. The group penalty controls selection, as in [Meier, van de Geer and Bühlmann (2008)](https://doi.org/10.1111/j.1467-9868.2007.00627.x) for logistic regression. The quadratic penalty with $\rho>0$ (`ridge = 1` by default) ensures a finite solution even with [adjusted responses outside the support of the outcome](#corrected-penalties). With `lambda = 0` only the quadratic penalty remains.
+
+We select $\lambda$ over the same fractions as for [scalar squared error](#angle-scalar) using the weighted mean logistic or Poisson loss for the treatments received. We use the original outcome in the validation fold. A common offset enters the validation predictor, whereas a linear correction enters only the training loss.
 
 [Qi et al. (2020, equations 18 and 22)](https://doi.org/10.1080/01621459.2018.1529597) discuss logistic simplex scoring. The common offset, ridge specification and Poisson extension describe the implementation in `personalized`. See `vignette("multicategory_treatments_with_personalized", package = "personalized")` for examples.
 
@@ -633,9 +732,9 @@ Write $W=\sum_i w_i$, let $\beta$ contain all coefficients and let $S$ index the
 
 $$P=\frac{\rho}{2}\|\beta\|_2^2+W\lambda\sum_{j\in S}|\beta_j|.$$
 
-The argument `ridge` specifies $\rho$ (default 1). By default we divide each modified covariate by its weighted standard deviation before applying the penalty. The argument `alpha` allows a mixture of lasso and ridge penalties on the slopes as in the [elastic net](#lasso). For the [angle-based fits](#angle-glm) we use $P=\lambda\|\beta\|_2^2/2$ in the original units.
+The argument `ridge` specifies $\rho$ (default 1). By default we divide each modified covariate by its weighted standard deviation before applying the penalty. The argument `alpha` allows a mixture of lasso and ridge penalties on the slopes as in the [elastic net](#lasso). For `logistic_loss_angle` and `poisson_loss_angle` we use $P=\lambda\|\beta\|_2^2/2$ in the original units. The [group lasso fits](#angle-glm) replace the sum of absolute slopes in the displayed penalty by the sum of the group norms.
 
-With either model we select $\lambda$ by cross-validation unless a single value is supplied. We re-estimate the outcome regression in each training sample and evaluate the original loss on the validation sample. For the automatic lasso sequence we compare fractions of the smallest penalty that sets all penalized slopes to zero in each training sample. See `?linear_augmentation` for the tuning parameters and [boosted trees](#xgboost) for the tree fitting criterion.
+In each case we select $\lambda$ by cross-validation unless a single value is supplied. We re-estimate the outcome regression in each training sample and evaluate the original loss on the validation sample. For the automatic lasso sequence we compare fractions of the smallest penalty that sets all penalized slopes to zero in each training sample. See `?linear_augmentation` for the tuning parameters and [boosted trees](#xgboost) for the tree fitting criterion.
 
 [Return to the index](#index)
 

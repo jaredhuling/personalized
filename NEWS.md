@@ -12,6 +12,9 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 
 ## New features
 
+* `fit.subgroup()` accepts separate `loss`, `model` and `penalty` arguments. `score.options()` lists compatible combinations. Full loss names remain valid.
+* For additive benefit scores, `screen = "lasso"` selects covariates before fitting. `select = "all"` penalizes both smooths and binary covariates during fitting.
+* `create.balancing.function()` estimates energy or entropy balancing weights through WeightIt. `covariate.balance()` now reports optional energy distances between covariate distributions.
 * `fit.subgroup()` accepts balancing weights and gives each treatment equal total weight. Validation recomputes the weights separately in each training and test sample.
 * `covariate.balance()` compares covariate means before and after weighting, both between treatments and relative to the target population.
 * `treatment.effects()` now uses saved outcome and propensity models to estimate risk differences and differences in mean counts for new patients.
@@ -19,7 +22,8 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 * `create.propensity.function()` accepts known randomization probabilities.
 * `crossfit.subgroup()` estimates each patient's benefit score and recommendation with that patient's fold excluded from fitting and tuning.
 * Added a methods index (`?personalized_methods`) and help for each loss, e.g., `?sq_loss_group_angle`.
-* Added angle-based benefit scores for three or more treatments. The scalar squared error loss supports ridge and group lasso penalties.
+* Added angle-based benefit scores for three or more treatments. Group lasso penalties select terms jointly across treatment contrasts for squared error, logistic and Poisson losses.
+* `score.formula` allows nonlinear terms and interactions in group lasso fits. Each spline enters the penalty as a single group.
 * `augment.func = TRUE` selects outcome augmentation by loss. Logistic and Poisson lasso, angle and XGBoost fits use treatment-specific predictions to correct the loss.
 * Added logistic and Poisson losses for XGBoost.
 * Added multinomial propensity scores, overlap weights and effective sample sizes by treatment.

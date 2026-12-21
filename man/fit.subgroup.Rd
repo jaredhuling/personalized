@@ -24,7 +24,13 @@ fit.subgroup(
   ...,
   weights = NULL,
   target.weights = NULL,
-  correction = NULL
+  correction = NULL,
+  score.formula = NULL,
+  model = NULL,
+  penalty = NULL,
+  screen = NULL,
+  flip = NULL,
+  select = NULL
 )
 }
 \arguments{
@@ -50,9 +56,17 @@ Name the columns by treatment or supply them in treatment order. For
 population weighting, a vector of probabilities of the treatments
 received also suffices. Overlap weighting requires the full matrix.}
 
-\item{loss}{Loss function and model for the benefit score. The default is
-\code{"sq_loss_lasso"}. See \link{personalized_methods} for the index.
-Each loss name is a help topic, e.g., \code{?sq_loss_group_angle}.
+\item{loss}{Loss function for estimation of the benefit score.
+The choices are \code{"squared"} (default), \code{"logistic"},
+\code{"poisson"}, \code{"cox"}, \code{"owl_logistic"} and
+\code{"owl_hinge"}. The last two use outcome weighted classification.
+The default fit uses squared error and a linear score with a lasso penalty.
+Use \code{\link{score.options}} to list the available combinations.
+
+Alternatively, supply a full name from \link{personalized_methods},
+e.g., \code{"sq_loss_lasso"}, in place of the separate loss, model,
+penalty, screening and label reversal arguments. Each full name is a
+help topic, e.g., \code{?sq_loss_group_angle}.
 \describe{
 \item{\link{method_lasso}}{Linear scores with squared error, logistic
 or Poisson loss for two or more treatments.}
@@ -93,9 +107,9 @@ function of \code{x} and \code{y} with optional \code{trt},
 For the logistic and Poisson corrections, return a matrix of fitted
 means with columns named by treatment. A vector supplies a common
 offset on the link scale. For squared error or outcome weighted
-learning return a common prediction on the response scale. With
-\code{sq_loss_group_angle} and tuning, also accept \code{newx} to
-predict for new patients. The package helper supports this argument.
+learning return a common prediction on the response scale. During
+group lasso tuning, functions for a common prediction or offset must
+accept \code{newx} for prediction in the omitted fold.
 
 For squared error loss, one option is a regression of the outcome on
 the covariates alone.
@@ -226,18 +240,25 @@ For the corrected logistic and Poisson lasso and angle fits, see
 A single \code{lambda} fits a fixed penalty. For the corrected lasso
 \code{ridge} defaults to 1 and \code{alpha} defaults to 1.
 
-For \code{sq_loss_group_angle}, supply a positive \code{lambda} to fit
-without tuning or a vector to choose by cross-validation. The objective
-is half the weighted mean squared error plus \code{lambda} times the sum
-of the Euclidean norms of the groups. By default we use \code{nlambda = 30}
+For the three scalar group lasso fits, supply a positive \code{lambda}
+to fit without tuning or a vector to choose by cross-validation.
+With a matrix of predictors and no \code{score.formula}, \code{group}
+gives a group label for each column. Columns with the same label enter
+the penalty jointly. The penalty is \code{lambda} times the sum of the
+group norms on the weighted mean loss scale. For logistic and Poisson
+losses we also apply a positive ridge penalty to all coefficients
+(\code{ridge = 1} on the summed loss scale). For these two losses,
+\code{lambda = 0} retains only the ridge penalty. See
+\link{method_angle_glm}. By default we use \code{nlambda = 30}
 fractions of the smallest penalty that excludes all covariates, from
 1 to \code{lambda.min.ratio = 0.01} on a log scale. Each training fold
 has its own maximum. Use \code{nfolds} (default 10) or \code{foldid}
 to specify folds. We refit the outcome model in each training fold and
 use the supplied assignment weights throughout tuning. Set
-\code{standardize = TRUE} to center and scale the original predictors
-by their training means and sample standard deviations within each fit.
-The default is \code{FALSE}. Coefficients are on the original scale.
+\code{standardize = TRUE} to center and scale each column of the score
+design by its training mean and sample standard deviation within each
+fit. The default is \code{FALSE}. We report coefficients for the
+unstandardized columns.
 The group optimality tolerance is \code{thresh = 1e-7}, with
 \code{maxit = 5000} per penalty. The group lasso and linearly corrected regressions use dense matrices.
 
@@ -260,7 +281,8 @@ also declare \code{match.id} and \code{target.weights} arguments. It
 returns a vector or a list with component \code{weights} and optional
 components \code{target.weights} and \code{converged}. When present,
 \code{converged} must be \code{TRUE}. Use a function for validation or
-cross-fitting of the rule. See \link{method_weighting}.}
+cross-fitting of the rule. See \code{\link{create.balancing.function}}
+for energy and entropy balancing and \link{method_weighting} for the target.}
 
 \item{target.weights}{Nonnegative weights defining the target covariate
 distribution for \code{weights}. The default assigns equal mass to all
@@ -276,6 +298,50 @@ correction for \code{augment.func = TRUE} or a matrix of arm means.
 Set \code{"zero"} for the approximation at zero. Specifying either
 \code{"pilot"} or \code{"zero"} requests the correction even when
 \code{augment.func} is omitted. See \link{linear_augmentation}.}
+
+\item{score.formula}{Optional one-sided formula for the benefit score
+with \code{sq_loss_group_angle}, \code{logistic_loss_group_angle} or
+\code{poisson_loss_group_angle}. A term defines a group of coefficients
+across all treatment contrasts. For example,
+\code{~ splines::ns(age, df = 3) * stage} defines three groups for the
+age curve, stage and their interaction. Use the column names of \code{x}
+or \code{V1}, \code{V2}, etc. for an unnamed matrix. Supported terms
+include interactions, powers such as \code{I(age^2)}, \code{poly()},
+\code{splines::ns()} and \code{splines::bs()} with numeric degrees or
+degrees of freedom. Treatment main effects are always included.
+The basis is estimated separately in each training sample. Prediction
+and nuisance estimation use the original columns of \code{x}.
+The default uses a separate group for each column of \code{x}.}
+
+\item{model}{Model for the benefit score. The default is \code{"linear"}
+except for \code{"owl_hinge"}, which uses \code{"svm"}. For two
+treatments, \code{"gam"} fits an additive model and \code{"xgboost"}
+fits boosted trees. For three or more treatments, \code{"angle"} uses
+simplex coding with a scalar outcome and \code{"multivariate"} uses a
+vector of transformed outcomes with squared error loss.}
+
+\item{penalty}{For \code{"linear"}, \code{"lasso"} (default),
+\code{"ridge"} or \code{"elastic_net"}. For \code{"angle"},
+\code{"ridge"} (default) or \code{"group_lasso"}. For
+\code{"multivariate"}, \code{"group_lasso"} (default), \code{"ridge"}
+or \code{"group_net"}. The mixing parameter \code{alpha} defaults to
+0.5 for both mixtures. With a specified penalty, \code{model} may be
+omitted if only one model is compatible with the loss and penalty.}
+
+\item{screen}{With \code{model = "gam"}, either \code{"none"} (default)
+or \code{"lasso"} for selection of covariates by a linear lasso fit
+prior to fitting the additive model.}
+
+\item{flip}{For outcome weighted learning, \code{TRUE} reverses treatment
+labels for negative rewards and uses absolute rewards as weights.
+The default is \code{FALSE}. Reversal requires two treatments.}
+
+\item{select}{For additive models, \code{TRUE} allows the entire
+contribution of a smooth to shrink toward zero. With \code{"all"},
+each binary covariate also receives a separate quadratic penalty.
+The treatment main effect remains unpenalized. The default uses
+the usual smoothing penalties. Selection applies to the covariates
+retained after any screening. See \link{method_gam}.}
 }
 \value{
 An object of class \code{"subgroup_fitted"}.
@@ -297,9 +363,10 @@ With tuning they include \code{foldid}, validation predictions
 (\code{fit.preval}) and validation errors (\code{cvm}). For scalar
 group lasso, a list with the coefficient path, penalties, selected
 \code{lambda.min}, iterations and optimality residuals (\code{kkt}).
-Tuned fits also include fold assignments, fold penalties, held-out
-predictions of the observed outcome and weighted mean squared errors
-(\code{foldid}, \code{fold.lambda}, \code{fit.preval} and \code{cvm}).}
+With a formula or group labels, \code{groups} gives the group of each
+design column. Tuned fits also include the fold assignments, penalties,
+linear predictors for the treatment received and weighted validation
+losses (\code{foldid}, \code{fold.lambda}, \code{fit.preval} and \code{cvm}).}
 \item{coefficients}{ If the underlying subgroup identification model is parametric, \code{coefficients} will contain
 the estimated coefficients of the model. }
 \item{call}{The call that produced the returned object. If \code{retcall = TRUE}, this will contain all objects
@@ -400,13 +467,14 @@ summary(subgrp.model)
 # treatment effect estimates:
 subgrp.model$individual.trt.effects
 
-# fit lasso + gam model with REML option for gam
+# Linear screening followed by an additive benefit score
 
 \donttest{
 subgrp.modelg <- fit.subgroup(x = x, y = y,
                             trt = trt01,
                             propensity.func = prop.func,
-                            loss   = "sq_loss_lasso_gam",
+                            loss = "squared", model = "gam",
+                            screen = "lasso",
                             method.gam = "REML",     # option for gam
                             nfolds = 5)              # option for cv.glmnet
 

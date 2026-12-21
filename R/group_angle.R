@@ -41,7 +41,7 @@ angle_solve <- function(problem, b, lambda, thresh, maxit) {
         return(list(beta = numeric(length(b)), iterations = 0L, kkt = max(0, problem$max - lambda)))
     # Use the same matrix product as R. In particular, an explicit
     # request for internal multiplication must bypass BLAS.
-    if (getOption("matprod", "internal") %in% c("default", "blas")) {
+    if (is.null(problem$blocks) && getOption("matprod", "internal") %in% c("default", "blas")) {
         fit <- .Call(C_angle_solve, problem$z, problem$gram, problem$p,
                      problem$score, b, problem$curvature, lambda, thresh, maxit)
     } else {
@@ -65,8 +65,10 @@ angle_solve_r <- function(problem, b, lambda, thresh, maxit) {
         gradient <- times(u) - score
         repeat {
             a <- u - gradient / L
-            norms <- group_norms(a, p, q)
-            next.b <- a * pmax.int(0, 1 - lambda / (L * pmax.int(norms, .Machine$double.xmin)))
+            if (is.null(problem$blocks)) {
+                norms <- group_norms(a, p, q)
+                next.b <- a * pmax.int(0, 1 - lambda / (L * pmax.int(norms, .Machine$double.xmin)))
+            } else next.b <- block_shrink(a, problem$blocks, lambda / L)
             step <- next.b - u
             change <- times(step)
             if (sum(step * change) <= L * sum(step^2) * (1 + 1e-12)) break
@@ -74,14 +76,16 @@ angle_solve_r <- function(problem, b, lambda, thresh, maxit) {
             if (!is.finite(L)) stop("Invalid group lasso curvature")
         }
         g <- gradient + change
-        norms <- group_norms(next.b, p, q)
-        inactive <- norms == 0
-        # For zero groups the subgradient contribution below vanishes.
-        # Their violation is the excess gradient norm over lambda.
-        norms[inactive] <- Inf
-        residual <- group_norms(g + lambda * (next.b / norms), p, q)
-        residual[inactive] <- residual[inactive] - lambda
-        error <- max(0, residual)
+        if (is.null(problem$blocks)) {
+            norms <- group_norms(next.b, p, q)
+            inactive <- norms == 0
+            # For zero groups the subgradient contribution below vanishes.
+            # Their violation is the excess gradient norm over lambda.
+            norms[inactive] <- Inf
+            residual <- group_norms(g + lambda * (next.b / norms), p, q)
+            residual[inactive] <- residual[inactive] - lambda
+            error <- max(0, residual)
+        } else error <- block_kkt(next.b, g, problem$blocks, lambda)
         if (!is.finite(error)) stop("Non-finite group lasso optimality residual")
         if (error <= thresh)
             return(list(beta = next.b, iterations = i, kkt = error))
@@ -94,10 +98,15 @@ angle_solve_r <- function(problem, b, lambda, thresh, maxit) {
     NULL
 }
 
-angle_path <- function(x, y, v, w, grid, relative, thresh, maxit, standardize = FALSE) {
+angle_path <- function(x, y, v, w, grid, relative, thresh, maxit, standardize = FALSE,
+                       groups = NULL) {
     # Use one scale per original predictor, shared across simplex directions.
     center <- if (standardize) colMeans(x)
     problem <- angle_problem(x, y, v, w, center)
+    if (anyDuplicated(groups)) {
+        problem$blocks <- angle_groups(groups, ncol(x), ncol(v))
+        problem$max <- max(block_norms(problem$score, problem$blocks))
+    }
     lambda <- if (relative) grid * problem$max else grid
     b <- numeric(length(problem$score))
     path <- matrix(0, (ncol(x) + 1L) * ncol(v), length(grid))
@@ -128,53 +137,61 @@ angle_predictor <- function(beta, reference) {
     }
 }
 
-# The fold-specific maximum depends on training responses only. Predictions
-# for the validation fold include a common mean estimated on the training set.
-angle_cv <- function(x, y, trt, v, w, match.id, augment.func, foldid, grid, relative,
-                     thresh, maxit, standardize) {
+# Refit the basis and the outcome model on each training split. Linear
+# corrections enter only the training loss. Offsets enter both predictors.
+angle_cv <- function(x, y, trt, v, w, match.id, augment.func, foldid, grid,
+                     family, training, score.formula, group, path) {
     predictions <- matrix(NA_real_, length(y), length(grid))
     fold.lambda <- matrix(NA_real_, max(foldid), length(grid))
     for (i in seq_len(max(foldid))) {
         test <- which(foldid == i)
         train <- which(foldid != i)
-        if (length(unique(trt[train])) != ncol(v) + 1L)
-            stop("An angle training fold is missing a treatment")
+        if (length(unique(trt[train][w[train] > 0])) != ncol(v) + 1L)
+            stop("An angle training fold is missing a treatment with positive weight")
         z <- x[train, , drop = FALSE]
         newx <- x[test, , drop = FALSE]
         outcome <- y[train]
+        offset <- NULL
         mean.test <- 0
-        if (!is.null(augment.func)) {
+        if (!is.null(training)) {
+            outcome <- training(train)
+        } else if (!is.null(augment.func)) {
             if (!"newx" %in% names(formals(augment.func)))
                 stop("For group lasso tuning, augment.func must accept newx. ",
                      "Use create.augmentation.function() or supply a single lambda.")
             fun <- subset_nuisance(augment.func, train)
             if (!is.null(attr(fun, "nuisance"))) {
                 g <- fit.nuisance(fun, z, trt[train], y[train], match.id[train])
-                outcome <- outcome - rowMeans(predict(g))
-                mean.test <- rowMeans(predict(g, newx))
+                type <- if (family == "gaussian") "response" else "link"
+                offset <- rowMeans(predict(g, type = type))
+                mean.test <- rowMeans(predict(g, newx, type = type))
             } else {
-                outcome <- outcome - augmentation_values(fun, z, y[train], trt[train], NULL, match.id[train])
+                offset <- augmentation_values(fun, z, y[train], trt[train], NULL, match.id[train])
                 mean.test <- augmentation_values(fun, z, y[train], trt[train], NULL,
                                                  match.id[train], newx = newx)
             }
         }
-        fit <- angle_path(z, outcome, v[train, , drop = FALSE], w[train], grid,
-                          relative, thresh, maxit, standardize)
+        design <- score_design(z, score.formula, group)
+        if (!is.null(design$terms))
+            newx <- score_matrix(newx, design$terms, design$vars)$x
+        fit <- path(design, outcome, v[train, , drop = FALSE], w[train], offset)
         predictions[test, ] <- mean.test + angle_design(newx, v[test, , drop = FALSE]) %*% fit$beta
         fold.lambda[i, ] <- fit$lambda
     }
-    error <- colSums(w * (y - predictions)^2) / sum(w)
+    loss <- if (family == "gaussian") (y - predictions)^2 else canonical_loss(predictions, y, family)
+    error <- colSums(w * loss) / sum(w)
     if (any(!is.finite(error))) stop("Non-finite error in group lasso cross-validation")
     list(foldid = foldid, fold.lambda = fold.lambda, fit.preval = predictions, cvm = error)
 }
 
-fit_group_angle <- function(x, y, trt, arms, reference, wts, match.id, common, augment.func, ...,
-                            lambda = NULL, nlambda = 30L, lambda.min.ratio = 0.01,
-                            nfolds = min(10L, nrow(x)), foldid = NULL, standardize = FALSE,
-                            thresh = 1e-7, maxit = 5000L) {
+fit_group_angle <- function(x, y, trt, arms, reference, wts, match.id, common, augment.func,
+                            family, response, training, ..., lambda = NULL, nlambda = 30L,
+                            lambda.min.ratio = 0.01, nfolds = min(10L, nrow(x)), foldid = NULL,
+                            standardize = FALSE, thresh = 1e-7, maxit = 5000L, ridge = 1,
+                            score.formula = NULL, group = NULL) {
     if (!is.logical(standardize) || length(standardize) != 1L || is.na(standardize))
         stop("standardize must be TRUE or FALSE")
-    if (length(list(...))) stop("Unsupported argument for sq_loss_group_angle")
+    if (length(list(...))) stop("Unsupported argument for the group angle fit")
     relative <- is.null(lambda)
     if (relative) {
         if (!is.numeric(nlambda) || length(nlambda) != 1L || !is.finite(nlambda) ||
@@ -184,32 +201,55 @@ fit_group_angle <- function(x, y, trt, arms, reference, wts, match.id, common, a
             stop("lambda.min.ratio must be between zero and one")
         lambda <- exp(seq(0, log(lambda.min.ratio), length.out = nlambda))
     }
-    check_solver_controls(lambda, thresh, maxit)
+    if (family != "gaussian") {
+        if (length(ridge) != 1L || !is.numeric(ridge) || !is.finite(ridge) || ridge <= 0)
+            stop("Supply one positive ridge parameter")
+        if (!is.numeric(lambda) || !is.null(dim(lambda)) || !length(lambda) ||
+            any(!is.finite(lambda) | lambda < 0)) stop("lambda must be finite and nonnegative")
+        check_solver_controls(ridge, thresh, maxit)
+    } else {
+        if (!missing(ridge)) stop("ridge is available for logistic and Poisson group penalties")
+        check_solver_controls(lambda, thresh, maxit)
+    }
     grid <- sort(unique(lambda), decreasing = TRUE)
     x <- as.matrix(x)
     vertices <- simplex_vertices(length(arms))
     rownames(vertices) <- as.character(arms)
     v <- vertices[match(trt, arms), , drop = FALSE]
+    path <- function(design, y, v, w, offset) {
+        if (family == "gaussian") {
+            if (!is.null(offset)) y <- y - offset
+            angle_path(design$x, y, v, w, grid, relative, thresh, maxit, standardize,
+                       design$groups)
+        } else {
+            canonical_angle_path(design$x, y, v, w, grid, relative, thresh, maxit,
+                                 standardize, design$groups, family, offset, ridge)
+        }
+    }
     model <- list()
     index <- 1L
     if (length(grid) > 1L) {
         folds <- cv_folds(nrow(x), match.id, nfolds, foldid)
         model <- angle_cv(x, y, trt, v, wts, match.id, augment.func, folds, grid,
-                          relative, thresh, maxit, standardize)
+                          family, training, score.formula, group, path)
         index <- which.min(model$cvm)
     }
-    if (!is.null(common)) y <- y - common
+    design <- score_design(x, score.formula, group)
+    model$groups <- design$groups
+    model$terms <- design$terms
     model$standardize <- standardize
-    path <- angle_path(x, y, v, wts, grid, relative, thresh, maxit, standardize)
-    model <- c(model, path)
-    model$lambda.min <- path$lambda[index]
+    fit <- path(design, response, v, wts, common)
+    model <- c(model, fit)
+    model$lambda.min <- fit$lambda[index]
     if (relative) model$fractions <- grid
-    vars <- colnames(x)
+    vars <- colnames(design$x)
     if (is.null(vars)) vars <- paste0("V", seq_len(ncol(x)))
-    coefs <- matrix(path$beta[, index], ncol = ncol(v),
+    coefs <- matrix(fit$beta[, index], ncol = ncol(v),
                     dimnames = list(c("(Intercept)", vars), NULL))
     beta <- coefs %*% t(vertices)
     rownames(model$beta) <- as.vector(outer(rownames(coefs), seq_len(ncol(v)), paste, sep = "."))
+    predict <- angle_predictor(beta, reference)
+    if (!is.null(design$terms)) predict <- score_predictor(predict, design$terms, design$vars)
     list(model = model, coefficients = model$beta[, index], arm.coefficients = beta,
-         vertices = vertices, predict = angle_predictor(beta, reference))
+         vertices = vertices, predict = predict)
 }

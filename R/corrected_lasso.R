@@ -7,7 +7,8 @@ canonical_loss <- function(eta, y, family) {
     else exp(eta) - y * eta
 }
 
-corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
+corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit,
+                           blocks = NULL, offset = NULL) {
     inverse <- if (family == "binomial") stats::plogis else exp
     value <- function(v, b) sum(w * canonical_loss(v, y, family)) + sum(l2 * b^2) / 2
     grad <- function(v, b) drop(crossprod(x, w * (inverse(v) - y))) + l2 * b
@@ -21,6 +22,7 @@ corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
             g <- error
         } else {
             v <- drop(x %*% u)
+            if (!is.null(offset)) v <- v + offset
             old <- value(v, u)
             if (!is.finite(old)) {
                 u <- beta
@@ -32,9 +34,11 @@ corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
         if (any(!is.finite(g))) stop("Non-finite gradient in the corrected lasso")
         repeat {
             tmp <- u - g / L
-            b <- sign(tmp) * pmax.int(abs(tmp) - l1 / L, 0)
+            b <- if (is.null(blocks)) sign(tmp) * pmax.int(abs(tmp) - l1 / L, 0)
+                 else block_shrink(tmp, blocks, l1 / L)
             step <- b - u
             new.v <- drop(x %*% b)
+            if (!is.null(offset)) new.v <- new.v + offset
             new <- value(new.v, b)
             upper <- old + sum(step * g) + L * sum(step^2) / 2
             if (is.finite(new) && new <= upper + 1e-14 * (1 + abs(old))) break
@@ -43,10 +47,13 @@ corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
         }
         error <- grad(new.v, b)
         # At zero the residual is the excess absolute gradient over l1.
-        kkt <- max(0, abs(error + sign(b) * l1) - (b == 0) * l1)
-        if (is.finite(kkt) && kkt <= thresh)
+        kkt <- if (is.null(blocks)) max(0, abs(error + sign(b) * l1) - (b == 0) * l1)
+               else block_kkt(b, error, blocks, l1)
+        if (is.finite(kkt) && kkt <= thresh) {
+            norms <- if (is.null(blocks)) abs(b) else block_norms(b, blocks)
             return(list(beta = b, kkt = kkt, iterations = i, L = L,
-                        objective = new + sum(l1 * abs(b))))
+                        objective = new + sum(l1 * norms)))
+        }
         if (sum((u - b) * (b - beta)) > 0) momentum <- 1
         t <- (1 + sqrt(1 + 4 * momentum^2)) / 2
         reuse <- momentum == 1
@@ -55,6 +62,7 @@ corrected_step <- function(x, y, w, family, beta, l1, l2, L, thresh, maxit) {
         momentum <- t
         L <- max(0.8 * L, .Machine$double.eps)
     }
+    if (!is.null(blocks)) stop("Group lasso did not converge within maxit iterations")
     stop("Corrected lasso did not converge within maxit iterations")
 }
 

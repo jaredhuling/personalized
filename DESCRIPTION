@@ -25,6 +25,9 @@ NeedsCompilation: yes
 LazyData: true
 Suggests:
     cobalt,
+    WeightIt (>= 1.6.0),
+    osqp,
+    splines,
     knitr,
     rmarkdown,
     testthat,

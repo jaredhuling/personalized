@@ -10,7 +10,9 @@ covariate.balance(
   weights = NULL,
   target.weights = NULL,
   subgroup = NULL,
-  match.id = NULL
+  match.id = NULL,
+  energy = FALSE,
+  formula = NULL
 )
 }
 \arguments{
@@ -31,6 +33,14 @@ distribution. The default gives each patient equal mass in the target.}
 in the comparisons. We restrict the original weights to the subgroup.}
 
 \item{match.id}{Optional matched set identifiers for a weight function.}
+
+\item{energy}{If \code{TRUE}, also compute energy distances between the
+joint covariate distributions. Storage is quadratic in the number of
+patients in the comparison.}
+
+\item{formula}{Optional one-sided formula for the covariates to compare,
+as in \code{\link{create.balancing.function}}. The basis is constructed
+before restricting the comparison to a subgroup. The weights are unchanged.}
 }
 \value{
 A list with the following components.
@@ -44,6 +54,9 @@ standardized differences. Both comparisons use the same target mean.}
 \item{weight.diagnostics}{Number of patients, sum and maximum of the
 analysis weights and effective sample size by treatment.}
 \item{target.mass}{Proportion of the target population in the subgroup.}
+\item{energy}{If requested, \code{by.treatment} and \code{pairwise}
+tables of energy distances before and after weighting. A distance is
+undefined if either distribution has zero mass.}
 }
 \description{
 Compares covariate means in each treatment group with the
@@ -62,9 +75,14 @@ For balance among patients who received the recommended treatment
 relative to the corresponding target group, see \code{balance} in
 \code{\link{policy.value}}. To assess
 balance within a recommendation group, set \code{subgroup} to the
-indicator of that recommendation. To assess higher moments or interactions,
-include the corresponding functions of the covariates as columns of
-\code{x} and supply the original analysis and target weights.
+indicator of that recommendation.
+
+For two vectors of masses \eqn{u} and \eqn{v}, each normalized to sum
+to one, the empirical energy distance is
+\eqn{-(u-v)^\top D(u-v)}. Each entry of \eqn{D} is the Euclidean
+distance between two patients after scaling each nonconstant covariate
+by its sample standard deviation. A distance of zero indicates identical
+empirical distributions of the covariates included in the comparison.
 }
 \examples{
 x <- cbind(z = c(0, 0, 1, 0, 1, 1))
@@ -74,7 +92,12 @@ b <- covariate.balance(x, a, weights = w)
 b$by.treatment
 b$pairwise
 }
+\references{
+Huling JD and Mak S (2024). Energy balancing of covariate
+distributions. \doi{10.1515/jci-2022-0029}.
+}
 \seealso{
-\link{method_weighting}, \code{\link{treatment.weights}},
+\link{method_weighting}, \code{\link{create.balancing.function}},
+\code{\link{treatment.weights}},
 \code{\link{policy.value}}
 }

@@ -44,13 +44,13 @@ logistic_pilot <- function(u, p, method) {
 
 # Y - c may be negative or exceed one. A positive ridge penalty on every coefficient
 # makes the objective coercive even when an empirical contrast separates.
-augmented_ridge <- function(z, response, w, lambda, thresh, maxit, family) {
+augmented_ridge <- function(z, response, w, lambda, thresh, maxit, family, offset = NULL) {
     logistic <- family == "binomial"
     # Stable softplus and curvature for large predictors of either sign.
     cumulant <- if (logistic) function(v) pmax.int(v, 0) + log1p(exp(-abs(v))) else exp
     b <- numeric(ncol(z))
     value <- function(v, beta) sum(w * (cumulant(v) - response * v)) + lambda * sum(beta^2) / 2
-    v <- numeric(nrow(z))
+    v <- if (is.null(offset)) numeric(nrow(z)) else offset
     old <- value(v, b)
     for (i in 0:maxit) {
         mu <- if (logistic) stats::plogis(v) else exp(v)
@@ -78,6 +78,7 @@ augmented_ridge <- function(z, response, w, lambda, thresh, maxit, family) {
         repeat {
             next.b <- b - size * step
             next.v <- drop(z %*% next.b)
+            if (!is.null(offset)) next.v <- next.v + offset
             new <- value(next.v, next.b)
             if (is.finite(new) && new <= old - 1e-4 * size * descent +
                 1e-14 * (1 + abs(old))) break

@@ -212,9 +212,16 @@ In a trial with equal randomization to two treatments, the assignment probabilit
 propensity.func <- function(x, trt) 0.5
 ```
 
-#### `loss`
+#### `loss`, `model` and `penalty`
 
-Use the [index of methods](methods.html#index) to select a loss by outcome type, number of treatments and method of accounting for treatment assignment. The name also specifies the model for the score. For example, `sq_loss_lasso` fits a linear model by penalized least squares, whereas `sq_loss_lasso_gam` first selects covariates using the lasso and then fits an additive model using those covariates.
+The default fit uses squared error loss and a linear score with a lasso penalty. We can specify this fit by `loss = "squared", model = "linear", penalty = "lasso"` or by the full name `loss = "sq_loss_lasso"`. For a given set of treatments, `score.options()` lists the available combinations. The [index of methods](methods.html#index) gives the interpretation of each score.
+
+```{r squared-options}
+fits <- score.options(trt = trt, loss = "squared")
+fits[c("model", "penalty", "screen", "id", "alpha")]
+```
+
+For an additive score, `screen = "lasso"` restricts the fit to covariates selected by a preliminary linear model. With `select = TRUE` the entire contribution of a smooth can shrink toward zero during fitting. With `select = "all"` the coefficients of binary covariates are also penalized. See [selection of treatment effect modifiers](methods.html#gam).
 
 #### `method`
 
@@ -245,7 +252,8 @@ We use a linear model with a lasso penalty to select covariates, then fit an add
 subgrp.model2 <- fit.subgroup(x = x, y = y,
                              trt = trt,
                              propensity.func = prop.func,
-                             loss   = "sq_loss_lasso_gam",
+                             loss = "squared", model = "gam",
+                             screen = "lasso",
                              nfolds = 5)              # option for cv.glmnet
 
 summary(subgrp.model2)

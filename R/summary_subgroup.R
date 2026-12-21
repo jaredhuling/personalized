@@ -16,7 +16,7 @@ summary.subgroup_fitted <- function(object, digits = max(getOption('digits')-3, 
 
     if (endsWith(object$loss, "_xgboost")) return(summary(object$model))
     if (inherits(object$model, "cv.glmnet")) cf <- coef(object$model, s = "lambda.min")
-    else if (object$loss != "sq_loss_group_angle" && is.null(object$linear.correction))
+    else if (!endsWith(object$loss, "_group_angle") && is.null(object$linear.correction))
         return(summary(object$model))
     if (inherits(object$model, "corrected_lasso") && object$n.trts > 2L) {
         beta <- object$contrast.coefficients
@@ -52,12 +52,21 @@ summary.subgroup_fitted <- function(object, digits = max(getOption('digits')-3, 
         rownames(beta) <- c("(Intercept)", object$var.names)
         cat("Benefit score coefficients\n")
     }
-    if (!is.null(object$linear.correction) && !inherits(object$model, "corrected_lasso")) {
+    if (identical(score_alpha(object), 0) ||
+        (!is.null(object$linear.correction) && !inherits(object$model, "corrected_lasso") &&
+         !endsWith(object$loss, "_group_angle"))) {
         # Ridge does not select predictors.
         print(round(beta, digits), ...)
         return(invisible(beta))
     }
     active <- rowSums(beta != 0) > 0L
+    if (!is.null(object$model$groups)) {
+        group <- object$model$groups
+        selected <- unique(group[active[-1L]])
+        cat(length(selected), "of", length(unique(group)), "groups selected\n")
+        print(round(beta[c(active[1L], group %in% selected), , drop = FALSE], digits), ...)
+        return(invisible(beta))
+    }
     cat(sum(active[-1L]), "of", nrow(beta) - 1L, "predictors selected\n")
     print(round(beta[active, , drop = FALSE], digits), ...)
     invisible(beta)

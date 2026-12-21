@@ -16,13 +16,27 @@ with a continuous covariate. We use a linear term for a binary covariate.
 }
 \section{Choice of variables}{
 
-Use \code{sq_loss_gam}, \code{logistic_loss_gam} or \code{poisson_loss_gam}
-to include all covariates. The corresponding options
-\code{sq_loss_lasso_gam}, \code{logistic_loss_lasso_gam} and
-\code{poisson_loss_lasso_gam} first fit a linear model with a lasso penalty
-and use the selected covariates in the additive model. This can
-substantially reduce the number of smooths. It can also exclude a covariate
-for which the benefit is U-shaped.
+With \code{model = "gam"}, all covariates enter the additive model
+by default. With \code{screen = "lasso"} we first fit a linear score
+with a lasso penalty and retain the selected covariates. This can
+reduce the number of smooths substantially. It can also exclude a
+covariate for which the benefit is U-shaped.
+
+The usual smoothing penalty leaves the linear component of a smooth
+unpenalized. With \code{select = TRUE}, a second penalty allows shrinkage
+of the entire smooth toward zero (Marra and Wood, 2011). With
+\code{select = "all"}, a separate penalty is applied to the squared
+coefficient of each binary covariate. The treatment main effect is
+unpenalized. These penalties can result in negligible fitted effects.
+They generally do not yield exact zeros. See \link[mgcv]{gam.selection}
+and the description of \code{paraPen} in \link[mgcv]{gam.models}.
+
+The argument \code{method.gam} specifies the criterion for estimating
+the smoothing parameters, e.g., \code{"REML"} for restricted maximum
+likelihood. With linear screening the default \code{gamma} is
+\eqn{\sqrt{(p+1)/(s+1)}}, where \eqn{p} is the number of covariates
+before screening and \eqn{s} is the number of retained smooths.
+Without screening the default is 1.
 }
 
 \section{Interpretation}{
@@ -38,8 +52,11 @@ package. \doi{10.18637/jss.v098.i05}.
 
 Wood SN (2004). Stable and efficient multiple smoothing parameter estimation
 for generalized additive models. \doi{10.1198/016214504000000980}.
+
+Marra G and Wood SN (2011). Practical variable selection for generalized
+additive models. \doi{10.1016/j.csda.2011.02.004}.
 }
 \seealso{
-\link{fit.subgroup}, \link{personalized_methods},
+\link{fit.subgroup}, \link{score.options}, \link{personalized_methods},
 \link{method_owl_logistic}, \link{method_xgboost}
 }

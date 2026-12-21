@@ -2,8 +2,7 @@
 # separate. Existing link-scale helpers still supply a common offset.
 resolve_augmentation <- function(fun, loss, family, correction) {
     legacy <- loss %in% legacy_augmented
-    canonical <- grepl("^(logistic|poisson)_loss_", loss)
-    supports <- canonical && !endsWith(loss, "_gam")
+    supports <- legacy || score_catalogue$correction[match(loss, score_catalogue$id)]
     if (identical(fun, FALSE)) {
         if (legacy || !is.null(correction)) stop("A correction requires outcome augmentation")
         fun <- NULL

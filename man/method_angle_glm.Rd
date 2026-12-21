@@ -4,10 +4,14 @@
 \alias{method_angle_glm}
 \alias{logistic_loss_angle}
 \alias{poisson_loss_angle}
+\alias{logistic_loss_group_angle}
+\alias{poisson_loss_group_angle}
 \title{Angle-based benefit scores for binary and count outcomes}
 \description{
-For three or more treatments use \code{logistic_loss_angle} for a binary
-outcome and \code{poisson_loss_angle} for a count. We use the scalar linear
+For three or more treatments use \code{logistic_loss_angle} or
+\code{logistic_loss_group_angle} for a binary outcome and
+\code{poisson_loss_angle} or \code{poisson_loss_group_angle} for a count.
+We use the scalar linear
 predictor \eqn{g(x)+v_a^\top F(x)} for treatment \eqn{a}, where the
 \eqn{v_a} are the unit vertices of a regular simplex.
 }
@@ -20,14 +24,34 @@ counts. These depend on the common offset \eqn{g}, even though the ranking
 of the fitted predictors at fixed \eqn{F} does not.
 }
 
-\section{Penalty}{
+\section{Ridge penalty}{
 
-With \code{augment.func = TRUE} we use \link{linear_augmentation},
-set \eqn{g=0} and apply a ridge penalty to all coefficients. Without
-this correction we penalize only the treatment-covariate interactions.
-Scale covariates as appropriate before
-fitting. The penalty shrinks all interactions and does not perform variable
-selection.
+With \code{logistic_loss_angle} and \code{poisson_loss_angle} the ridge
+penalty applies to the treatment by covariate interactions. With
+\code{augment.func = TRUE} we use \link{linear_augmentation}, set
+\eqn{g=0} and extend the penalty to the treatment main effects.
+}
+
+\section{Group lasso}{
+
+With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle}
+let \eqn{B} contain all coefficients and \eqn{B_j} the rows corresponding
+to term \eqn{j}. We add the following penalty to the weighted mean loss,
+where \eqn{W} is the sum of the observation weights.
+\deqn{\lambda\sum_j\|B_j\|_F + \frac{\rho}{2W}\|B\|_F^2.}
+The Frobenius norm is the square root of the sum of the squared entries.
+The first term selects entire covariates, splines or interactions
+jointly across treatment contrasts. The second includes the treatment
+main effects and ensures a finite solution even when an adjusted
+response lies outside the support of the outcome. The argument
+\code{ridge} specifies \eqn{\rho} (default 1).
+
+The arguments \code{score.formula}, \code{group}, \code{standardize}
+and the penalty sequence have the same interpretation as for
+\code{\link{sq_loss_group_angle}}. Cross-validation minimizes the
+weighted mean logistic or Poisson loss evaluated at the original outcomes.
+With a common offset, the fitted offset enters the validation predictor.
+With a linear correction, the correction enters only the training loss.
 }
 
 \section{Relation to published methods}{
@@ -40,6 +64,12 @@ implementation in this package.
 \references{
 Qi Z, Liu D, Fu H and Liu Y (2020), equations (18) and (22).
 \doi{10.1080/01621459.2018.1529597}.
+
+Yuan M and Lin Y (2006), for the group lasso penalty.
+\doi{10.1111/j.1467-9868.2005.00532.x}.
+
+Meier L, van de Geer S and Buhlmann P (2008). The group lasso for
+logistic regression. \doi{10.1111/j.1467-9868.2007.00627.x}.
 
 Chen S, Tian L, Cai T and Yu M (2017), for the treatment scoring framework.
 \doi{10.1111/biom.12676}.

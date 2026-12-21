@@ -22,6 +22,7 @@ reference:
   - title: Main Functions
     contents:
     - fit.subgroup
+    - score.options
     - crossfit.subgroup
     - validate.subgroup
     - treatment.weights
@@ -70,5 +71,6 @@ reference:
     contents:
     - fit.nuisance
     - create.propensity.function
+    - create.balancing.function
     - create.augmentation.function
     - weighted.ksvm

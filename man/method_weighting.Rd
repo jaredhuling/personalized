@@ -39,9 +39,11 @@ score, the fitted rule can also change.
 
 Alternatively, we can choose weights for the patients receiving each
 treatment to approximate a common target distribution of the covariates.
-For example, energy balancing weights minimize a distance between
-distributions (Huling and Mak, 2024). In \code{\link{fit.subgroup}},
-supply the weights directly or specify a function that computes them.
+Energy balancing minimizes a distance between covariate distributions
+(Huling and Mak, 2024). Entropy balancing equates means of specified
+functions of the covariates to their target values (Hainmueller, 2012).
+In \code{\link{fit.subgroup}}, supply the weights directly or specify
+a function that computes them, e.g., \code{\link{create.balancing.function}}.
 Given weights \eqn{v_i} for the treatments received, we use
 \deqn{w_i = n v_i / \sum_{j:A_j=A_i} v_j,}
 where \eqn{n} is the sample size. Each treatment then contributes the
@@ -62,6 +64,9 @@ Chen S, Tian L, Cai T and Yu M (2017), Section 2 and Web Appendix G.
 
 Li F and Li F (2019). Propensity score weighting for causal inference with
 multiple treatments. \doi{10.1214/19-AOAS1282}.
+
+Hainmueller J (2012). Entropy balancing for causal effects.
+\doi{10.1093/pan/mpr025}.
 
 Huling JD and Mak S (2024). Energy balancing of covariate distributions.
 \doi{10.1515/jci-2022-0029}.

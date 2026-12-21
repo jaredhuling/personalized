@@ -16,6 +16,18 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
     if (x$family == "cox") cat("Restricted mean horizon ", attr(x$subgroup.trt.effects, "tau"), "\n")
     cat("family:   ", x$family, "\n")
     cat("loss:     ", x$loss, "\n")
+    alpha <- score_alpha(x)
+    if (!is.null(alpha) && alpha < 1) {
+        penalty <- if (alpha == 0) "Ridge" else "Elastic net"
+        if (alpha > 0 && x$loss == "sq_loss_angle") penalty <- "Group elastic net"
+        cat(penalty, "penalty with alpha =", alpha, "\n")
+    }
+    if (endsWith(x$loss, "_gam")) {
+        if (identical(x$call[["select"]], "all"))
+            cat("Selection penalties on smooths and binary covariates\n")
+        else if (isTRUE(x$call[["select"]]))
+            cat("Selection penalties on smooths\n")
+    }
     cat("method:   ", x$method, "\n")
     cat("cutpoint: ", x$cutpoint, "\n")
 
@@ -25,7 +37,8 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
         if (inherits(x$model, "corrected_lasso")) {
             cat("Selected penalty ", x$model$lambda.min, "\n")
             cat("Ridge stabilization ", x$model$ridge, "\n")
-        } else if (!endsWith(x$loss, "_xgboost")) cat("Ridge penalty ", x$model$lambda, "\n")
+        } else if (!endsWith(x$loss, "_xgboost") && !endsWith(x$loss, "_group_angle"))
+            cat("Ridge penalty ", x$model$lambda, "\n")
     } else if (!is.null(x$augment.func))
     {
         func.name <- as.character(substitute(x$augment.func))
@@ -33,6 +46,10 @@ print.subgroup_fitted <- function(x, digits = max(getOption('digits')-3, 3), ...
         cat("augmentation \nfunction:",
             func.name,
             "\n")
+    }
+    if (endsWith(x$loss, "_group_angle") && x$family != "gaussian") {
+        cat("Group penalty ", x$model$lambda.min, "\n")
+        cat("Ridge stabilization ", x$model$ridge, "\n")
     }
     if (identical(x$weight.type, "balancing")) cat("Balancing weights with equal treatment totals\n")
     if (!is.null(x$propensity.func))

@@ -27,6 +27,13 @@ selection. Its penalty is \eqn{\lambda\sum_j\|\beta_j\|_2}. For example,
 with four treatments each covariate has three coefficients. Setting all
 three to zero removes that covariate from every treatment contrast. Both
 penalties leave \eqn{\beta_0} unpenalized.
+
+With \code{score.formula}, the group lasso groups all coefficients of
+each term, including the basis functions of a spline, across treatments.
+With a matrix of predictors, use the same \code{group} label for columns
+to be selected jointly, e.g., indicators for a categorical covariate.
+In either case the penalty uses the Euclidean norm of all coefficients
+in the group. See \code{\link{fit.subgroup}} for the formula specification.
 }
 
 \section{Tuning}{

@@ -32,34 +32,6 @@ match_loss <- function(loss) {
     match.arg(loss, all_losses)
 }
 
-all_losses <- c("sq_loss_lasso",
-                "logistic_loss_lasso",
-                "poisson_loss_lasso",
-                "cox_loss_lasso",
-                "owl_logistic_loss_lasso",
-                "owl_logistic_flip_loss_lasso",
-                "owl_hinge_loss",
-                "owl_hinge_flip_loss",
-                "sq_loss_lasso_gam",
-                "poisson_loss_lasso_gam",
-                "logistic_loss_lasso_gam",
-                "sq_loss_gam",
-                "poisson_loss_gam",
-                "logistic_loss_gam",
-                "owl_logistic_loss_gam",
-                "owl_logistic_flip_loss_gam",
-                "owl_logistic_loss_lasso_gam",
-                "owl_logistic_flip_loss_lasso_gam",
-                "sq_loss_xgboost",
-                "logistic_loss_xgboost",
-                "poisson_loss_xgboost",
-                "sq_loss_angle",
-                "sq_loss_rd_angle",
-                "sq_loss_group_angle",
-                "logistic_loss_angle",
-                "poisson_loss_angle",
-                "custom")
-
 #' @rdname treatment.effects
 #' @export
 treatment.effects.default <- function(x, ...)

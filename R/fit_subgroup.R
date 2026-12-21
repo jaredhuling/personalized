@@ -43,7 +43,8 @@
 #' returns a vector or a list with component \code{weights} and optional
 #' components \code{target.weights} and \code{converged}. When present,
 #' \code{converged} must be \code{TRUE}. Use a function for validation or
-#' cross-fitting of the rule. See \link{method_weighting}.
+#' cross-fitting of the rule. See \code{\link{create.balancing.function}}
+#' for energy and entropy balancing and \link{method_weighting} for the target.
 #' @param target.weights Nonnegative weights defining the target covariate
 #' distribution for \code{weights}. The default assigns equal mass to all
 #' patients. Specify these by name or return them from the weight function.
@@ -51,9 +52,17 @@
 #' \code{target.weights} for \code{\link{covariate.balance}} and pass them
 #' to weight functions that declare the argument. We do not multiply the
 #' balancing weights by them.
-#' @param loss Loss function and model for the benefit score. The default is
-#' \code{"sq_loss_lasso"}. See \link{personalized_methods} for the index.
-#' Each loss name is a help topic, e.g., \code{?sq_loss_group_angle}.
+#' @param loss Loss function for estimation of the benefit score.
+#' The choices are \code{"squared"} (default), \code{"logistic"},
+#' \code{"poisson"}, \code{"cox"}, \code{"owl_logistic"} and
+#' \code{"owl_hinge"}. The last two use outcome weighted classification.
+#' The default fit uses squared error and a linear score with a lasso penalty.
+#' Use \code{\link{score.options}} to list the available combinations.
+#'
+#' Alternatively, supply a full name from \link{personalized_methods},
+#' e.g., \code{"sq_loss_lasso"}, in place of the separate loss, model,
+#' penalty, screening and label reversal arguments. Each full name is a
+#' help topic, e.g., \code{?sq_loss_group_angle}.
 #' \describe{
 #' \item{\link{method_lasso}}{Linear scores with squared error, logistic
 #' or Poisson loss for two or more treatments.}
@@ -67,6 +76,31 @@
 #' The squared error fits differ in the response being modeled.}
 #' \item{\link{method_custom}}{User-specified loss for two treatments.}
 #' }
+#' @param model Model for the benefit score. The default is \code{"linear"}
+#' except for \code{"owl_hinge"}, which uses \code{"svm"}. For two
+#' treatments, \code{"gam"} fits an additive model and \code{"xgboost"}
+#' fits boosted trees. For three or more treatments, \code{"angle"} uses
+#' simplex coding with a scalar outcome and \code{"multivariate"} uses a
+#' vector of transformed outcomes with squared error loss.
+#' @param penalty For \code{"linear"}, \code{"lasso"} (default),
+#' \code{"ridge"} or \code{"elastic_net"}. For \code{"angle"},
+#' \code{"ridge"} (default) or \code{"group_lasso"}. For
+#' \code{"multivariate"}, \code{"group_lasso"} (default), \code{"ridge"}
+#' or \code{"group_net"}. The mixing parameter \code{alpha} defaults to
+#' 0.5 for both mixtures. With a specified penalty, \code{model} may be
+#' omitted if only one model is compatible with the loss and penalty.
+#' @param screen With \code{model = "gam"}, either \code{"none"} (default)
+#' or \code{"lasso"} for selection of covariates by a linear lasso fit
+#' prior to fitting the additive model.
+#' @param flip For outcome weighted learning, \code{TRUE} reverses treatment
+#' labels for negative rewards and uses absolute rewards as weights.
+#' The default is \code{FALSE}. Reversal requires two treatments.
+#' @param select For additive models, \code{TRUE} allows the entire
+#' contribution of a smooth to shrink toward zero. With \code{"all"},
+#' each binary covariate also receives a separate quadratic penalty.
+#' The treatment main effect remains unpenalized. The default uses
+#' the usual smoothing penalties. Selection applies to the covariates
+#' retained after any screening. See \link{method_gam}.
 #' @param method Use \code{\link[=method_weighting]{weighting}} for two or
 #' more treatments or \code{\link[=method_a_learning]{a_learning}} for two
 #' treatments. Outcome weighted learning requires weighting.
@@ -91,9 +125,9 @@
 #' For the logistic and Poisson corrections, return a matrix of fitted
 #' means with columns named by treatment. A vector supplies a common
 #' offset on the link scale. For squared error or outcome weighted
-#' learning return a common prediction on the response scale. With
-#' \code{sq_loss_group_angle} and tuning, also accept \code{newx} to
-#' predict for new patients. The package helper supports this argument.
+#' learning return a common prediction on the response scale. During
+#' group lasso tuning, functions for a common prediction or offset must
+#' accept \code{newx} for prediction in the omitted fold.
 #'
 #' For squared error loss, one option is a regression of the outcome on
 #' the covariates alone.
@@ -209,24 +243,44 @@
 #' @param retcall If \code{TRUE} (the default), the fitted object retains
 #' the call and the data, including the design matrix. These are required
 #' for \code{\link{crossfit.subgroup}} and \code{\link{validate.subgroup}}.
+#' @param score.formula Optional one-sided formula for the benefit score
+#' with \code{sq_loss_group_angle}, \code{logistic_loss_group_angle} or
+#' \code{poisson_loss_group_angle}. A term defines a group of coefficients
+#' across all treatment contrasts. For example,
+#' \code{~ splines::ns(age, df = 3) * stage} defines three groups for the
+#' age curve, stage and their interaction. Use the column names of \code{x}
+#' or \code{V1}, \code{V2}, etc. for an unnamed matrix. Supported terms
+#' include interactions, powers such as \code{I(age^2)}, \code{poly()},
+#' \code{splines::ns()} and \code{splines::bs()} with numeric degrees or
+#' degrees of freedom. Treatment main effects are always included.
+#' The basis is estimated separately in each training sample. Prediction
+#' and nuisance estimation use the original columns of \code{x}.
+#' The default uses a separate group for each column of \code{x}.
 #' @param ... Options passed to the fitting function.
 #' For the corrected logistic and Poisson lasso and angle fits, see
 #' \link{linear_augmentation} for the penalty and tuning arguments.
 #' A single \code{lambda} fits a fixed penalty. For the corrected lasso
 #' \code{ridge} defaults to 1 and \code{alpha} defaults to 1.
 #'
-#' For \code{sq_loss_group_angle}, supply a positive \code{lambda} to fit
-#' without tuning or a vector to choose by cross-validation. The objective
-#' is half the weighted mean squared error plus \code{lambda} times the sum
-#' of the Euclidean norms of the groups. By default we use \code{nlambda = 30}
+#' For the three scalar group lasso fits, supply a positive \code{lambda}
+#' to fit without tuning or a vector to choose by cross-validation.
+#' With a matrix of predictors and no \code{score.formula}, \code{group}
+#' gives a group label for each column. Columns with the same label enter
+#' the penalty jointly. The penalty is \code{lambda} times the sum of the
+#' group norms on the weighted mean loss scale. For logistic and Poisson
+#' losses we also apply a positive ridge penalty to all coefficients
+#' (\code{ridge = 1} on the summed loss scale). For these two losses,
+#' \code{lambda = 0} retains only the ridge penalty. See
+#' \link{method_angle_glm}. By default we use \code{nlambda = 30}
 #' fractions of the smallest penalty that excludes all covariates, from
 #' 1 to \code{lambda.min.ratio = 0.01} on a log scale. Each training fold
 #' has its own maximum. Use \code{nfolds} (default 10) or \code{foldid}
 #' to specify folds. We refit the outcome model in each training fold and
 #' use the supplied assignment weights throughout tuning. Set
-#' \code{standardize = TRUE} to center and scale the original predictors
-#' by their training means and sample standard deviations within each fit.
-#' The default is \code{FALSE}. Coefficients are on the original scale.
+#' \code{standardize = TRUE} to center and scale each column of the score
+#' design by its training mean and sample standard deviation within each
+#' fit. The default is \code{FALSE}. We report coefficients for the
+#' unstandardized columns.
 #' The group optimality tolerance is \code{thresh = 1e-7}, with
 #' \code{maxit = 5000} per penalty. The group lasso and linearly corrected regressions use dense matrices.
 #'
@@ -267,9 +321,10 @@
 #' (\code{fit.preval}) and validation errors (\code{cvm}). For scalar
 #' group lasso, a list with the coefficient path, penalties, selected
 #' \code{lambda.min}, iterations and optimality residuals (\code{kkt}).
-#' Tuned fits also include fold assignments, fold penalties, held-out
-#' predictions of the observed outcome and weighted mean squared errors
-#' (\code{foldid}, \code{fold.lambda}, \code{fit.preval} and \code{cvm}).}
+#' With a formula or group labels, \code{groups} gives the group of each
+#' design column. Tuned fits also include the fold assignments, penalties,
+#' linear predictors for the treatment received and weighted validation
+#' losses (\code{foldid}, \code{fold.lambda}, \code{fit.preval} and \code{cvm}).}
 #' \item{coefficients}{ If the underlying subgroup identification model is parametric, \code{coefficients} will contain
 #' the estimated coefficients of the model. }
 #' \item{call}{The call that produced the returned object. If \code{retcall = TRUE}, this will contain all objects
@@ -364,13 +419,14 @@
 #' # treatment effect estimates:
 #' subgrp.model$individual.trt.effects
 #'
-#' # fit lasso + gam model with REML option for gam
+#' # Linear screening followed by an additive benefit score
 #'
 #' \donttest{
 #' subgrp.modelg <- fit.subgroup(x = x, y = y,
 #'                             trt = trt01,
 #'                             propensity.func = prop.func,
-#'                             loss   = "sq_loss_lasso_gam",
+#'                             loss = "squared", model = "gam",
+#'                             screen = "lasso",
 #'                             method.gam = "REML",     # option for gam
 #'                             nfolds = 5)              # option for cv.glmnet
 #'
@@ -526,15 +582,55 @@ fit.subgroup <- function(x,
                          ...,
                          weights = NULL,
                          target.weights = NULL,
-                         correction = NULL)
+                         correction = NULL,
+                         score.formula = NULL,
+                         model = NULL,
+                         penalty = NULL,
+                         screen = NULL,
+                         flip = NULL,
+                         select = NULL)
 {
 
     if (!is.logical(keep.nuisance) || length(keep.nuisance) != 1L || is.na(keep.nuisance))
         stop("keep.nuisance must be TRUE or FALSE")
-    loss <- match_loss(loss)
-    if ("offset" %in% names(list(...))) stop("Supply the training offset through augment.func")
+    dots <- list(...)
+    if ("offset" %in% names(dots)) stop("Supply the training offset through augment.func")
     method <- match.arg(method)
+    target <- match.arg(target)
+    if (!is.null(correction)) correction <- match.arg(correction, c("pilot", "zero"))
 
+    if (is.factor(trt)) trt <- droplevels(trt)
+    unique.trts <- treatment_levels(trt)
+    n.trts <- length(unique.trts)
+
+    # Save the full procedure name and the effective fitting controls for refits.
+    controls <- list(model = model, penalty = penalty, screen = screen, flip = flip)
+    controls <- Filter(Negate(is.null), controls)
+    if (!is.null(select)) dots$select <- select
+    if (!is.null(fit.custom.loss)) {
+        dots <- c(dots, controls)
+        loss <- match_loss(loss)
+    } else {
+        if (missing(loss) && (length(controls) || !is.null(select) ||
+            !is.null(score.formula) || !is.null(dots[["group"]]))) loss <- "squared"
+        if (is.character(loss) && length(loss) == 1L && loss %in% score_catalogue$loss && loss != "custom") {
+            choice <- resolve_score(n.trts, loss, model, penalty, method, screen, flip, select,
+                                    weights, target, correction, score.formula,
+                                    dots[["group"]], dots[["alpha"]])
+            loss <- choice$id
+            if (!is.na(choice$alpha) && choice$alpha != 1) dots$alpha <- choice$alpha
+        } else {
+            loss <- match_loss(loss)
+            if (length(controls))
+                stop("Use a short loss name with model, penalty, screen or flip. See score.options().")
+        }
+        if (!is.null(select)) {
+            check_selection(select)
+            if (!endsWith(loss, "_gam")) stop("select requires a GAM")
+            if (identical(select, "all") && !is.null(dots[["paraPen"]]))
+                stop("Specify select = 'all' or paraPen, not both")
+        }
+    }
 
     # make sure outcome is consistent with
     # other options selected if there is any
@@ -674,48 +770,30 @@ fit.subgroup <- function(x,
 
     is.owl <- startsWith(loss, "owl_")
     angle <- endsWith(loss, "_angle")
+    grouped <- endsWith(loss, "_group_angle")
+    if (!grouped && !is.null(score.formula))
+        stop("score.formula requires a group angle loss")
     legacy <- loss %in% legacy_augmented
-    if (!is.null(correction)) correction <- match.arg(correction, c("pilot", "zero"))
     aug <- resolve_augmentation(augment.func, loss, family, correction)
     augment.func <- aug$fun
     linear.aug <- aug$linear
-    target <- match.arg(target)
-    if (!is.null(weights)) {
-        if (!is.null(propensity.func)) stop("Supply exactly one of weights and propensity.func")
-        if (method != "weighting") stop("Balancing weights require method = 'weighting'. A-learning requires probabilities.")
-        if (target != "population") stop("Use target.weights to specify the target of balancing weights")
-        if (identical(correction, "zero"))
-            stop("correction = 'zero' requires assignment probabilities. Use the pilot correction with balancing weights.")
-    } else if (!is.null(target.weights)) stop("target.weights requires balancing weights")
-    if (is.factor(trt)) trt <- droplevels(trt)
-    unique.trts <- treatment_levels(trt)
-    n.trts <- length(unique.trts)
+    if (!is.null(weights) && !is.null(propensity.func))
+        stop("Supply exactly one of weights and propensity.func")
+    if (is.null(weights) && !is.null(target.weights)) stop("target.weights requires balancing weights")
     if (legacy && family == "poisson" && n.trts != 2L)
         stop("Linear Poisson augmentation requires two treatments")
-    if (angle && n.trts < 3L) stop("Angle losses require at least three treatments")
     if (legacy && n.trts > 2L) angle <- TRUE
-    if (n.trts > 2L && method == "a_learning" && !is.owl)
-        stop("A-learning not available for multiple treatments")
-    if (target == "overlap" && method != "weighting")
-        stop("Overlap weights require method = 'weighting'")
-    if (n.trts > 2 & loss == "custom")
-    {
-        stop("custom loss functions not currently available for multiple treatments")
+    # Full OWL names retain the original warning and fallback to weighting.
+    check_score_design(if (!is.owl) n.trts, method, weights, target, correction)
+    if (!legacy) {
+        arms <- score_catalogue$arms[match(loss, score_catalogue$id)]
+        if (arms == "3+" && n.trts < 3L) stop("Angle losses require at least three treatments")
+        if (arms == "2" && n.trts > 2L)
+            stop(loss, " is not supported for multiple treatments. See score.options().")
     }
-
-    if (n.trts > 2 & grepl("owl_", loss) & grepl("hinge_", loss))
-    {
-        stop("OWL hinge loss not available for multiple treatments.")
-    }
-
-    if (grepl("owl_", loss))
-    {
-        if (method != "weighting")
-        {
-            warning("Only method = 'weighting' available for OWL-type losses; defaulting
-                    to 'weighting' method.")
-            method <- "weighting"
-        }
+    if (is.owl && method != "weighting") {
+        warning("Only method = 'weighting' available for OWL-type losses. Using weighting.")
+        method <- "weighting"
     }
 
     if (n.trts < 2)           stop("trt must have at least 2 distinct levels")
@@ -729,11 +807,6 @@ fit.subgroup <- function(x,
     reference.idx <- match(reference.trt, unique.trts)
     reference.trt <- unique.trts[reference.idx]
     comparison.trts <- unique.trts[-reference.idx]
-
-    if (n.trts > 2 & (grepl("_xgboost", loss) | grepl("_gam", loss)) )
-    {
-        stop("xgboost and gam based losses not supported for multiple treatments (number of total treatments > 2)")
-    }
 
     # Check match.id validity and convert it to a factor, if supplied
     if (!is.null(match.id))
@@ -753,10 +826,8 @@ fit.subgroup <- function(x,
     # and plot.subgroup_fitted() functions
     if (retcall)
     {
-        this.call     <- mget(names(formals()), sys.frame(sys.nframe()))
-
-        this.call$... <- NULL
-        this.call     <- c(this.call, list(...))
+        inputs <- setdiff(names(formals()), c("...", "model", "penalty", "screen", "flip", "select"))
+        this.call <- c(mget(inputs, sys.frame(sys.nframe())), dots)
     } else
     {
         this.call     <- NULL
@@ -812,7 +883,7 @@ fit.subgroup <- function(x,
     }
 
     # Only angle losses with a linear correction use the intercept column here.
-    if (angle && !linear.aug) {
+    if (angle && (!linear.aug || grouped)) {
         x.tilde <- NULL
     } else if (is.owl || angle) {
         x.tilde <- cbind(1, x)
@@ -926,7 +997,7 @@ fit.subgroup <- function(x,
         fitted.model <- do.call(fit_fun, c(list(x = x.tilde, trt = trt, n.trts = n.trts,
                                                 y = trt.y, wts = drop(wts) * drop(y.wt),
                                                 family = family, intercept = intercept,
-                                                match.id = match.id, trt.multiplier = trt.multiplier, ...), extra.args) )
+                                                match.id = match.id, trt.multiplier = trt.multiplier), dots, extra.args))
     } else
     {
         if (linear.aug) {
@@ -935,25 +1006,27 @@ fit.subgroup <- function(x,
             if (endsWith(loss, "_xgboost"))
                 extra.args <- list(corrected.training = training, observed = y)
         }
-        if (linear.aug && (angle || legacy)) {
+        if (grouped) {
+            fitted.model <- fit_group_angle(x, y, trt, unique.trts, reference.idx, wts, match.id,
+                                            B.x, augment.func, family, y.adj,
+                                            if (linear.aug) training, score.formula = score.formula, ...)
+        } else if (linear.aug && (angle || legacy)) {
             fitted.model <- fit_corrected_ridge(x.tilde, y, y.adj, wts, family, trt, unique.trts,
                                                 reference.idx, match.id, training, legacy, ...)
         } else if (linear.aug && endsWith(loss, "_lasso")) {
-            fitted.model <- fit_corrected_lasso(x.tilde, y, y.adj, wts, family, trt,
-                unique.trts, reference.idx, match.id, training, ...)
-        } else if (loss == "sq_loss_group_angle") {
-            fitted.model <- fit_group_angle(x, y, trt, unique.trts, reference.idx, wts, match.id,
-                                            B.x, augment.func, ...)
+            fitted.model <- do.call(fit_corrected_lasso, c(list(x.tilde, y, y.adj, wts, family,
+                trt, unique.trts, reference.idx, match.id, training), dots))
         } else if (angle && loss != "sq_loss_angle") {
             fitted.model <- fit_angle_glm(x, y, trt, unique.trts, reference.idx, wts, family,
                                           match.id, offset = B.x, ...)
         } else if (angle) {
-            fitted.model <- fit_angle(x, y.adj, trt, unique.trts, reference.idx, wts, match.id, ...)
+            fitted.model <- do.call(fit_angle, c(list(x, y.adj, trt, unique.trts, reference.idx,
+                                                       wts, match.id), dots))
         } else if (loss == "custom")
         {
             fitted.model <- do.call(fit.custom.loss2, c(list(x = x.tilde, trt = trt, n.trts = n.trts,
                                                              y = y.adj, weights = wts, family = family,
-                                                             match.id = match.id, ...), extra.args)  )
+                                                             match.id = match.id), dots, extra.args))
 
             if (!is.list(fitted.model) || !length(fitted.model) %in% 2:3 ||
                 is.null(names(fitted.model))) stop("A custom fit must return a named list")
@@ -987,7 +1060,7 @@ fit.subgroup <- function(x,
 
             fitted.model <- do.call(fit_fun, c(list(x = x.tilde, trt = trt, n.trts = n.trts,
                                                     y = y.adj, wts = wts, family = family,
-                                                    match.id = match.id, trt.multiplier = trt.multiplier, ...), extra.args)  )
+                                                    match.id = match.id, trt.multiplier = trt.multiplier), dots, extra.args))
         }
     }
 

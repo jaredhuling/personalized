@@ -5,9 +5,12 @@
 \title{Methods for subgroup identification and treatment selection}
 \description{
 The \code{method} argument of \code{\link{fit.subgroup}} specifies how we
-account for treatment assignment. The \code{loss} argument specifies both
-the loss function and how we model the benefit score. For a table of the
-available combinations, derivations and examples, see
+account for treatment assignment. We specify the loss function, model
+for the benefit score and penalty separately or use the full names
+below. For example, \code{loss = "logistic", penalty = "group_lasso"}
+and \code{loss = "logistic_loss_group_angle"} give the same fit for three
+or more treatments. See \code{\link{score.options}} for the available
+combinations. For derivations and examples, see
 \code{vignette("methods", package = "personalized")}. Each loss name is also
 a help topic, e.g., \code{?sq_loss_group_angle}.
 }
@@ -23,7 +26,8 @@ treatments.
 }
 See \code{\link{create.propensity.function}} for propensity score
 estimation, \code{\link{treatment.weights}} for weights and effective sample
-sizes, \code{\link{covariate.balance}} for comparisons of covariate means
+sizes, \code{\link{create.balancing.function}} for energy and entropy
+balancing, \code{\link{covariate.balance}} for comparisons of covariate distributions
 and \code{\link{check.overlap}} for graphical diagnostics.
 }
 
@@ -90,10 +94,12 @@ group lasso penalty.
 lasso penalty.
 \code{sq_loss_rd_angle},
 \code{sq_loss_group_angle}}
-\item{\link{method_angle_glm}}{Logistic and Poisson losses with a ridge
-penalty.
+\item{\link{method_angle_glm}}{Logistic and Poisson losses with ridge
+or group lasso penalties.
 \code{logistic_loss_angle},
-\code{poisson_loss_angle}}
+\code{poisson_loss_angle},
+\code{logistic_loss_group_angle},
+\code{poisson_loss_group_angle}}
 }
 For three or more treatments we can also estimate
 \link[=method_lasso]{linear benefit scores} using modified covariates,

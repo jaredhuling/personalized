@@ -91,7 +91,13 @@ With \code{logistic_loss_angle} and \code{poisson_loss_angle},
 grid has \code{nlambda = 12} values equally spaced on the log scale
 from the sample size to 0.1. The original covariates are unscaled.
 
-For either fit, supply a single \code{lambda} to omit tuning or a
+With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle},
+\code{lambda} controls the group penalty and \code{ridge} the quadratic
+penalty. The defaults for the penalty sequence and folds are those for
+\code{sq_loss_group_angle}. Validation uses the original canonical loss.
+See \link{method_angle_glm}.
+
+For the corrected lasso and ridge fits, supply a single \code{lambda} to omit tuning or a
 vector to specify the grid. With multiple values we refit the outcome
 regression in each training split. We use \code{nfolds = 5} by default.
 Supply \code{foldid} for fixed folds without matched sets. With matched

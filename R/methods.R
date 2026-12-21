@@ -3,9 +3,12 @@
 #' @name personalized_methods
 #' @description
 #' The \code{method} argument of \code{\link{fit.subgroup}} specifies how we
-#' account for treatment assignment. The \code{loss} argument specifies both
-#' the loss function and how we model the benefit score. For a table of the
-#' available combinations, derivations and examples, see
+#' account for treatment assignment. We specify the loss function, model
+#' for the benefit score and penalty separately or use the full names
+#' below. For example, \code{loss = "logistic", penalty = "group_lasso"}
+#' and \code{loss = "logistic_loss_group_angle"} give the same fit for three
+#' or more treatments. See \code{\link{score.options}} for the available
+#' combinations. For derivations and examples, see
 #' \code{vignette("methods", package = "personalized")}. Each loss name is also
 #' a help topic, e.g., \code{?sq_loss_group_angle}.
 #'
@@ -20,7 +23,8 @@
 #' }
 #' See \code{\link{create.propensity.function}} for propensity score
 #' estimation, \code{\link{treatment.weights}} for weights and effective sample
-#' sizes, \code{\link{covariate.balance}} for comparisons of covariate means
+#' sizes, \code{\link{create.balancing.function}} for energy and entropy
+#' balancing, \code{\link{covariate.balance}} for comparisons of covariate distributions
 #' and \code{\link{check.overlap}} for graphical diagnostics.
 #'
 #' @section Models for the benefit score:
@@ -81,10 +85,12 @@
 #' lasso penalty.
 #' \code{sq_loss_rd_angle},
 #' \code{sq_loss_group_angle}}
-#' \item{\link{method_angle_glm}}{Logistic and Poisson losses with a ridge
-#' penalty.
+#' \item{\link{method_angle_glm}}{Logistic and Poisson losses with ridge
+#' or group lasso penalties.
 #' \code{logistic_loss_angle},
-#' \code{poisson_loss_angle}}
+#' \code{poisson_loss_angle},
+#' \code{logistic_loss_group_angle},
+#' \code{poisson_loss_group_angle}}
 #' }
 #' For three or more treatments we can also estimate
 #' \link[=method_lasso]{linear benefit scores} using modified covariates,
@@ -170,9 +176,11 @@ NULL
 #' @section Balancing weights:
 #' Alternatively, we can choose weights for the patients receiving each
 #' treatment to approximate a common target distribution of the covariates.
-#' For example, energy balancing weights minimize a distance between
-#' distributions (Huling and Mak, 2024). In \code{\link{fit.subgroup}},
-#' supply the weights directly or specify a function that computes them.
+#' Energy balancing minimizes a distance between covariate distributions
+#' (Huling and Mak, 2024). Entropy balancing equates means of specified
+#' functions of the covariates to their target values (Hainmueller, 2012).
+#' In \code{\link{fit.subgroup}}, supply the weights directly or specify
+#' a function that computes them, e.g., \code{\link{create.balancing.function}}.
 #' Given weights \eqn{v_i} for the treatments received, we use
 #' \deqn{w_i = n v_i / \sum_{j:A_j=A_i} v_j,}
 #' where \eqn{n} is the sample size. Each treatment then contributes the
@@ -191,6 +199,9 @@ NULL
 #'
 #' Li F and Li F (2019). Propensity score weighting for causal inference with
 #' multiple treatments. \doi{10.1214/19-AOAS1282}.
+#'
+#' Hainmueller J (2012). Entropy balancing for causal effects.
+#' \doi{10.1093/pan/mpr025}.
 #'
 #' Huling JD and Mak S (2024). Energy balancing of covariate distributions.
 #' \doi{10.1515/jci-2022-0029}.
@@ -305,13 +316,27 @@ NULL
 #' with a continuous covariate. We use a linear term for a binary covariate.
 #'
 #' @section Choice of variables:
-#' Use \code{sq_loss_gam}, \code{logistic_loss_gam} or \code{poisson_loss_gam}
-#' to include all covariates. The corresponding options
-#' \code{sq_loss_lasso_gam}, \code{logistic_loss_lasso_gam} and
-#' \code{poisson_loss_lasso_gam} first fit a linear model with a lasso penalty
-#' and use the selected covariates in the additive model. This can
-#' substantially reduce the number of smooths. It can also exclude a covariate
-#' for which the benefit is U-shaped.
+#' With \code{model = "gam"}, all covariates enter the additive model
+#' by default. With \code{screen = "lasso"} we first fit a linear score
+#' with a lasso penalty and retain the selected covariates. This can
+#' reduce the number of smooths substantially. It can also exclude a
+#' covariate for which the benefit is U-shaped.
+#'
+#' The usual smoothing penalty leaves the linear component of a smooth
+#' unpenalized. With \code{select = TRUE}, a second penalty allows shrinkage
+#' of the entire smooth toward zero (Marra and Wood, 2011). With
+#' \code{select = "all"}, a separate penalty is applied to the squared
+#' coefficient of each binary covariate. The treatment main effect is
+#' unpenalized. These penalties can result in negligible fitted effects.
+#' They generally do not yield exact zeros. See \link[mgcv]{gam.selection}
+#' and the description of \code{paraPen} in \link[mgcv]{gam.models}.
+#'
+#' The argument \code{method.gam} specifies the criterion for estimating
+#' the smoothing parameters, e.g., \code{"REML"} for restricted maximum
+#' likelihood. With linear screening the default \code{gamma} is
+#' \eqn{\sqrt{(p+1)/(s+1)}}, where \eqn{p} is the number of covariates
+#' before screening and \eqn{s} is the number of retained smooths.
+#' Without screening the default is 1.
 #'
 #' @section Interpretation:
 #' Both weighting and A-learning are available. The score has the same
@@ -325,7 +350,10 @@ NULL
 #' Wood SN (2004). Stable and efficient multiple smoothing parameter estimation
 #' for generalized additive models. \doi{10.1198/016214504000000980}.
 #'
-#' @seealso \link{fit.subgroup}, \link{personalized_methods},
+#' Marra G and Wood SN (2011). Practical variable selection for generalized
+#' additive models. \doi{10.1016/j.csda.2011.02.004}.
+#'
+#' @seealso \link{fit.subgroup}, \link{score.options}, \link{personalized_methods},
 #' \link{method_owl_logistic}, \link{method_xgboost}
 NULL
 
@@ -453,7 +481,13 @@ NULL
 #' grid has \code{nlambda = 12} values equally spaced on the log scale
 #' from the sample size to 0.1. The original covariates are unscaled.
 #'
-#' For either fit, supply a single \code{lambda} to omit tuning or a
+#' With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle},
+#' \code{lambda} controls the group penalty and \code{ridge} the quadratic
+#' penalty. The defaults for the penalty sequence and folds are those for
+#' \code{sq_loss_group_angle}. Validation uses the original canonical loss.
+#' See \link{method_angle_glm}.
+#'
+#' For the corrected lasso and ridge fits, supply a single \code{lambda} to omit tuning or a
 #' vector to specify the grid. With multiple values we refit the outcome
 #' regression in each training split. We use \code{nfolds = 5} by default.
 #' Supply \code{foldid} for fixed folds without matched sets. With matched
@@ -674,6 +708,13 @@ NULL
 #' three to zero removes that covariate from every treatment contrast. Both
 #' penalties leave \eqn{\beta_0} unpenalized.
 #'
+#' With \code{score.formula}, the group lasso groups all coefficients of
+#' each term, including the basis functions of a spline, across treatments.
+#' With a matrix of predictors, use the same \code{group} label for columns
+#' to be selected jointly, e.g., indicators for a categorical covariate.
+#' In either case the penalty uses the Euclidean norm of all coefficients
+#' in the group. See \code{\link{fit.subgroup}} for the formula specification.
+#'
 #' @section Tuning:
 #' The ridge fit uses \code{\link[glmnet]{cv.glmnet}} without rescaling the
 #' modified columns. The group lasso fit selects among 30 fractions of the
@@ -702,10 +743,12 @@ NULL
 #' Angle-based benefit scores for binary and count outcomes
 #'
 #' @name method_angle_glm
-#' @aliases logistic_loss_angle poisson_loss_angle
+#' @aliases logistic_loss_angle poisson_loss_angle logistic_loss_group_angle poisson_loss_group_angle
 #' @description
-#' For three or more treatments use \code{logistic_loss_angle} for a binary
-#' outcome and \code{poisson_loss_angle} for a count. We use the scalar linear
+#' For three or more treatments use \code{logistic_loss_angle} or
+#' \code{logistic_loss_group_angle} for a binary outcome and
+#' \code{poisson_loss_angle} or \code{poisson_loss_group_angle} for a count.
+#' We use the scalar linear
 #' predictor \eqn{g(x)+v_a^\top F(x)} for treatment \eqn{a}, where the
 #' \eqn{v_a} are the unit vertices of a regular simplex.
 #'
@@ -716,13 +759,31 @@ NULL
 #' counts. These depend on the common offset \eqn{g}, even though the ranking
 #' of the fitted predictors at fixed \eqn{F} does not.
 #'
-#' @section Penalty:
-#' With \code{augment.func = TRUE} we use \link{linear_augmentation},
-#' set \eqn{g=0} and apply a ridge penalty to all coefficients. Without
-#' this correction we penalize only the treatment-covariate interactions.
-#' Scale covariates as appropriate before
-#' fitting. The penalty shrinks all interactions and does not perform variable
-#' selection.
+#' @section Ridge penalty:
+#' With \code{logistic_loss_angle} and \code{poisson_loss_angle} the ridge
+#' penalty applies to the treatment by covariate interactions. With
+#' \code{augment.func = TRUE} we use \link{linear_augmentation}, set
+#' \eqn{g=0} and extend the penalty to the treatment main effects.
+#'
+#' @section Group lasso:
+#' With \code{logistic_loss_group_angle} and \code{poisson_loss_group_angle}
+#' let \eqn{B} contain all coefficients and \eqn{B_j} the rows corresponding
+#' to term \eqn{j}. We add the following penalty to the weighted mean loss,
+#' where \eqn{W} is the sum of the observation weights.
+#' \deqn{\lambda\sum_j\|B_j\|_F + \frac{\rho}{2W}\|B\|_F^2.}
+#' The Frobenius norm is the square root of the sum of the squared entries.
+#' The first term selects entire covariates, splines or interactions
+#' jointly across treatment contrasts. The second includes the treatment
+#' main effects and ensures a finite solution even when an adjusted
+#' response lies outside the support of the outcome. The argument
+#' \code{ridge} specifies \eqn{\rho} (default 1).
+#'
+#' The arguments \code{score.formula}, \code{group}, \code{standardize}
+#' and the penalty sequence have the same interpretation as for
+#' \code{\link{sq_loss_group_angle}}. Cross-validation minimizes the
+#' weighted mean logistic or Poisson loss evaluated at the original outcomes.
+#' With a common offset, the fitted offset enters the validation predictor.
+#' With a linear correction, the correction enters only the training loss.
 #'
 #' @section Relation to published methods:
 #' Qi et al. give a logistic formulation with simplex coding. The ridge
@@ -732,6 +793,12 @@ NULL
 #' @references
 #' Qi Z, Liu D, Fu H and Liu Y (2020), equations (18) and (22).
 #' \doi{10.1080/01621459.2018.1529597}.
+#'
+#' Yuan M and Lin Y (2006), for the group lasso penalty.
+#' \doi{10.1111/j.1467-9868.2005.00532.x}.
+#'
+#' Meier L, van de Geer S and Buhlmann P (2008). The group lasso for
+#' logistic regression. \doi{10.1111/j.1467-9868.2007.00627.x}.
 #'
 #' Chen S, Tian L, Cai T and Yu M (2017), for the treatment scoring framework.
 #' \doi{10.1111/biom.12676}.
