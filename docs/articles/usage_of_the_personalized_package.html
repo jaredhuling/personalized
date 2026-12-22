@@ -4,1525 +4,452 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Usage of the Personalized Package • personalized</title>
-<!-- jquery --><script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><!-- Bootstrap --><link href="https://cdnjs.cloudflare.com/ajax/libs/bootswatch/3.4.0/cerulean/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/js/bootstrap.min.js" integrity="sha256-nuL8/2cJ5NDSSwnKD8VqreErSWHtnEP9E7AySL+1ev4=" crossorigin="anonymous"></script><!-- bootstrap-toc --><link rel="stylesheet" href="../bootstrap-toc.css">
-<script src="../bootstrap-toc.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
-<!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- pkgdown --><link href="../pkgdown.css" rel="stylesheet">
-<script src="../pkgdown.js"></script><meta property="og:title" content="Usage of the Personalized Package">
-<!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
-<script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-<![endif]-->
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Estimation and evaluation of a treatment rule • personalized</title>
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Estimation and evaluation of a treatment rule">
 </head>
-<body data-spy="scroll" data-target="#toc">
+<body>
+    <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <div class="container template-article">
-      <header><div class="navbar navbar-default navbar-fixed-top" role="navigation">
-  <div class="container">
-    <div class="navbar-header">
-      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false">
-        <span class="sr-only">Toggle navigation</span>
-        <span class="icon-bar"></span>
-        <span class="icon-bar"></span>
-        <span class="icon-bar"></span>
-      </button>
-      <span class="navbar-brand">
-        <a class="navbar-link" href="../index.html">personalized</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.2.8</span>
-      </span>
-    </div>
+    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <div id="navbar" class="navbar-collapse collapse">
-      <ul class="nav navbar-nav">
-<li>
-  <a href="../index.html">
-    <span class="fa fa-home"></span>
+    <a class="navbar-brand me-2" href="../index.html">personalized</a>
 
-  </a>
-</li>
-<li class="dropdown">
-  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-    Vignettes
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
-    <span class="caret"></span>
-  </a>
-  <ul class="dropdown-menu" role="menu">
-<li>
-      <a href="../articles/usage_of_the_personalized_package.html">Usage of the personalized Package</a>
-    </li>
-    <li>
-      <a href="../articles/efficiency_augmentation_personalized.html">Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation</a>
-    </li>
-    <li>
-      <a href="../articles/multicategory_treatments_with_personalized.html">Multi-category Treatments with personalized</a>
-    </li>
-    <li>
-      <a href="../articles/fitting_itrs_with_xgboost.html">Estimation of Flexible ITRs with xgboost</a>
-    </li>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div id="navbar" class="collapse navbar-collapse ms-3">
+      <ul class="navbar-nav me-auto">
+<li class="active nav-item"><a class="nav-link" href="../articles/usage_of_the_personalized_package.html">Introduction</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/methods.html">Methods</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><a class="dropdown-item" href="../articles/efficiency_augmentation_personalized.html">Propensity scores and outcome augmentation</a></li>
+    <li><a class="dropdown-item" href="../articles/balancing_weights.html">Balancing weights</a></li>
+    <li><a class="dropdown-item" href="../articles/multicategory_treatments_with_personalized.html">Three or more treatments</a></li>
+    <li><a class="dropdown-item" href="../articles/fitting_itrs_with_xgboost.html">Boosted trees</a></li>
+    <li><a class="dropdown-item" href="../articles/treatment_rule_evaluation.html">Subgroup effects and rule evaluation</a></li>
   </ul>
 </li>
-<li>
-  <a href="../reference/index.html">Functions</a>
-</li>
-<li>
-  <a href="../news/index.html">News</a>
-</li>
+<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
-<ul class="nav navbar-nav navbar-right">
-<li>
-  <a href="https://github.com/jaredhuling/personalized" class="external-link">
-    <span class="fa fa-github"></span>
-
-  </a>
-</li>
+<ul class="navbar-nav">
+<li class="nav-item"><form class="form-inline" role="search">
+ <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
+</form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/jaredhuling/personalized" aria-label="GitHub"><span class="fa fab fa-github"></span></a></li>
       </ul>
 </div>
-<!--/.nav-collapse -->
+
+
   </div>
-<!--/.container -->
-</div>
-<!--/.navbar -->
+</nav><div class="container template-article">
 
 
 
-      </header><div class="row">
-  <div class="col-md-9 contents">
-    <div class="page-header toc-ignore">
-      <h1 data-toc-skip>Usage of the Personalized Package</h1>
+
+<div class="row">
+  <main id="main" class="col-md-9"><div class="page-header">
+
+      <h1>Estimation and evaluation of a treatment rule</h1>
                         <h4 data-toc-skip class="author">Jared
 Huling</h4>
             
-            <h4 data-toc-skip class="date">2026-01-08</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jaredhuling/personalized/blob/HEAD/vignettes/usage_of_the_personalized_package.Rmd" class="external-link"><code>vignettes/usage_of_the_personalized_package.Rmd</code></a></small>
-      <div class="hidden name"><code>usage_of_the_personalized_package.Rmd</code></div>
-
+      <div class="d-none name"><code>usage_of_the_personalized_package.Rmd</code></div>
     </div>
 
     
     
+<p>A marker may be strongly associated with the outcome under both
+treatments and have little bearing on which treatment is preferable. For
+treatment selection we are interested in how the <em>difference</em> in
+mean outcomes varies with the marker. In <code>personalized</code> we
+estimate a benefit score whose sign, for two treatments and a cutoff of
+zero, determines the recommended treatment. We use the framework of <a href="https://doi.org/10.1111/biom.12676" class="external-link">Chen et al. (2017)</a>.</p>
+<p>We consider a randomized trial in which the outcome is a measure of
+improvement and larger values are preferable. We first estimate the
+benefit score, then use an independent sample to estimate the treatment
+effects within the resulting subgroups and the mean improvement from
+using the rule. See <a href="https://doi.org/10.18637/jss.v098.i05" class="external-link">Huling and Yu (2021)</a>
+for the subgroup identification framework and <a href="methods.html#index">the index of methods</a> for the available
+estimators.</p>
 <div class="section level2">
-<h2 id="introduction-to-personalized">Introduction to <code>personalized</code><a class="anchor" aria-label="anchor" href="#introduction-to-personalized"></a>
+<h2 id="quick-usage-reference">Treatment effects in a randomized trial<a class="anchor" aria-label="anchor" href="#quick-usage-reference"></a>
 </h2>
-<p>The <code>personalized</code> package aims to provide an entire
-analysis pipeline that encompasses a broad class of statistical methods
-for subgroup identification / personalized medicine.</p>
-<p>The general analysis pipeline is as follows:</p>
-<ol style="list-style-type: decimal">
-<li>Construct propensity score function and check propensity score
-diagnostics</li>
-<li>Choose and fit a subgroup identification model</li>
-<li>Estimate the resulting treatment effects among estimated
-subgroups</li>
-<li>Visualize and examine model and subgroup treatment effects</li>
-</ol>
-<p>The available subgroup identification models are those under the
-purview of the general subgroup identification framework proposed by
-Chen, et al. (2017). In this section we will give a brief summary of
-this framework and what elements of it are available in the
-<code>personalized</code> package.</p>
-<p>In general we are interested in understanding the impact of a
-treatment on an outcome and in particular determining if and how
-different patients respond differently to a treatment in terms of their
-expected outcome. Assume the outcome we observe
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-is such that larger values are preferable. In addition to the outcome,
-we also observe patient covariate information
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>∈</mo><msup><mi>ℝ</mi><mi>p</mi></msup></mrow><annotation encoding="application/x-tex">X \in \mathbb{R}^p</annotation></semantics></math>
-and the treatment status
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">T \in \{-1,1\}</annotation></semantics></math>,
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">T = 1</annotation></semantics></math>
-indicates that a patient received the treatment, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">T = -1</annotation></semantics></math>
-indicates a patient received the control. For the purposes of this
-package, we consider an unspecified form for the expected outcome
-conditional on the covariate and treatment status information:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>,</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>T</mi><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mo>,</mo></mrow><annotation encoding="application/x-tex">E(Y|T, X) = g(X) + T\Delta(X)/2,</annotation></semantics></math>
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>≡</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>=</mo><mi>−</mi><mn>1</mn><mo>,</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X) \equiv E(Y|T=1, X) - E(Y|T=-1, X)</annotation></semantics></math>
-is of primary interest and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>≡</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false" form="prefix">{</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>=</mo><mi>−</mi><mn>1</mn><mo>,</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">g(X) \equiv \frac{1}{2}\{E(Y|T=1, X) + E(Y|T=-1, X) \}</annotation></semantics></math>
-represents covariate main effects. Here,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
-represents the interaction between treatment and covariates and thus
-drives heterogeneity of main effect. The purpose of the package is in
-estimation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
-or monotone transformations of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
-which can be used to stratify the population into subgroups (e.g. a
-subgroup of patients who benefit from the treatment and a subgroup who
-does not benefit).</p>
-<p>We call the term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
-a benefit score, as it reflects how much a patient is expected to
-benefit from a treatment in terms of their outcome. For a patient with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">X = x</annotation></semantics></math>,
-if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\Delta(x) &gt; 0</annotation></semantics></math>
-(assuming larger outcomes are better), the treatment is beneficial in
-terms of the expected outcome, and if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>≤</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\Delta(X) \leq 0</annotation></semantics></math>,
-the control is better than the treatment. Hence to identify which
-subgroup of patients benefits from a treatment, we seek to estimate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>.</p>
-<p>In the framework of Chen, et al. (2017), there are two main methods
-for estimating subgroups. The first is called the weighting method. The
-weighting method estimates
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
-(or monotone transformations of it) by minimizing the following
-objective function with respect to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>W</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mfrac><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>,</mo><msub><mi>T</mi><mi>i</mi></msub><mo>×</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mi>T</mi><mi>i</mi></msub><mi>π</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>T</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">L_W(f) = \frac{1}{n}\sum_{i = 1}^n\frac{M(Y_i, T_i\times f(x_i)) }{ {T_i\pi(x_i)+(1-T_i)/2} },</annotation></semantics></math>
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="prefix">|</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x) = Pr(T = 1|X = x)</annotation></semantics></math>
-is the propensity score function. Here,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>f</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{f}</annotation></semantics></math>
-is our estimated benefit score. Hence
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>f</mi><mo accent="true">̂</mo></mover><mo>=</mo><msub><mtext mathvariant="normal">argmin</mtext><mi>f</mi></msub><msub><mi>L</mi><mi>W</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat{f} = \mbox{argmin}_f L_W(f)</annotation></semantics></math>
-is our estimate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>.
-If we want a simple functional form for the estimate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>f</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{f}</annotation></semantics></math>,
-we can restrict the form of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-such that it is a linear combination of the covariates,
-i.e. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>T</mi></msup><mi>β</mi></mrow><annotation encoding="application/x-tex">f(X) = X^T\beta</annotation></semantics></math>.
-Hence
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>f</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>T</mi></msup><mover><mi>β</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">\hat{f}(X) = X^T\hat{\beta}</annotation></semantics></math>.</p>
-<p>The A-learning estimator is the minimizer of
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>M</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>,</mo><mrow><mo stretchy="false" form="prefix">{</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mo>−</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><mrow><mi>×</mi><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">L_A(f) = \frac{1}{n}\sum_{i = 1}^n M(Y_i, {\{(T_i+1)/2 -\pi(x_i)\} } {\times f(x_i))}.</annotation></semantics></math></p>
-<div class="section level4">
-<h4 id="choice-of-m-function">Choice of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-function<a class="anchor" aria-label="anchor" href="#choice-of-m-function"></a>
-</h4>
-<p>The <code>personalized</code> package offers a flexible range of
-choices both for the form of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>
-and also for the loss function
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v)</annotation></semantics></math>.
-Most choices of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-can be used for either the weighting method or for the A-learning
-method. In this package, we limit the use of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-to natural choices corresponding to the type of outcome. The squared
-error loss
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo>−</mo><mi>y</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">M(y, v) = (v - y) ^ 2</annotation></semantics></math>
-corresponds to continuous responses but can also be used for binary
-outcomes, however the logistic loss
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>y</mi><mo>⋅</mo><mi>l</mi><mi>o</mi><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v) = y \cdot log(1 + \exp\{-v\})</annotation></semantics></math>
-corresponds to binary outcomes and the loss associated with the negative
-partial likelihood of the Cox proportional hazards model corresponds to
-time-to-event outcomes.</p>
+<p>Let <span class="math inline">\(Z\)</span> denote a baseline marker
+and <span class="math inline">\(B\)</span> a measure of disease
+severity. We simulate a trial with equal allocation to treatments 0 and
+1. For a patient with covariates <span class="math inline">\(x=(z,b)\)</span> the conditional mean outcomes
+are</p>
+<p><span class="math display">\[\mu_0(x)=5+3b-z,\qquad
+\mu_1(x)=5+3b+z.\]</span></p>
+<p>Severity is strongly prognostic. Its contribution cancels in the
+conditional average treatment effect <span class="math inline">\(\Delta(x)=\mu_1(x)-\mu_0(x)=2z\)</span>. Thus
+treatment 1 is preferable when <span class="math inline">\(z&gt;0\)</span> and treatment 0 when <span class="math inline">\(z&lt;0\)</span>. Since <span class="math inline">\(Z\)</span> has mean zero, the two treatments have
+the same mean outcome in the trial population.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jaredhuling.org/personalized/">personalized</a></span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## Loading required package: glmnet</span></span></code></pre>
+<pre><code><span><span class="co">## Loading required package: Matrix</span></span></code></pre>
+<pre><code><span><span class="co">## Warning: package 'Matrix' was built under R version 4.5.2</span></span></code></pre>
+<pre><code><span><span class="co">## Loaded glmnet 4.1-10</span></span></code></pre>
+<pre><code><span><span class="co">## Loading required package: mgcv</span></span></code></pre>
+<pre><code><span><span class="co">## Loading required package: nlme</span></span></code></pre>
+<pre><code><span><span class="co">## This is mgcv 1.9-3. For overview type 'help("mgcv-package")'.</span></span></code></pre>
+<pre><code><span><span class="co">## Loading required package: ggplot2</span></span></code></pre>
+<pre><code><span><span class="co">## Warning: package 'ggplot2' was built under R version 4.5.2</span></span></code></pre>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">trial</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>marker <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, severity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fl">0.5</span><span class="op">)</span></span>
+<span>    <span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">5</span> <span class="op">+</span> <span class="fl">3</span><span class="op">*</span><span class="va">x</span><span class="op">[</span>, <span class="st">"severity"</span><span class="op">]</span> <span class="op">+</span> <span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">a</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">*</span><span class="va">x</span><span class="op">[</span>, <span class="st">"marker"</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>, a <span class="op">=</span> <span class="va">a</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">251</span><span class="op">)</span></span>
+<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu">trial</span><span class="op">(</span><span class="fl">800</span><span class="op">)</span></span>
+<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">trial</span><span class="op">(</span><span class="fl">2000</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="fit">Estimation of a benefit score<a class="anchor" aria-label="anchor" href="#fit"></a>
+</h2>
+<div class="section level3">
+<h3 id="loss-model-and-penalty">Loss, model and penalty<a class="anchor" aria-label="anchor" href="#loss-model-and-penalty"></a>
+</h3>
+<p>We use squared error loss for this continuous outcome. The rows of
+<code><a href="../reference/score.options.html">score.options()</a></code> give the available models and penalties for
+the treatment vector and loss. The column <code>id</code> gives the
+corresponding full name of the loss in <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">options.sq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/score.options.html">score.options</a></span><span class="op">(</span>trt <span class="op">=</span> <span class="va">train</span><span class="op">$</span><span class="va">a</span>, loss <span class="op">=</span> <span class="st">"squared"</span><span class="op">)</span></span>
+<span><span class="va">options.sq</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"model"</span>, <span class="st">"penalty"</span>, <span class="st">"screen"</span>, <span class="st">"id"</span>, <span class="st">"alpha"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">##     model     penalty screen                id alpha</span></span>
+<span><span class="co">## 1  linear       lasso            sq_loss_lasso   1.0</span></span>
+<span><span class="co">## 2  linear       ridge            sq_loss_lasso   0.0</span></span>
+<span><span class="co">## 3  linear elastic_net            sq_loss_lasso   0.5</span></span>
+<span><span class="co">## 4     gam              lasso sq_loss_lasso_gam    NA</span></span>
+<span><span class="co">## 5     gam               none       sq_loss_gam    NA</span></span>
+<span><span class="co">## 6 xgboost                      sq_loss_xgboost    NA</span></span></code></pre>
+<p>For a linear score the coefficients of the covariates represent
+treatment by covariate interactions. We use a lasso penalty to select
+these interactions. The specifications
+<code>loss = "squared", model = "linear", penalty = "lasso"</code> and
+<code>loss = "sq_loss_lasso"</code> are equivalent. The ridge fit has
+the same full name with <code>alpha = 0</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="treatment-assignment-and-outcome-augmentation">Treatment assignment and outcome augmentation<a class="anchor" aria-label="anchor" href="#treatment-assignment-and-outcome-augmentation"></a>
+</h3>
+<p>The randomization probability is known by design. For weighting, we
+use its reciprocal for each patient’s observed treatment. We also
+estimate the component of the outcome common to the two treatments,
+<span class="math inline">\(5+3b\)</span> in this example. Subtracting
+an estimate of this component can reduce the variability in the outcome
+used to estimate the benefit score.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">assignment</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create.propensity.function.html">create.propensity.function</a></span><span class="op">(</span>probabilities <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">outcome</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create.augmentation.function.html">create.augmentation.function</a></span><span class="op">(</span><span class="st">"gaussian"</span>, nfolds.crossfit <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>                                         cv.glmnet.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>nfolds <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="va">train</span><span class="op">$</span><span class="va">a</span>,</span>
+<span>                    propensity.func <span class="op">=</span> <span class="va">assignment</span>, augment.func <span class="op">=</span> <span class="va">outcome</span>,</span>
+<span>                    method <span class="op">=</span> <span class="st">"weighting"</span>, loss <span class="op">=</span> <span class="st">"squared"</span>,</span>
+<span>                    model <span class="op">=</span> <span class="st">"linear"</span>, penalty <span class="op">=</span> <span class="st">"lasso"</span>, nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
+<p>For each of four folds we fit the outcome regression using the other
+three folds. Within each of these training samples we use three-fold
+cross-validation to choose the penalty for the outcome regression. The
+five folds specified in <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> pertain to the
+penalty for the benefit score. All of these calculations use
+<code>train</code>.</p>
+<p>In an observational study the assignment probability may depend on
+the covariates. A causal interpretation then requires consistency, no
+unmeasured confounding given the covariates and adequate overlap in
+treatment assignment. With a <a href="efficiency_augmentation_personalized.html#propensity-score-estimation">propensity
+score model</a> we can examine overlap with
+<code><a href="../reference/check.overlap.html">check.overlap()</a></code>. With <a href="balancing_weights.html">balancing weights</a> we can specify the
+functions of the covariates to balance. Omitting both
+<code>propensity.func</code> and <code>weights</code> uses the observed
+treatment proportions and makes no adjustment for covariate differences
+in treatment assignment.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="prediction">Prediction for new patients<a class="anchor" aria-label="anchor" href="#prediction"></a>
+</h2>
+<p>With squared error loss and weighting, the population benefit score
+is <span class="math inline">\(f(x)=\Delta(x)/2\)</span>. Consequently,
+a score of 1 corresponds to an estimated difference of 2 units of
+improvement. We consider three patients with the same severity and
+different marker values. The columns of <code>newx</code> are in the
+order used to fit the model.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">newx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>marker <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, severity <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">newx</span>,</span>
+<span>                   score <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">newx</span><span class="op">)</span>,</span>
+<span>                   difference <span class="op">=</span> <span class="fu"><a href="../reference/treatment.effects.html">treatment.effects</a></span><span class="op">(</span><span class="va">fit</span>, newx <span class="op">=</span> <span class="va">newx</span><span class="op">)</span><span class="op">$</span><span class="va">delta</span>,</span>
+<span>                   recommended <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">newx</span>, type <span class="op">=</span> <span class="st">"trt.group"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">pred</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##   marker severity score difference recommended</span></span>
+<span><span class="co">## 1     -1        0 -0.92      -1.84           0</span></span>
+<span><span class="co">## 2      0        0  0.02       0.05           1</span></span>
+<span><span class="co">## 3      1        0  0.97       1.94           1</span></span></code></pre>
+<p>The true differences are <span class="math inline">\(-2\)</span>, 0
+and 2. At <span class="math inline">\(z=0\)</span> even a small
+estimation error can change the recommendation, with no difference in
+the expected outcome. If treatment 1 is warranted only for an
+improvement exceeding one unit, the corresponding cutoff on this score
+is <span class="math inline">\(1/2\)</span>.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">newx</span>, type <span class="op">=</span> <span class="st">"trt.group"</span>, cutpoint <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] 0 0 1</span></span>
+<span><span class="co">## attr(,"comparison.trts")</span></span>
+<span><span class="co">## [1] 1</span></span>
+<span><span class="co">## attr(,"reference.trt")</span></span>
+<span><span class="co">## [1] 0</span></span>
+<span><span class="co">## attr(,"trts")</span></span>
+<span><span class="co">## [1] 0 1</span></span></code></pre>
+<p>With A-learning (<code>method = "a_learning"</code>) and squared
+error loss, the population score is <span class="math inline">\(\Delta(x)\)</span> and the corresponding cutoff is
+1. For logistic and Poisson losses a fixed cutoff on the score need not
+correspond to a common difference on the outcome scale. See <a href="methods.html#transformations">score transformations</a>. In the
+remainder of the example we retain the original cutoff of zero.</p>
+</div>
+<div class="section level2">
+<h2 id="evaluation">Evaluation in an independent sample<a class="anchor" aria-label="anchor" href="#evaluation"></a>
+</h2>
+<div class="section level3">
+<h3 id="treatment-effects-within-recommendation-groups">Treatment effects within recommendation groups<a class="anchor" aria-label="anchor" href="#treatment-effects-within-recommendation-groups"></a>
+</h3>
+<p>We apply the fitted rule to the second sample. We use the assignment
+probability in this sample to estimate the mean outcome under each
+treatment within each subgroup.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">score</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test</span><span class="op">$</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="va">rule</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test</span><span class="op">$</span><span class="va">x</span>, type <span class="op">=</span> <span class="st">"trt.group"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>received <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">a</span>, recommended <span class="op">=</span> <span class="va">rule</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##         recommended</span></span>
+<span><span class="co">## received   0   1</span></span>
+<span><span class="co">##        0 492 523</span></span>
+<span><span class="co">##        1 481 504</span></span></code></pre>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/subgroup.effects.html">subgroup.effects</a></span><span class="op">(</span><span class="va">score</span>, <span class="va">test</span><span class="op">$</span><span class="va">y</span>, <span class="va">test</span><span class="op">$</span><span class="va">a</span>, pi.x <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>                        cutpoint <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">threshold</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">eff</span><span class="op">$</span><span class="va">avg.outcomes</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##            Recommended 0 Recommended 1</span></span>
+<span><span class="co">## Received 0          6.00          4.13</span></span>
+<span><span class="co">## Received 1          4.25          5.65</span></span></code></pre>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">eff</span><span class="op">$</span><span class="va">subgroup.effects</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
+<span><span class="co">##                                       1.76 </span></span>
+<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
+<span><span class="co">##                                       1.52</span></span></code></pre>
+<p>Rows of <code>avg.outcomes</code> correspond to treatment received
+and columns to treatment recommended. For patients recommended treatment
+0, we subtract the mean under 1 from the mean under 0. For patients
+recommended treatment 1, the order reverses. Thus positive values of
+both subgroup effects favor the respective recommendations. For a
+comparison of treatment 1 minus 0 in both subgroups, see <a href="treatment_rule_evaluation.html#subgroup-compare">differences in
+treatment effects across subgroups</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="mean-improvement-under-the-rule">Mean improvement under the rule<a class="anchor" aria-label="anchor" href="#mean-improvement-under-the-rule"></a>
+</h3>
+<p>The value of a rule <span class="math inline">\(d\)</span> is the
+mean outcome <span class="math inline">\(V(d)=E\{\mu_{d(X)}(X)\}\)</span> if all patients
+receive the recommended treatment. Relative to treatment 0 for all
+patients, the gain from the optimal rule is <span class="math inline">\(E\{2Z\,I(Z&gt;0)\}=\sqrt{2/\pi}\)</span>, or about
+0.80. The gain arises entirely among patients with positive marker
+values.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/policy.value.html">policy.value</a></span><span class="op">(</span><span class="va">test</span><span class="op">$</span><span class="va">y</span>, <span class="va">test</span><span class="op">$</span><span class="va">a</span>, rule <span class="op">=</span> <span class="va">fit</span>, newx <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">x</span>,</span>
+<span>                     pi.x <span class="op">=</span> <span class="fl">0.5</span>, comparator <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">gain</span><span class="op">$</span><span class="va">values</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##       rule comparator </span></span>
+<span><span class="co">##       5.83       5.01</span></span></code></pre>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>gain <span class="op">=</span> <span class="va">gain</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">gain</span><span class="op">$</span><span class="va">conf.int</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##  gain lower upper </span></span>
+<span><span class="co">##  0.82  0.74  0.91</span></span></code></pre>
+<p>The estimated gain is 0.82 units of improvement. The interval
+pertains to the rule estimated in <code>train</code>. The quantity 0.80
+pertains to the optimal rule, which is known here because we specified
+the conditional means. By default <code><a href="../reference/policy.value.html">policy.value()</a></code> uses the
+treatment-specific outcome predictions retained in <code>fit</code> for
+augmentation. Setting <code>outcome.mean = NULL</code> yields the
+unaugmented estimate. For several candidate rules specified before
+evaluation, <code><a href="../reference/policy.compare.html">policy.compare()</a></code> estimates each gain relative
+to a <a href="treatment_rule_evaluation.html#policy-compare">common
+reference</a>.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="validating-subgroup-identification-models">Internal validation<a class="anchor" aria-label="anchor" href="#validating-subgroup-identification-models"></a>
+</h2>
+<p>When a separate evaluation sample is unavailable, we can refit the
+rule on repeated training samples and estimate the subgroup effects on
+the corresponding test samples. For illustration we use ten splits of
+<code>train</code>.</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">252</span><span class="op">)</span></span>
+<span><span class="va">validation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate.subgroup.html">validate.subgroup</a></span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"training_test_replication"</span>,</span>
+<span>                                train.fraction <span class="op">=</span> <span class="fl">0.75</span>, B <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plotCompare.html">plotCompare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">validation</span>, type <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="usage_of_the_personalized_package_files/figure-html/validation-1.png" class="r-plt" alt="Mean outcomes by treatment received and recommended in the training sample and over repeated test samples." width="700"></p>
+<p>Each test sample comparison pertains to a rule estimated on three
+quarters of the original observations. Variation across splits reflects
+both the changing rules and the changing test samples. The <a href="treatment_rule_evaluation.html#internal-validation">evaluation
+guide</a> also describes bootstrap bias correction and evaluation of
+rules fitted on complementary folds.</p>
+<p>We can examine the distribution of the training outcomes within the
+fitted subgroups with <code>plot(fit)</code> or
+<code>plot(fit, type = "density")</code> and compare baseline covariates
+with <code>summarize.subgroups(fit)</code>. Differences in covariates
+used to define the subgroups are descriptive.</p>
+</div>
+<div class="section level2">
+<h2 id="outcomes">Other outcomes and models<a class="anchor" aria-label="anchor" href="#outcomes"></a>
+</h2>
 <table class="table">
 <colgroup>
-<col width="31%">
-<col width="31%">
-<col width="36%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr class="header">
-<th>Name</th>
-<th>Outcomes</th>
-<th align="left">Loss</th>
+<th align="left">Outcome or comparison</th>
+<th align="left">Specification</th>
+<th align="left">Interpretation and example</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Squared Error</td>
-<td>C/B/CT</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo>−</mo><mi>y</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">M(y, v) = (v - y) ^ 2</annotation></semantics></math></td>
+<td align="left">Continuous outcome</td>
+<td align="left"><code>loss = "squared"</code></td>
+<td align="left">
+<a href="#additive">Linear and additive scores</a> or
+<a href="fitting_itrs_with_xgboost.html">boosted trees</a> for mean
+differences</td>
 </tr>
 <tr class="even">
-<td>OWL Logistic</td>
-<td>C/B/CT</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>y</mi><mrow><mi>log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v) = y\log(1 + \exp\{-v\})</annotation></semantics></math></td>
+<td align="left">Binary outcome</td>
+<td align="left"><code>loss = "logistic"</code></td>
+<td align="left"><a href="efficiency_augmentation_personalized.html#choosing-an-augmentation-scale">Risk
+differences and the role of the offset</a></td>
 </tr>
 <tr class="odd">
-<td>OWL Logistic Flip</td>
-<td>C/B/CT</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="postfix">|</mo><mi>y</mi><mo stretchy="false" form="postfix">|</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mtext mathvariant="normal">sign</mtext><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v) = \vert y\vert \log(1 + \exp\{-\mbox{sign}(y)v\})</annotation></semantics></math></td>
+<td align="left">Count outcome</td>
+<td align="left"><code>loss = "poisson"</code></td>
+<td align="left"><a href="efficiency_augmentation_personalized.html#linear-augmentation-for-count-outcomes">Differences
+in expected counts</a></td>
 </tr>
 <tr class="even">
-<td>OWL Hinge</td>
-<td>C/B/CT</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>y</mi><mrow><mi>max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>−</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v) = y\max(0, 1 - v)</annotation></semantics></math></td>
+<td align="left">Right-censored survival time</td>
+<td align="left"><code>loss = "cox_loss_lasso"</code></td>
+<td align="left"><a href="#survival">Hazard contrasts and restricted
+mean survival</a></td>
 </tr>
 <tr class="odd">
-<td>OWL Hinge Flip</td>
-<td>C/B/CT</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="postfix">|</mo><mi>y</mi><mo stretchy="false" form="postfix">|</mo><mrow><mi>max</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>−</mo><mtext mathvariant="normal">sign</mtext><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v) = \vert y\vert\max(0, 1 - \mbox{sign}(y)v)</annotation></semantics></math></td>
+<td align="left">Choice among three or more treatments</td>
+<td align="left"><code>score.options(n.trts = 3)</code></td>
+<td align="left"><a href="multicategory_treatments_with_personalized.html">Contrasts with a
+reference, group penalties and additive scores</a></td>
 </tr>
 <tr class="even">
-<td>Logistic</td>
-<td>B</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mo stretchy="false" form="prefix">[</mo><mi>y</mi><mi>v</mi><mo>−</mo><mrow><mi>log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mtext mathvariant="normal">exp</mtext><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mi>v</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">M(y, v) = -[yv - \log(1 + \mbox{exp}\{-v\})]</annotation></semantics></math></td>
-</tr>
-<tr class="odd">
-<td>Poisson</td>
-<td>CT</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mo stretchy="false" form="prefix">[</mo><mi>y</mi><mi>v</mi><mo>−</mo><mrow><mi>exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">M(y, v) = -[yv - \exp(v)]</annotation></semantics></math></td>
-</tr>
-<tr class="even">
-<td>Cox</td>
-<td>TTE</td>
-<td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mrow><mo stretchy="true" form="prefix">{</mo><msubsup><mo>∫</mo><mn>0</mn><mi>τ</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo>−</mo><mi>log</mi><mo stretchy="false" form="prefix">[</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><msup><mi>e</mi><mi>v</mi></msup><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>≥</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">]</mo><mo stretchy="true" form="postfix">)</mo></mrow><mi mathvariant="normal">d</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">}</mo></mrow></mrow><annotation encoding="application/x-tex">M(y, v) = -\left\{ \int_0^\tau\left(  v - \log[E\{ e^vI(X \geq u) \}]  \right)\mathrm{d} N(u) \right\}</annotation></semantics></math></td>
+<td align="left">Treatment selection by classification</td>
+<td align="left">Outcome weighted learning</td>
+<td align="left"><a href="methods.html#owl">Decision functions and
+shifted rewards</a></td>
 </tr>
 </tbody>
 </table>
-<p>where “C” indicates usage for continuous outcomes, “B” indicates
-usage for binary outcomes, “CT” indicates usages for count outcomes, and
-“TTE” indicates usages for time-to-event outcomes, and for the last loss
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>,</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mover><mi>X</mi><mo accent="true">̃</mo></mover><mo>∧</mo><mi>C</mi><mo>,</mo><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mover><mi>X</mi><mo accent="true">̃</mo></mover><mo>≤</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">y = (X, \delta) = \{ \widetilde{X} \wedge C, I(\widetilde{X} \leq t) \}</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>X</mi><mo accent="true">̃</mo></mover><annotation encoding="application/x-tex">\widetilde{X}</annotation></semantics></math>
-is the survival time, &amp;
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
-is the censoring time,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mover><mi>X</mi><mo accent="true">̃</mo></mover><mo>≤</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">N(t) = I(\widetilde{X} \leq t)\delta</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-&amp; is fixed time point where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>≥</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">P(X \geq \tau) &gt; 0</annotation></semantics></math>.</p>
-</div>
-<div class="section level4">
-<h4 id="choice-of-f">Choice of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math><a class="anchor" aria-label="anchor" href="#choice-of-f"></a>
-</h4>
-<p>The choices of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-offered in the <code>personalized</code> package are varied. A familiar,
-interpretable choice of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>
-is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>T</mi></msup><mi>β</mi></mrow><annotation encoding="application/x-tex">X^T\beta</annotation></semantics></math>.
-Also offered is an additive model,
-i.e. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>p</mi></msubsup><msub><mi>f</mi><mi>j</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X) = \sum_{j = 1}^pf_j(X_j)</annotation></semantics></math>;
-this option is accessed through use of the <code>mgcv</code> package,
-which provides estimation procedures for generalized additive models
-(GAMs). Another flexible, but less interpretable choice offered here is
-related to gradient boosted decision trees, which model
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></msubsup><msub><mi>f</mi><mi>k</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X) = \sum_{k = 1}^Kf_k(X)</annotation></semantics></math>,
-where each
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>k</mi></msub><annotation encoding="application/x-tex">f_k</annotation></semantics></math>
-is a decision tree model.</p>
-</div>
-<div class="section level4">
-<h4 id="variable-selection">Variable Selection<a class="anchor" aria-label="anchor" href="#variable-selection"></a>
-</h4>
-<p>For subgroup identification models with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>T</mi></msup><mi>β</mi></mrow><annotation encoding="application/x-tex">f(X) = X^T\beta</annotation></semantics></math>,
-the <code>personalized</code> package also allows for variable
-selection. Instead of minimizing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>W</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">L_W(f)</annotation></semantics></math>
-or
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">L_A(f)</annotation></semantics></math>,
-we instead minimize a penalized version:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>W</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>λ</mi><mo stretchy="false" form="prefix">|</mo><mo stretchy="false" form="prefix">|</mo><mi>β</mi><mo stretchy="false" form="prefix">|</mo><msub><mo stretchy="false" form="prefix">|</mo><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">L_W(f) + \lambda||\beta||_1</annotation></semantics></math>
-or
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>λ</mi><mo stretchy="false" form="prefix">|</mo><mo stretchy="false" form="prefix">|</mo><mi>β</mi><mo stretchy="false" form="prefix">|</mo><msub><mo stretchy="false" form="prefix">|</mo><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">L_A(f) + \lambda||\beta||_1</annotation></semantics></math>.</p>
+<p>For a response such as an adverse event,
+<code>larger.outcome.better = FALSE</code> favors smaller outcomes. The
+<a href="methods.html#index">methods index</a> lists the available
+choices for each outcome, method of adjustment and number of
+treatments.</p>
+<div class="section level3">
+<h3 id="additive">Additive contributions to the score<a class="anchor" aria-label="anchor" href="#additive"></a>
+</h3>
+<p>For a possibly nonlinear relation between the score and a continuous
+marker, we can fit a smooth function of that marker. With
+<code>select = TRUE</code> the penalty allows the contribution of an
+entire covariate to be estimated as zero. With two treatments,
+<code>screen = "lasso"</code> restricts the additive model to terms
+selected in a preliminary linear fit.</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gam.fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, <span class="va">train</span><span class="op">$</span><span class="va">a</span>,</span>
+<span>                        propensity.func <span class="op">=</span> <span class="va">assignment</span>, augment.func <span class="op">=</span> <span class="va">outcome</span>,</span>
+<span>                        loss <span class="op">=</span> <span class="st">"squared"</span>, model <span class="op">=</span> <span class="st">"gam"</span>, select <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">parts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">gam.fit</span>, <span class="va">newx</span>, type <span class="op">=</span> <span class="st">"terms"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">parts</span>, score <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">parts</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##      (Intercept) marker severity  score</span></span>
+<span><span class="co">## [1,]       0.021 -0.956        0 -0.936</span></span>
+<span><span class="co">## [2,]       0.021  0.005        0  0.026</span></span>
+<span><span class="co">## [3,]       0.021  0.967        0  0.988</span></span></code></pre>
+<p>The first column gives the mean fitted score in the training sample.
+The remaining contributions are centered in that sample. Their sum
+together with the first column gives the predicted score.</p>
 </div>
 <div class="section level3">
-<h3 id="extension-to-multi-category-treatments">Extension to multi-category treatments<a class="anchor" aria-label="anchor" href="#extension-to-multi-category-treatments"></a>
+<h3 id="survival">Right-censored survival outcomes<a class="anchor" aria-label="anchor" href="#survival"></a>
 </h3>
-<p>Often, multiple treatment options are available for patients instead
-of one treatment option and a control and the researcher may wish to
-understand which of all treatment options are the best for which
-patients. Extending the above methodology to multi-category treatment
-results in added complications, and in particular there is no
-straightforward extension of the A-learning method for multiple
-treatment settings. In the supplementary material of , the weighting
-method was extended to estimate a benefit score corresponding to each
-level of a treatment subject to a sum-to-zero constraint for
-identifiability.
-<!-- We assume that the expected outcome conditional on the covariate and treatment status information can be represented by  -->
-<!-- \begin{equation}\label{eqn:outcome_model_mult_trt} -->
-<!-- E(Y|\bfX, T) = g(\bfX) + \sum_{k = 1}^{K} 1(T = k)\Delta_k(\bfX), -->
-<!-- \end{equation} -->
-<!-- where $\sum_{k = 1}^{K} \Delta_k(\bfX) = 0$.   --> In particular,
-we are interested in estimating (the sign) of
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi mathvariant="normal">Δ</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>≡</mo><mo stretchy="false" form="prefix">{</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>=</mo><mi>k</mi><mo>,</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">|</mo><mi>T</mi><mo>=</mo><mi>l</mi><mo>,</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{eqnarray}
-\Delta_{kl}(x) \equiv 
-\{ E(Y | T = k, { X} = { x}) - E(Y | T = l, X = { x}) \} \label{definition of Delta_kl}
-\end{eqnarray}</annotation></semantics></math> If
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\Delta_{kl}(x) &gt; 0</annotation></semantics></math>,
-then treatment
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
-is preferable to treatment
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>
-for a patient with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">X = x</annotation></semantics></math>.
-For each patient, evaluation of all pairwise comparisons of the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta_{kl}(x)</annotation></semantics></math>
-indicates which treatment leads to the largest expected outcome. The
-weighting estimators of the benefit scores are the minimizers of the
-following loss function:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>W</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>f</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>f</mi><mi>K</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mfrac><mrow><mi>𝐌</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>,</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo>=</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo><mo>×</mo><msub><mi>f</mi><mi>k</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mi>P</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><msub><mi>T</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo><mi>X</mi><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\begin{equation} \label{eqn:weighting_mult}
-L_W(f_1, \dots, f_{K}) = \frac{1}{n}\sum_{i = 1}^n\frac{\boldsymbol M(Y_i,  \sum_{k = 1}^{K}I(T_{i} = k)\times f_k(x_i) ) }{ { Pr(T = T_i | X = x_i)} },
-\end{equation}</annotation></semantics></math> subject to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></msubsup><msub><mi>f</mi><mi>k</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sum_{k = 1}^{K}f_k(x_i) = 0</annotation></semantics></math>.
-Clearly when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">K = 2</annotation></semantics></math>,
-this loss function is equivalent to ().</p>
-<p>Estimation of the benefit scores in this model is still challenging
-without added modeling assumptions, as enforcing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></msubsup><msub><mi>f</mi><mi>k</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sum_{k = 1}^{K}f_k(x_i) = 0</annotation></semantics></math>
-may not always be feasible using existing estimation routines. However,
-if each
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta_{kl}(X)</annotation></semantics></math>
-has a linear form,
-i.e. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>⊤</mi></msup><msub><mi>𝛃</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\Delta_{kl}(X) = X^\top\boldsymbol \beta_k</annotation></semantics></math>
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>
-represents a reference treatment group, estimation can then easily be
-fit into the same computational framework as for the simpler two
-treatment case by constructing an appropriate design matrix. Thus, for
-multiple treatments the package is restricted to linear estimators of
-the benefit scores. For instructive purposes, consider a scenario with
-three treatment options,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>.
-Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐗</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msubsup><mi>𝐗</mi><mi>A</mi><mi>⊤</mi></msubsup><mo>,</mo><msubsup><mi>𝐗</mi><mi>B</mi><mi>⊤</mi></msubsup><mo>,</mo><msubsup><mi>𝐗</mi><mi>C</mi><mi>⊤</mi></msubsup><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\boldsymbol X = ({\boldsymbol X}_A^\top, {\boldsymbol X}_B^\top, {\boldsymbol X}_C^\top )^\top</annotation></semantics></math>
-be the design matrix for all patients, where each
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>𝐗</mi><mi>k</mi><mi>⊤</mi></msubsup><annotation encoding="application/x-tex">{\boldsymbol X}_k^\top</annotation></semantics></math>
-is the sub-design matrix of patients who received treatment
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>.
-Under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>⊤</mi></msup><msub><mi>𝛃</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\Delta_{kl}(X) = X^\top\boldsymbol \beta_k</annotation></semantics></math>
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>
-as the reference treatment, we can construct a new design matrix which
-can then be provided to existing estimation routines in order to
-minimize (). With treatment
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
-as the reference treatment, the design matrix is constructed as
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>𝐗</mi><mo accent="true">̃</mo></mover><mo>=</mo><mtext mathvariant="normal">diag</mtext><mo stretchy="false" form="prefix">(</mo><mi>𝐉</mi><mo stretchy="false" form="postfix">)</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>𝐗</mi><mi>A</mi></msub></mtd><mtd columnalign="center" style="text-align: center"><mn>𝟎</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>𝟎</mn></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>𝐗</mi><mi>B</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>𝐗</mi><mi>C</mi></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>𝐗</mi><mi>C</mi></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
-\widetilde{{\boldsymbol X}} = \mbox{diag}(\boldsymbol J)\begin{pmatrix}
-{\boldsymbol X}_A &amp; \boldsymbol 0 \\
-\boldsymbol 0 &amp; {\boldsymbol X}_B \\
-{\boldsymbol X}_C &amp; {\boldsymbol X}_C
-\end{pmatrix},
-</annotation></semantics></math> where the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>th
-element of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐉</mi><annotation encoding="application/x-tex">\boldsymbol J</annotation></semantics></math>
-is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo>≠</mo><mi>C</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2I(T_i \neq C) - 1</annotation></semantics></math>
-and the weight vector
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐖</mi><annotation encoding="application/x-tex">\boldsymbol W</annotation></semantics></math>
-is constructed with the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>th
-element set to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mi>P</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><msub><mi>T</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo><mi>X</mi><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1 / Pr(T = T_i | X = {x}_i)</annotation></semantics></math>.
-Furthermore denote
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>𝛃</mi><mo accent="true">̃</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msubsup><mi>𝛃</mi><mi>A</mi><mi>⊤</mi></msubsup><mo>,</mo><msubsup><mi>𝛃</mi><mi>B</mi><mi>⊤</mi></msubsup><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\widetilde{\boldsymbol \beta} = (\boldsymbol \beta_A^\top, \boldsymbol \beta_B^\top)^\top</annotation></semantics></math>.
-Hence
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover><mi>𝐗</mi><mo accent="true">̃</mo></mover><mi>⊤</mi></msup><mover><mi>𝛃</mi><mo accent="true">̃</mo></mover><mo>=</mo><msubsup><mi>𝐗</mi><mi>A</mi><mi>⊤</mi></msubsup><msub><mi>𝛃</mi><mi>A</mi></msub><mo>+</mo><msubsup><mi>𝐗</mi><mi>B</mi><mi>⊤</mi></msubsup><msub><mi>𝛃</mi><mi>B</mi></msub><mo>−</mo><msubsup><mi>𝐗</mi><mi>C</mi><mi>⊤</mi></msubsup><mo stretchy="false" form="prefix">(</mo><msub><mi>𝛃</mi><mi>A</mi></msub><mo>+</mo><msub><mi>𝛃</mi><mi>B</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\widetilde{{\boldsymbol X}}^\top\widetilde{\boldsymbol \beta} = {\boldsymbol X}_A^\top\boldsymbol \beta_A + {\boldsymbol X}_B^\top\boldsymbol \beta_B - {\boldsymbol X}_C^\top(\boldsymbol \beta_A + \boldsymbol \beta_B)</annotation></semantics></math>,
-and thus the sum-to-zero constraints on the benefit scores hold by
-construction.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="quick-usage-reference">Quick Usage Reference<a class="anchor" aria-label="anchor" href="#quick-usage-reference"></a>
-</h2>
-<p>First simulate some data where we know the truth. In this simulation,
-the treatment assignment depends on covariates and hence we must model
-the propensity score
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="prefix">|</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x) = Pr(T = 1 | X = x)</annotation></semantics></math>.
-In this simulation we will assume that larger values of the outcome are
-better.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jaredhuling.org/personalized/" class="external-link">personalized</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">n.obs</span>  <span class="op">&lt;-</span> <span class="fl">1000</span></span>
-<span><span class="va">n.vars</span> <span class="op">&lt;-</span> <span class="fl">25</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n.obs</span> <span class="op">*</span> <span class="va">n.vars</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">n.obs</span>, <span class="va">n.vars</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># simulate non-randomized treatment</span></span>
-<span><span class="va">xbetat</span>   <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.25</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">11</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.25</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">2</span><span class="op">]</span></span>
-<span><span class="va">trt.prob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">xbetat</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">xbetat</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">trt</span>      <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n.obs</span>, <span class="fl">1</span>, prob <span class="op">=</span> <span class="va">trt.prob</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># simulate delta</span></span>
-<span><span class="va">delta</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">0.5</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">2</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">3</span><span class="op">]</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">11</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">12</span><span class="op">]</span> <span class="op">)</span></span>
-<span></span>
-<span><span class="co"># simulate main effects g(X)</span></span>
-<span><span class="va">xbeta</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">11</span><span class="op">]</span> <span class="op">-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">12</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">13</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>,<span class="fl">15</span><span class="op">]</span> <span class="op">^</span> <span class="fl">2</span></span>
-<span><span class="va">xbeta</span> <span class="op">&lt;-</span> <span class="va">xbeta</span> <span class="op">+</span> <span class="va">delta</span> <span class="op">*</span> <span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">trt</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># simulate continuous outcomes</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/drop.html" class="external-link">drop</a></span><span class="op">(</span><span class="va">xbeta</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n.obs</span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="creating-and-checking-propensity-score-model">Creating and Checking Propensity Score Model<a class="anchor" aria-label="anchor" href="#creating-and-checking-propensity-score-model"></a>
-</h3>
-<p>The first step in our analysis is to construct a model for the
-propensity score. In the <code>personalized</code> package, we need to
-wrap this model in a function which inputs covariate values and the
-treatment statuses and outputs a propensity score between 0 and 1. Since
-there are many covariates, we use the lasso to select variables in our
-propensity score model:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># create function for fitting propensity score model</span></span>
-<span><span class="va">prop.func</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">trt</span><span class="op">)</span></span>
-<span><span class="op">{</span></span>
-<span> <span class="co"># fit propensity score model</span></span>
-<span> <span class="va">propens.model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                            x <span class="op">=</span> <span class="va">x</span>, </span>
-<span>                            family <span class="op">=</span> <span class="st">"binomial"</span><span class="op">)</span></span>
-<span> <span class="va">pi.x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">propens.model</span>, s <span class="op">=</span> <span class="st">"lambda.min"</span>,</span>
-<span>                 newx <span class="op">=</span> <span class="va">x</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">[</span>,<span class="fl">1</span><span class="op">]</span></span>
-<span> <span class="va">pi.x</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>We then need to make sure the propensity scores have sufficient
-overlap between treatment groups. We can do this with the
-<code><a href="../reference/check.overlap.html">check.overlap()</a></code> function, which plots densities or
-histograms of the propensity scores for each of the treatment
-groups:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/check.overlap.html">check.overlap</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">trt</span>, <span class="va">prop.func</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_overlap-1.png" class="r-plt" width="700"></p>
-<p>We can see that the propensity scores mostly have common support
-except a small region near 0 where there are no propensity scores for
-the treatment arm.</p>
-</div>
-<div class="section level3">
-<h3 id="fitting-subgroup-identification-models">Fitting Subgroup Identification Models<a class="anchor" aria-label="anchor" href="#fitting-subgroup-identification-models"></a>
-</h3>
-<p>The next step is to choose and fit a subgroup identification model.
-In this example, the outcome is continuous, so we choose the squared
-error loss function. We also choose the model type (either the weighting
-or the A-learning method). The main function for fitting subgroup
-identification models is <code>fit.subgroup</code>. Since there are many
-covariates, we choose a loss function with a lasso penalty to select
-variables. The underlying fitting function here is
-<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet()</a></code>. We can pass to <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>
-arguments of the <code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet()</a></code> function, such as
-<code>nfolds</code> for the number of cross validation folds.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">subgrp.model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>,</span>
-<span>                             trt <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                             propensity.func <span class="op">=</span> <span class="va">prop.func</span>,</span>
-<span>                             loss   <span class="op">=</span> <span class="st">"sq_loss_lasso"</span>,</span>
-<span>                             nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>              <span class="co"># option for cv.glmnet</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">subgrp.model</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:    gaussian </span></span>
-<span><span class="co">## loss:      sq_loss_lasso </span></span>
-<span><span class="co">## method:    weighting </span></span>
-<span><span class="co">## cutpoint:  0 </span></span>
-<span><span class="co">## propensity </span></span>
-<span><span class="co">## function:  propensity.func </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Outcomes:</span></span>
-<span><span class="co">##                 Recommended 0      Recommended 1</span></span>
-<span><span class="co">## Received 0   -7.792 (n = 177) -19.5361 (n = 224)</span></span>
-<span><span class="co">## Received 1 -15.8839 (n = 437) -10.8195 (n = 162)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##                           8.0919 (n = 614) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##                           8.7166 (n = 386) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## NOTE: The above average outcomes are biased estimates of</span></span>
-<span><span class="co">##       the expected outcomes conditional on subgroups. </span></span>
-<span><span class="co">##       Use 'validate.subgroup()' to obtain unbiased estimates.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Benefit score quantiles (f(X) for 1 vs 0): </span></span>
-<span><span class="co">##      0%     25%     50%     75%    100% </span></span>
-<span><span class="co">## -9.1348 -2.5640 -0.7204  0.8641  7.8583 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Summary of individual treatment effects: </span></span>
-<span><span class="co">## E[Y|T=1, X] - E[Y|T=0, X]</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">## -18.270  -5.128  -1.441  -1.526   1.728  15.717 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## 3 out of 25 interactions selected in total by the lasso (cross validation criterion).</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## The first estimate is the treatment main effect, which is always selected. </span></span>
-<span><span class="co">## Any other variables selected represent treatment-covariate interactions.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##             Trt1     V2    V11    V21</span></span>
-<span><span class="co">## Estimate -0.8104 0.7112 -0.353 0.2706</span></span></code></pre>
-<p>We can then plot the outcomes of patients in the different
-subgroups:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">subgrp.model</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_model-1.png" class="r-plt" width="700"></p>
-<p>Alternatively, we can create an interaction plot. This plot
-represents the average outcome within each subgroup broken down by
-treatment status. If the lines in the interaction plots cross, that
-indicates there is a subgroup treatment effect.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">subgrp.model</span>, type <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> Please use `linewidth` instead.</span></span>
-<span><span class="co">## <span style="color: #00BBBB;">ℹ</span> The deprecated feature was likely used in the <span style="color: #0000BB;">personalized</span> package.</span></span>
-<span><span class="co">##   Please report the issue at</span></span>
-<span><span class="co">##   <span style="color: #0000BB; font-style: italic;">&lt;https://github.com/jaredhuling/personalized/issues&gt;</span>.</span></span>
-<span><span class="co">## <span style="color: #555555;">This warning is displayed once every 8 hours.</span></span></span>
-<span><span class="co">## <span style="color: #555555;">Call `lifecycle::last_lifecycle_warnings()` to see where this warning was</span></span></span>
-<span><span class="co">## <span style="color: #555555;">generated.</span></span></span></code></pre>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_model_2-1.png" class="r-plt" width="700"></p>
-</div>
-<div class="section level3">
-<h3 id="evaluating-treatment-effects-within-estimated-subgroups">Evaluating Treatment Effects within Estimated Subgroups<a class="anchor" aria-label="anchor" href="#evaluating-treatment-effects-within-estimated-subgroups"></a>
-</h3>
-<p>Unfortunately, if we simply look at the average outcome within each
-subgroup, this will give us a biased estimate of the treatment effects
-within each subgroup as we have already used the data to estimate the
-subgroups. Instead, to get a valid estimate of the subgroup treatment
-effects we can use a bootstrap approach to correcting for this bias. We
-can alternatively repeatedly partition our data into training and
-testing samples. In this procedure for each replication we fit a
-subgroup model using the training data and then evaluate the subgroup
-treatment effects on the testing data. The argument <code>B</code>
-specifies the number of replications and the argument
-<code>train.fraction</code> specifies what proportion of samples are for
-training in the training and testing partitioning method. Normally this
-would be set to a very large number, such as 500 or 1000.</p>
-<p>Both of these approaches can be carried out using the
-<code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code> function.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">validation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate.subgroup.html">validate.subgroup</a></span><span class="op">(</span><span class="va">subgrp.model</span>, </span>
-<span>                                B <span class="op">=</span> <span class="fl">10L</span>,  <span class="co"># specify the number of replications</span></span>
-<span>                                method <span class="op">=</span> <span class="st">"training_test_replication"</span>,</span>
-<span>                                train.fraction <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">validation</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:  gaussian </span></span>
-<span><span class="co">## loss:    sq_loss_lasso </span></span>
-<span><span class="co">## method:  weighting </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## validation method:  training_test_replication </span></span>
-<span><span class="co">## cutpoint:           0 </span></span>
-<span><span class="co">## replications:       10 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Test Set Outcomes:</span></span>
-<span><span class="co">##                                Recommended 0                  Recommended 1</span></span>
-<span><span class="co">## Received 0  -10.0324 (SE = 3.0877, n = 46.2) -15.6445 (SE = 3.9982, n = 56)</span></span>
-<span><span class="co">## Received 1 -15.3881 (SE = 2.3438, n = 105.8) -12.0415 (SE = 3.4534, n = 42)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##              5.3557 (SE = 4.7726, n = 152) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##                3.603 (SE = 4.4692, n = 98) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Est of </span></span>
-<span><span class="co">## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                     </span></span>
-<span><span class="co">## 4.1217 (SE = 3.2018)</span></span></code></pre>
-<p>We can then plot the average outcomes averaged over all replications
-of the training and testing partition procedure:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">validation</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_validation-1.png" class="r-plt" width="700">
-From the above plot we can evaluate what the impact of the subgroups is.
-Among patients for whom the model recommends the control is more
-effective than the treatment, we can see that those who instead take the
-treatment are worse off than patients who take the control. Similarly,
-among patients who are recommended the treatment, patients who take the
-treatment are better off on average than patients who do not take the
-treatment.</p>
-<p>Similarly, we can create an interaction plot of either the bootstrap
-bias-corrected means within the different subgroups or the average test
-set means within subgroups. Here, lines crossing is an indicator of
-differential treatment effect between the subgroups.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">validation</span>, type <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_validation_2-1.png" class="r-plt" width="700"></p>
-<p>We can also compare the validation results with the results on the
-observed data:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotCompare.html">plotCompare</a></span><span class="op">(</span><span class="va">subgrp.model</span>, <span class="va">validation</span>, type <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_validation_compare-1.png" class="r-plt" width="700"></p>
-<p>Note that the estimated treatment effects within subgroups are
-attenuated for the validated results. It is common for the estimated
-treatment effects within subgroups to be overly-optimistic based on the
-training data.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="user-guide">User Guide<a class="anchor" aria-label="anchor" href="#user-guide"></a>
-</h2>
-<div class="section level3">
-<h3 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
-</h3>
-<p>In this user guide we will provide more detailed information about
-the entire subgroup identification modeling process in the
-<code>personalized</code> package. Specifically, we will explore more
-thoroughly the four steps outlined in the introduction section.</p>
-</div>
-<div class="section level3">
-<h3 id="creating-and-checking-a-propensity-score-model">Creating and Checking a propensity Score Model<a class="anchor" aria-label="anchor" href="#creating-and-checking-a-propensity-score-model"></a>
-</h3>
-<p>The propensity score,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="prefix">|</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x) = Pr(T = 1 | X = x)</annotation></semantics></math>
-is a crucial component of the subgroup identification models in the
-<code>personalized</code> package, especially for the analysis of data
-that comes from an observational study.</p>
-<div class="section level4">
-<h4 id="observational-studies">Observational Studies<a class="anchor" aria-label="anchor" href="#observational-studies"></a>
-</h4>
-<p>For data from observational studies, the user must construct a model
-for the propensity score. Typically this is done usine a logistic
-regression model with</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">(</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mtext mathvariant="normal">logit</mtext><mi>P</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="prefix">|</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>T</mi></msup><mi>β</mi><mi>.</mi></mrow><annotation encoding="application/x-tex"> \mbox{logit}(\pi(X)) = \mbox{logit} Pr(T = 1 | X) = X^T\beta.</annotation></semantics></math>
-When this model is not appropriate, users may use a more flexible model,
-or utilize variable selection techniques if there are a large number of
-covariates. More details on how this is implemented are documented
-within the <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> documentation below.</p>
-</div>
-<div class="section level4">
-<h4 id="randomized-controlled-trials">Randomized Controlled Trials<a class="anchor" aria-label="anchor" href="#randomized-controlled-trials"></a>
-</h4>
-<p>For data from RCTs, the users can simply use a constant function for
-the propensity score. For example, if patients were equally randomized
-to the treatment and control groups, we know that
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\pi(x) = 1/2</annotation></semantics></math>.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="fitting-subgroup-identification-models-1">Fitting Subgroup Identification Models<a class="anchor" aria-label="anchor" href="#fitting-subgroup-identification-models-1"></a>
-</h3>
-<div class="section level4">
-<h4 id="overview-1">Overview<a class="anchor" aria-label="anchor" href="#overview-1"></a>
-</h4>
-<p>The core component of the <code>personalized</code> package is in
-fitting subgroup identification models with the
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> function. This function provides fitting
-capabilities for many different outcomes, choices of loss function,
-choice of underlying model for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>,
-and model class (either the weighting method or A-learning).</p>
-</div>
-<div class="section level4">
-<h4 id="explanation-of-major-function-arguments">Explanation of Major Function Arguments<a class="anchor" aria-label="anchor" href="#explanation-of-major-function-arguments"></a>
-</h4>
-<div class="section level5">
-<h5 id="x">
-<code>x</code><a class="anchor" aria-label="anchor" href="#x"></a>
-</h5>
-<p>The argument <code>x</code> is for the design matrix. Each column of
-<code>x</code> corresponds to a variable to be used in the model for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
-and each row of <code>x</code> corresponds to an observation. Every
-variable in <code>x</code> will be used for the subgroup identification
-model (however some variables may be removed if a variable selection
-procedure is specified for <code>loss</code>).</p>
-</div>
-<div class="section level5">
-<h5 id="y">
-<code>y</code><a class="anchor" aria-label="anchor" href="#y"></a>
-</h5>
-<p>The argument <code>y</code> is for the response vector. Each element
-in <code>y</code> is a patient observation. In the case of time-to-event
-outcomes <code>y</code> should be specified as a <code>Surv</code>
-object. For example the user should specify
-<code>y = Surv(time, status)</code>, where <code>time</code> is the
-observed time and <code>status</code> is an indicator that the observed
-time is the survival time.</p>
-</div>
-<div class="section level5">
-<h5 id="trt">
-<code>trt</code><a class="anchor" aria-label="anchor" href="#trt"></a>
-</h5>
-<p>The argument <code>trt</code> corresponds to the vector of observed
-treatment statuses. Each element in <code>trt</code> shoulld be either
-the integer 1 or the integer 0, where 1 in the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>th
-position means means patient
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-received the treatment and 0 in the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>th
-position indicates patient
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
-did not receive treatment.</p>
-</div>
-<div class="section level5">
-<h5 id="propensity-func">
-<code>propensity.func</code><a class="anchor" aria-label="anchor" href="#propensity-func"></a>
-</h5>
-<p>The argument <code>propensity.func</code> corresponds to a function
-which returns a propensity score. While it seems cumbersome to have to
-specify a function instead of a vector of probabilities, it is crucial
-for later validation for the propensity scores to be re-estimated using
-the resampled or sampled data (this will be explained further in the
-section below for the <code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code> function). The
-user should specify a function which inputs two arguments:
-<code>trt</code> and <code>x</code>, where <code>trt</code> corresponds
-to the <code>trt</code> argument for the <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>
-function and <code>x</code> corresponds to the <code>x</code> argument
-for the <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> function. The function supplied to
-<code>propensity.func</code> should contain code that uses
-<code>x</code> and <code>trt</code> to fit a propensity score model and
-then return an estimated propensity score for each observation in
-<code>x</code>. A basic example which uses ` logistic regression model
-to estimate the propensity score is the following:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">propensity.func</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">trt</span><span class="op">)</span></span>
-<span><span class="op">{</span></span>
-<span>    <span class="co"># save data in a data.frame</span></span>
-<span>    <span class="va">data.fr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>trt <span class="op">=</span> <span class="va">trt</span>, <span class="va">x</span><span class="op">)</span></span>
-<span>    </span>
-<span>    <span class="co"># fit propensity score model</span></span>
-<span>    <span class="va">propensity.model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">trt</span> <span class="op">~</span> <span class="va">.</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">data.fr</span><span class="op">)</span></span>
-<span>    </span>
-<span>    <span class="co"># create estimated probabilities</span></span>
-<span>    <span class="va">pi.x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">propensity.model</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">pi.x</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="fu">propensity.func</span><span class="op">(</span><span class="va">x</span>, <span class="va">trt</span><span class="op">)</span><span class="op">[</span><span class="fl">101</span><span class="op">:</span><span class="fl">105</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##       101       102       103       104       105 </span></span>
-<span><span class="co">## 0.4193212 0.5477704 0.7904663 0.8994977 0.6864177</span></span></code></pre>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">trt</span><span class="op">[</span><span class="fl">101</span><span class="op">:</span><span class="fl">105</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 0 1 0 1 1</span></span></code></pre>
-<p>For randomized controlled trials with equal probability of assignment
-to treatment and control, the user can simply define
-<code>propensity.func</code> as:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">propensity.func</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">trt</span><span class="op">)</span> <span class="fl">0.5</span></span></code></pre></div>
-<p>which always returns the constant
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">1/2</annotation></semantics></math>.</p>
-</div>
-<div class="section level5">
-<h5 id="loss">
-<code>loss</code><a class="anchor" aria-label="anchor" href="#loss"></a>
-</h5>
-<p>The <code>loss</code> argument specifies the combination of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-function (i.e. loss function) and underlying model for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>,
-the form of the estimator of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>.
-The name of each possible value for <code>loss</code> has two parts:</p>
-<ol style="list-style-type: decimal">
-<li>The first part, which corresponds to the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-function</li>
-<li>The second part, which corresponds to the form of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>
-and whether variable selection via the lasso is used</li>
-</ol>
-<p>An example is <code>sq_loss_lasso</code>, which corresponds to using
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mi>v</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">M(y, v) = (y - v) ^ 2</annotation></semantics></math>,
-a linear form of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>,
-i.e. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>X</mi><mi>T</mi></msup><mi>β</mi></mrow><annotation encoding="application/x-tex">f(X) = X^T\beta</annotation></semantics></math>,
-and an additional penalty term
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>p</mi></msubsup><mo stretchy="false" form="prefix">|</mo><msub><mi>β</mi><mi>j</mi></msub><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\sum_{j = 1}^p|\beta_j|</annotation></semantics></math>
-added to the loss function for variable selection. Other forms of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-are <code>logistic_loss</code>, which corresponds to the negative
-log-likelihood for a logistic regression model, and
-<code>cox_loss</code>, which corresponds to the negative log-likelihood
-for the Cox proportional hazards model, <code>abs_loss</code> for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">|</mo><mi>y</mi><mo>−</mo><mi>v</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">M(y, v) = |y - v|</annotation></semantics></math>,
-and <code>huberized_loss</code> for a huberized hinge loss
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>y</mi><mi>v</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>δ</mi><mo stretchy="false" form="postfix">)</mo><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>δ</mi><mo>&lt;</mo><mi>y</mi><mi>v</mi><mo>≤</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>y</mi><mi>v</mi><mo>−</mo><mi>δ</mi><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mi>v</mi><mo>≤</mo><mn>1</mn><mo>−</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(y, v) = (1 - yv) ^ 2/(2\delta)I(1 - \delta &lt; yv \leq 1) + (1 - yv - \delta/2)I(yv \leq 1 - \delta)</annotation></semantics></math>
-for binary outcomes.</p>
-<p>All options containing <code>lasso</code> in the name use the
-<code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet()</a></code> function of the <code>glmnet</code> package for
-the underlying model fitting and variable selection. Please see the
-documentation of <code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet()</a></code> for information about other
-arguments which can be passed to it.</p>
-<p>Any options for <code>loss</code> which end with
-<code>lasso_gam</code> have a two-stage model. Variables are selected
-using a linear or generalized linear model in the first stage and then
-the selected variables are used in a generalized additive model in the
-second stage. Univariate nonparametric smoother terms are used in the
-second stage for all continuous variables. Binary variables are used as
-linear terms in the model. All <code>loss</code> options containing
-<code>gam</code> in the name use the <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> function of the
-<code>R</code> package <code>mgcv</code>. Please see the documentation
-of <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> for information about other arguments which can be
-passed to it.</p>
-<p>All options that end in <code>xgboost</code> use a gradient-boosted
-decision tree model for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>.
-These models are machine learning models which can provide more flexible
-estimation. These models are essentially a sum of many decision trees
-models. However, this procedure results in a “black box” model which may
-be more challenging or impossible to interpret. The
-<code>xgboost</code>-based models are fit using the <code>xgboost</code>
-<code>R</code> package. Please see the documentation for the
-<code>xgb.train()</code> and <code>xgb.cv()</code> functions of the
-<code>xgboost</code> package for more details on the possible arguments.
-Tuning the values of the hyperparameters <code>eta</code>,
-<code>nrounds</code>, and <code>max_depth</code> is crucial for a
-successful gradient-boosting model. These arguments can be passed to the
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> function in a list via the
-<code>params</code> argument (that is usually passed to
-<code>xgb.train()</code> in typical usage of the <code>xgboost</code>
-package. By default, when <code>xgboost</code>-based models are used,
-cross validation is used to select the optimal number of trees (number
-of CV folds set via <code>nfold</code>). Please see the vignette for
-usage of <code>xgboost</code> functionality for a complete worked
-example.</p>
-</div>
-<div class="section level5">
-<h5 id="method">
-<code>method</code><a class="anchor" aria-label="anchor" href="#method"></a>
-</h5>
-<p>The <code>method</code> argument is used to specify whether the
-weighting or A-learning model is used. Specify <code>'weighting'</code>
-for the weighting method and specify <code>'a_learning'</code> for the
-A-learning method.</p>
-</div>
-<div class="section level5">
-<h5 id="larger-outcome-better">
-<code>larger.outcome.better</code><a class="anchor" aria-label="anchor" href="#larger-outcome-better"></a>
-</h5>
-<p>The argument <code>larger.outcome.better</code> is a boolean variable
-indicating whether larger values of the outcome are better or preferred.
-If <code>larger.outcome.better = TRUE</code>, then
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> will seek to estimate subgroups in a way
-that maximizes the population average outcome and if
-<code>larger.outcome.better = FALSE</code>, <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>
-will seek to minimize the population average outcome.</p>
-</div>
-<div class="section level5">
-<h5 id="cutpoint">
-<code>cutpoint</code><a class="anchor" aria-label="anchor" href="#cutpoint"></a>
-</h5>
-<p>The cutpoint is the value of the benefit score
-(i.e. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>)
-above which patients will be recommended the treatment. In other words
-for outcomes where larger values are better and a cutpoint with value
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
-if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mi>c</mi></mrow><annotation encoding="application/x-tex">f(x) &gt; c</annotation></semantics></math>
-for a patient with covariate values
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">X = x</annotation></semantics></math>,
-then they will be recommended to have the treatment instead of
-recommended the control. If lower values are better for the outcome,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
-will be the value below which patients will be recommended the treatment
-(i.e. a patient will be recommended the treatment if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>&lt;</mo><mi>c</mi></mrow><annotation encoding="application/x-tex">f(x) &lt; c</annotation></semantics></math>).
-By default, the cutpoint is the population-average optimal value of 0.
-However, users may wish to increase this value if there are limited
-resources for treatment allocation.</p>
-</div>
-<div class="section level5">
-<h5 id="retcall">
-<code>retcall</code><a class="anchor" aria-label="anchor" href="#retcall"></a>
-</h5>
-<p>The argument <code>retcall</code> is a boolean variable which
-indicates whether to return the arguments passed to
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>. It must be set to <code>TRUE</code> if the
-user wishes to later validate the fitted model object from
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> using the <code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code>
-function. This is necessary because when <code>retcall = TRUE</code>,
-the design matrix <code>x</code>, response <code>y</code>, and treatment
-vector <code>trt</code> must be re-sampled in either the bootstrap
-procedure or training and testing resampling procedure of
-<code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code>. The only time when
-<code>retcall</code> should be set to <code>FALSE</code> is when the
-design matrix is too big to be stored in the fitted model object.</p>
-</div>
-<div class="section level5">
-<h5 id="section">
-<code>...</code><a class="anchor" aria-label="anchor" href="#section"></a>
-</h5>
-<p>The argument <code>...</code> is used to pass arguments to the
-underlying modeling functions. For example, if the lasso is specified to
-be used in the <code>loss</code> argument, <code>...</code> is used to
-pass arguments to the <code><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet()</a></code> function from the
-<code>glmnet</code> <code>R</code> package. If <code>gam</code> is
-present in the name for the <code>loss</code> argument, the underlying
-model is fit using the <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> function of <code>mgcv</code>,
-so arguments to <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> can be passed using <code>...</code>.
-The only tricky part for <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> is that it also has an
-argument titled <code>method</code> and hence instead, to change the
-<code>method</code> argument of <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code>, the user can pass
-values using <code>method.gam</code> which will then be passed as the
-argument for <code>method</code> in the <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam()</a></code> function.</p>
-</div>
-</div>
-<div class="section level4">
-<h4 id="continuous-outcomes">Continuous Outcomes<a class="anchor" aria-label="anchor" href="#continuous-outcomes"></a>
-</h4>
-<p>The <code>loss</code> argument options that are available for
-continuous outcomes are:</p>
-<ul>
-<li><code>'sq_loss_lasso'</code></li>
-<li><code>'owl_logistic_loss_lasso'</code></li>
-<li><code>'owl_logistic_flip_loss_lasso'</code></li>
-<li><code>'owl_hinge_loss'</code></li>
-<li><code>'owl_hinge_flip_loss'</code></li>
-<li><code>'sq_loss_lasso_gam'</code></li>
-<li><code>'owl_logistic_loss_lasso_gam'</code></li>
-<li><code>'sq_loss_gam'</code></li>
-<li><code>'owl_logistic_loss_gam'</code></li>
-<li><code>'sq_loss_xgboost'</code></li>
-</ul>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">subgrp.model2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>,</span>
-<span>                             trt <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                             propensity.func <span class="op">=</span> <span class="va">prop.func</span>,</span>
-<span>                             loss   <span class="op">=</span> <span class="st">"sq_loss_lasso_gam"</span>,</span>
-<span>                             nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>              <span class="co"># option for cv.glmnet</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">subgrp.model2</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:    gaussian </span></span>
-<span><span class="co">## loss:      sq_loss_lasso_gam </span></span>
-<span><span class="co">## method:    weighting </span></span>
-<span><span class="co">## cutpoint:  0 </span></span>
-<span><span class="co">## propensity </span></span>
-<span><span class="co">## function:  propensity.func </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Outcomes:</span></span>
-<span><span class="co">##                 Recommended 0      Recommended 1</span></span>
-<span><span class="co">## Received 0  -7.7496 (n = 155) -18.0849 (n = 246)</span></span>
-<span><span class="co">## Received 1 -16.2701 (n = 385)   -11.26 (n = 214)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##                           8.5205 (n = 540) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##                            6.825 (n = 460) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## NOTE: The above average outcomes are biased estimates of</span></span>
-<span><span class="co">##       the expected outcomes conditional on subgroups. </span></span>
-<span><span class="co">##       Use 'validate.subgroup()' to obtain unbiased estimates.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Benefit score quantiles (f(X) for 1 vs 0): </span></span>
-<span><span class="co">##       0%      25%      50%      75%     100% </span></span>
-<span><span class="co">## -22.5228  -4.8193  -0.6251   3.3252  16.2097 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Summary of individual treatment effects: </span></span>
-<span><span class="co">## E[Y|T=1, X] - E[Y|T=0, X]</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">## -45.046  -9.639  -1.250  -1.445   6.650  32.419 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## The following summary pertains to estimated treatment-covariate interactions:</span></span></code></pre>
-<pre><code><span><span class="co">## </span></span>
-<span><span class="co">## Family: gaussian </span></span>
-<span><span class="co">## Link function: identity </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Formula:</span></span>
-<span><span class="co">## y ~ -1 + Trt1 + s(V2, by = trt_1n1) + s(V11, by = trt_1n1) + </span></span>
-<span><span class="co">##     s(V20, by = trt_1n1) + s(V21, by = trt_1n1) + s(V22, by = trt_1n1)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Parametric coefficients:</span></span>
-<span><span class="co">##      Estimate Std. Error t value Pr(&gt;|t|)</span></span>
-<span><span class="co">## Trt1  -0.1204     0.1555  -0.775    0.439</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Approximate significance of smooth terms:</span></span>
-<span><span class="co">##                  edf Ref.df      F  p-value    </span></span>
-<span><span class="co">## s(V2):trt_1n1  1.167  1.167 18.832 2.39e-05 ***</span></span>
-<span><span class="co">## s(V11):trt_1n1 1.167  1.167  9.090  0.00429 ** </span></span>
-<span><span class="co">## s(V20):trt_1n1 1.167  1.167  2.207  0.09437 .  </span></span>
-<span><span class="co">## s(V21):trt_1n1 1.167  1.167  5.784  0.00860 ** </span></span>
-<span><span class="co">## s(V22):trt_1n1 1.167  1.167  2.036  0.10385    </span></span>
-<span><span class="co">## ---</span></span>
-<span><span class="co">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Rank: 46/51</span></span>
-<span><span class="co">## R-sq.(adj) =  0.0163   Deviance explained =  3.8%</span></span>
-<span><span class="co">## GCV = 1724.1  Scale est. = 1691.5    n = 1000</span></span></code></pre>
-</div>
-<div class="section level4">
-<h4 id="binary-outcomes">Binary Outcomes<a class="anchor" aria-label="anchor" href="#binary-outcomes"></a>
-</h4>
-<p>The <code>loss</code> argument options that are available for binary
-outcomes are all of the losses for continuous outcomes plus:</p>
-<ul>
-<li><code>'logistic_loss_lasso'</code></li>
-<li><code>'logistic_loss_lasso_gam'</code></li>
-<li><code>'logistic_loss_gam'</code></li>
-</ul>
-<p>Note that all options that are available for continuous options can
-also potentially be used for binary outcomes.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># create binary outcomes</span></span>
-<span><span class="va">y.binary</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">*</span> <span class="op">(</span><span class="va">xbeta</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n.obs</span>, sd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span> <span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">subgrp.bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y.binary</span>,</span>
-<span>                           trt <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                           propensity.func <span class="op">=</span> <span class="va">prop.func</span>,</span>
-<span>                           loss   <span class="op">=</span> <span class="st">"logistic_loss_lasso"</span>,</span>
-<span>                           nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>      <span class="co"># option for cv.glmnet</span></span></code></pre></div>
-</div>
-<div class="section level4">
-<h4 id="count-outcomes">Count Outcomes<a class="anchor" aria-label="anchor" href="#count-outcomes"></a>
-</h4>
-<p>The <code>loss</code> argument options that are available for count
-outcomes are all of the losses for continuous outcomes plus:</p>
-<ul>
-<li><code>'poisson_loss_lasso'</code></li>
-<li><code>'poisson_loss_lasso_gam'</code></li>
-<li><code>'poisson_loss_gam'</code></li>
-</ul>
-</div>
-<div class="section level4">
-<h4 id="time-to-event-outcomes">Time-to-event Outcomes<a class="anchor" aria-label="anchor" href="#time-to-event-outcomes"></a>
-</h4>
-<p>The <code>loss</code> argument options that are available for
-continuous outcomes are:</p>
-<ul>
-<li><code>'cox_loss_lasso'</code></li>
-</ul>
-<p>First we will generate time-to-event outcomes to illustrate usage of
-the <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> model.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># create time-to-event outcomes</span></span>
-<span><span class="va">surv.time</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20</span> <span class="op">-</span> <span class="va">xbeta</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n.obs</span>, sd <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">cens.time</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n.obs</span>, sd <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">y.time.to.event</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">surv.time</span>, <span class="va">cens.time</span><span class="op">)</span></span>
-<span><span class="va">status</span>           <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">*</span> <span class="op">(</span><span class="va">surv.time</span> <span class="op">&lt;=</span> <span class="va">cens.time</span><span class="op">)</span></span></code></pre></div>
-<p>For subgroup identification models for time-to-event outcomes, the
-user should provide <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> with a <code>Surv</code>
-object for <code>y</code>. This can be done like the following:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/therneau/survival" class="external-link">survival</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">subgrp.cox</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">y.time.to.event</span>, <span class="va">status</span><span class="op">)</span>,</span>
-<span>                           trt <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                           propensity.func <span class="op">=</span> <span class="va">prop.func</span>,</span>
-<span>                           method <span class="op">=</span> <span class="st">"weighting"</span>,</span>
-<span>                           loss   <span class="op">=</span> <span class="st">"cox_loss_lasso"</span>,</span>
-<span>                           nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>      <span class="co"># option for cv.glmnet</span></span></code></pre></div>
-<p>The subgroup treatment effects are estimated using the restricted
-mean statistic and can be displayed with
-<code><a href="../reference/summary.html">summary.subgroup_fitted()</a></code> or
-<code><a href="../reference/print.html">print.subgroup_fitted()</a></code> like the following:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">subgrp.cox</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:    cox </span></span>
-<span><span class="co">## loss:      cox_loss_lasso </span></span>
-<span><span class="co">## method:    weighting </span></span>
-<span><span class="co">## cutpoint:  0 </span></span>
-<span><span class="co">## propensity </span></span>
-<span><span class="co">## function:  propensity.func </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Outcomes:</span></span>
-<span><span class="co">##                 Recommended 0      Recommended 1</span></span>
-<span><span class="co">## Received 0  30.0267 (n = 268)  16.0566 (n = 133)</span></span>
-<span><span class="co">## Received 1 253.5269 (n = 230) 120.2127 (n = 369)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##                        -223.5002 (n = 498) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##                         104.1561 (n = 502) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## NOTE: The above average outcomes are biased estimates of</span></span>
-<span><span class="co">##       the expected outcomes conditional on subgroups. </span></span>
-<span><span class="co">##       Use 'validate.subgroup()' to obtain unbiased estimates.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Benefit score quantiles (f(X) for 1 vs 0): </span></span>
-<span><span class="co">##         0%        25%        50%        75%       100% </span></span>
-<span><span class="co">## -0.5005382 -0.0956146  0.0004967  0.1035480  0.4753271 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Summary of individual treatment effects: </span></span>
-<span><span class="co">## E[Y|T=1, X] / E[Y|T=0, X]</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Note: for survival outcomes, the above ratio is </span></span>
-<span><span class="co">## E[g(Y)|T=1, X] / E[g(Y)|T=0, X], </span></span>
-<span><span class="co">## where g() is a monotone increasing function of Y, </span></span>
-<span><span class="co">## the survival time</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">##  0.6217  0.9016  0.9995  1.0066  1.1003  1.6496 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## 2 out of 24 interactions selected in total by the lasso (cross validation criterion).</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## The first estimate is the treatment main effect, which is always selected. </span></span>
-<span><span class="co">## Any other variables selected represent treatment-covariate interactions.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##             Trt1     V2     V11    V21</span></span>
-<span><span class="co">## Estimate -0.0072 0.0438 -0.0133 0.0129</span></span></code></pre>
-</div>
-<div class="section level4">
-<h4 id="efficiency-augmentation">Efficiency Augmentation<a class="anchor" aria-label="anchor" href="#efficiency-augmentation"></a>
-</h4>
-<p>The <code>personalized</code> package also allows for efficiency
-augmentation of the subgroup identification models for continuous
-outcomes. The basic idea of efficiency augmentation is to construct a
-model for the main effects of the model and shift the outcome based on
-these main effects. The resulting estimator based on the shifted outcome
-can be more efficient than using the outcome itself.</p>
-<p>In the <code>personalized</code> package, this involves providing
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> a function which inputs the covariate
-information <code>x</code> and the outcomes <code>y</code> and outputs a
-prediction for <code>y</code> based on <code>x</code>. The following is
-an example of such a function:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">adjustment.func</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span>
-<span><span class="op">{</span></span>
-<span>    <span class="va">df.x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span>    </span>
-<span>    <span class="co"># add all squared terms to model</span></span>
-<span>    <span class="va">form</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">eval</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">" ~ -1 + "</span>, </span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">'poly('</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">df.x</span><span class="op">)</span>, <span class="st">', 2)'</span>, sep<span class="op">=</span><span class="st">''</span><span class="op">)</span>, </span>
-<span>                      collapse<span class="op">=</span><span class="st">" + "</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="va">mm</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">as.formula</a></span><span class="op">(</span><span class="va">form</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">df.x</span><span class="op">)</span></span>
-<span>    <span class="va">cvmod</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, x <span class="op">=</span> <span class="va">mm</span>, nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span>    <span class="va">predictions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">cvmod</span>, newx <span class="op">=</span> <span class="va">mm</span>, s <span class="op">=</span> <span class="st">"lambda.min"</span><span class="op">)</span></span>
-<span>    <span class="va">predictions</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>Then this can be used in <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> by passing the
-function to the argument <code>augment.func</code> like the
-following:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">subgrp.model.eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>,</span>
-<span>                             trt <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                             propensity.func <span class="op">=</span> <span class="va">prop.func</span>,</span>
-<span>                             loss   <span class="op">=</span> <span class="st">"sq_loss_lasso"</span>,</span>
-<span>                             augment.func <span class="op">=</span> <span class="va">adjustment.func</span>,</span>
-<span>                             nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>              <span class="co"># option for cv.glmnet</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">subgrp.model.eff</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:    gaussian </span></span>
-<span><span class="co">## loss:      sq_loss_lasso </span></span>
-<span><span class="co">## method:    weighting </span></span>
-<span><span class="co">## cutpoint:  0 </span></span>
-<span><span class="co">## augmentation </span></span>
-<span><span class="co">## function: augment.func </span></span>
-<span><span class="co">## propensity </span></span>
-<span><span class="co">## function:  propensity.func </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Outcomes:</span></span>
-<span><span class="co">##                 Recommended 0      Recommended 1</span></span>
-<span><span class="co">## Received 0  -8.8916 (n = 110) -15.5313 (n = 291)</span></span>
-<span><span class="co">## Received 1 -14.9151 (n = 362) -13.2178 (n = 237)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##                           6.0235 (n = 472) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##                           2.3135 (n = 528) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## NOTE: The above average outcomes are biased estimates of</span></span>
-<span><span class="co">##       the expected outcomes conditional on subgroups. </span></span>
-<span><span class="co">##       Use 'validate.subgroup()' to obtain unbiased estimates.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Benefit score quantiles (f(X) for 1 vs 0): </span></span>
-<span><span class="co">##       0%      25%      50%      75%     100% </span></span>
-<span><span class="co">## -11.7672  -2.5076   0.2192   2.8743  10.8466 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Summary of individual treatment effects: </span></span>
-<span><span class="co">## E[Y|T=1, X] - E[Y|T=0, X]</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##     Min.  1st Qu.   Median     Mean  3rd Qu.     Max. </span></span>
-<span><span class="co">## -23.5345  -5.0153   0.4384   0.3592   5.7486  21.6932 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## ---------------------------------------------------</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## 12 out of 25 interactions selected in total by the lasso (cross validation criterion).</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## The first estimate is the treatment main effect, which is always selected. </span></span>
-<span><span class="co">## Any other variables selected represent treatment-covariate interactions.</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">##           Trt1      V1     V2      V3    V5     V7      V8     V10     V11</span></span>
-<span><span class="co">## Estimate 0.086 -0.0318 0.9205 -0.4966 -0.04 0.0208 -0.0019 -0.0821 -0.7399</span></span>
-<span><span class="co">##              V12   V18     V20     V22</span></span>
-<span><span class="co">## Estimate -0.0864 0.042 -0.0059 -0.0725</span></span></code></pre>
-</div>
-<div class="section level4">
-<h4 id="plotting-fitted-models">Plotting Fitted Models<a class="anchor" aria-label="anchor" href="#plotting-fitted-models"></a>
-</h4>
-<p>The outcomes (or average outcomes) of patients within different
-subgroups can be plotted using the <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> function. In
-particular, this function plots patient outcomes by treatment group
-within each subgroup of patients (those recommended the treatment by the
-model and those recommended the control by the model). Boxplots of the
-outcomes can be plotted in addition to densities and and interaction
-plot of the average outcomes within each of these groups. They can all
-be generated like the following:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">subgrp.model</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_ex_model_1-1.png" class="r-plt" width="700"></p>
+<p>Suppose instead that the outcome is the time to an adverse event. We
+simulate independent censoring and a lower event hazard under treatment
+1 for patients with positive marker values. We specify a common horizon
+of two time units for the comparison of restricted mean survival times
+within subgroups.</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">subgrp.model</span>, type <span class="op">=</span> <span class="st">"density"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_ex_model_2-1.png" class="r-plt" width="700"></p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">subgrp.model</span>, type <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_ex_model_3-1.png" class="r-plt" width="700"></p>
-<p>Multiple models can be visually compared using the
-<code><a href="../reference/plotCompare.html">plotCompare()</a></code> function, which offers the same plotting
-options as the <code><a href="../reference/plot.html">plot.subgroup_fitted()</a></code> function.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotCompare.html">plotCompare</a></span><span class="op">(</span><span class="va">subgrp.model</span>, <span class="va">subgrp.model.eff</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_compare_ex2-1.png" class="r-plt" width="700"></p>
-</div>
-<div class="section level4">
-<h4 id="comparing-subgroups-from-a-fitted-model">Comparing Subgroups from a Fitted Model<a class="anchor" aria-label="anchor" href="#comparing-subgroups-from-a-fitted-model"></a>
-</h4>
-<p>The <code><a href="../reference/summarize.subgroups.html">summarize.subgroups()</a></code> function compares the means of
-covariate values within the estimated subgroups. P-values for the
-differences within subgroups are also computed. For continuous
-variables, the p-value will come from a t-test and for binary variables,
-the p-value will come from a chi-squared test.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">comp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarize.subgroups.html">summarize.subgroups</a></span><span class="op">(</span><span class="va">subgrp.model</span><span class="op">)</span></span></code></pre></div>
-<p>The user can optionally print only the covariates which have
-significant differences between subgroups with a p-value below a given
-threshold like the following:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">comp</span>, p.value <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##     Avg (recom 0) Avg (recom 1)  0 - 1 SE (recom 0) SE (recom 1)</span></span>
-<span><span class="co">## V2         -1.461        2.6540 -4.115      0.09617       0.1061</span></span>
-<span><span class="co">## V11         0.790       -1.0538  1.844      0.12098       0.1367</span></span>
-<span><span class="co">## V21        -0.653        0.8905 -1.543      0.11899       0.1478</span></span></code></pre>
-<p>The covariate values and estimated subgroups can be directly used by
-the <code><a href="../reference/summarize.subgroups.html">summarize.subgroups()</a></code> function:</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">comp2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarize.subgroups.html">summarize.subgroups</a></span><span class="op">(</span><span class="va">x</span>, subgroup <span class="op">=</span> <span class="va">subgrp.model</span><span class="op">$</span><span class="va">benefit.scores</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">253</span><span class="op">)</span></span>
+<span><span class="va">rate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">train</span><span class="op">$</span><span class="va">a</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">*</span><span class="va">train</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="st">"marker"</span><span class="op">]</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">event</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Exponential.html" class="external-link">rexp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span><span class="op">)</span>, <span class="va">rate</span><span class="op">)</span></span>
+<span><span class="va">censor</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Exponential.html" class="external-link">rexp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">event</span><span class="op">)</span>, <span class="fl">0.25</span><span class="op">)</span></span>
+<span><span class="va">y.time</span> <span class="op">&lt;-</span> <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">censor</span><span class="op">)</span>, <span class="va">event</span> <span class="op">&lt;=</span> <span class="va">censor</span><span class="op">)</span></span>
+<span><span class="va">cox.fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">y.time</span>, <span class="va">train</span><span class="op">$</span><span class="va">a</span>, propensity.func <span class="op">=</span> <span class="va">assignment</span>,</span>
+<span>                        loss <span class="op">=</span> <span class="st">"cox_loss_lasso"</span>, tau <span class="op">=</span> <span class="fl">2</span>, nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">cox.fit</span><span class="op">$</span><span class="va">subgroup.trt.effects</span><span class="op">$</span><span class="va">avg.outcomes</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##            Recommended 0 Recommended 1</span></span>
+<span><span class="co">## Received 0          1.12          0.61</span></span>
+<span><span class="co">## Received 1          0.63          1.09</span></span></code></pre>
+<p>A higher <a href="methods.html#cox">Cox score</a> favors a lower
+hazard. The entries above are estimates of the <a href="methods.html#rmst">area under the survival curve</a> through time
+2 in the training sample. Estimating subgroup membership from these same
+survival outcomes can overstate the benefit of following the rule.</p>
 </div>
 </div>
-<div class="section level3">
-<h3 id="validating-subgroup-identification-models">Validating Subgroup Identification Models<a class="anchor" aria-label="anchor" href="#validating-subgroup-identification-models"></a>
-</h3>
-<div class="section level4">
-<h4 id="overview-2">Overview<a class="anchor" aria-label="anchor" href="#overview-2"></a>
-</h4>
-<p>An important aspect of estimating the impact of estimated subgroups
-is obtaining estimates of the treatment effect within the estimated
-subgroups. Ideally, the treatment should have a positive impact within
-the subgroup of patients who are recommended to the treatment and the
-control should have a positive impact within the subgroup of patients
-who were not recommended the treatment.</p>
-<p>Since our estimated subgroups are conditional on observing the
-outcomes of the patients, taking the average outcomes by treatment
-status within each subgroup to estimate the treatment effects within
-subgroups will yield biased and typically overly-optimistic estimates.
-Instead, we need to use resampling-based procedures to estimate these
-effects reliably. There are two methods for subgroup treatment effect
-estimation. Both methods are available using the
-<code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code> function.</p>
-</div>
-<div class="section level4">
-<h4 id="repeated-trainingtest-splitting">Repeated Training/Test Splitting<a class="anchor" aria-label="anchor" href="#repeated-trainingtest-splitting"></a>
-</h4>
-<p>The first method is prediction-based. For each replication in this
-procedure, data are randomly partitioned into a training and testing
-portion. For each replocation the subgroup identification model is
-estimated using the training procedure and the subgroup treatment
-effects are estimated using the test data. This method requires two
-arguments to be passed to <code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code>. The first
-argument is <code>B</code>, the number of replications and the second
-argument is <code>train.fraction</code>, which is the proportion of all
-samples which will be used for training (hence
-<code>1 - train.fraction</code> is the portion of samples used for
-testing).</p>
-<p>The main object which needs to be passed to
-<code><a href="../reference/validate.subgroup.html">validate.subgroup()</a></code> is a fitted object returned by the
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>. Note that in order to validate a fitted
-object from <code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>, the model must be fit with the
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code> <code>retcall</code> set to
-<code>TRUE</code>. Note: here we use 5 replications, but ideally this
-should be much larger, like 500 or 1000.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># check that the object is an object returned by fit.subgroup()</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">subgrp.model.eff</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "subgroup_fitted"</span></span></code></pre>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">validation.eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate.subgroup.html">validate.subgroup</a></span><span class="op">(</span><span class="va">subgrp.model.eff</span>, </span>
-<span>                                 B <span class="op">=</span> <span class="fl">5L</span>,  <span class="co"># specify the number of replications</span></span>
-<span>                                 method <span class="op">=</span> <span class="st">"training_test_replication"</span>,</span>
-<span>                                 train.fraction <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">validation.eff</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:  gaussian </span></span>
-<span><span class="co">## loss:    sq_loss_lasso </span></span>
-<span><span class="co">## method:  weighting </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## validation method:  training_test_replication </span></span>
-<span><span class="co">## cutpoint:           0 </span></span>
-<span><span class="co">## replications:       5 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Test Set Outcomes:</span></span>
-<span><span class="co">##                              Recommended 0                    Recommended 1</span></span>
-<span><span class="co">## Received 0 -4.9837 (SE = 6.6423, n = 28.4) -15.5416 (SE = 2.9851, n = 72.4)</span></span>
-<span><span class="co">## Received 1  -17.3384 (SE = 1.4161, n = 88) -13.9049 (SE = 1.4309, n = 61.2)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##           12.3546 (SE = 7.0885, n = 116.4) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##            1.6367 (SE = 4.1408, n = 133.6) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Est of </span></span>
-<span><span class="co">## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                     </span></span>
-<span><span class="co">## 6.5975 (SE = 4.2434)</span></span></code></pre>
-</div>
-<div class="section level4">
-<h4 id="bootstrap-bias-correction">Bootstrap Bias Correction<a class="anchor" aria-label="anchor" href="#bootstrap-bias-correction"></a>
-</h4>
-<p>The second method is a bootstrap-based method which seeks to estimate
-the bias in the estimates of the subgroup treatment effects and then
-corrects for this bias (Harrell, et al. 1996).</p>
-<ul>
-<li>
-<p>For a statistic
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
-let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi>t</mi><mi>r</mi><mi>a</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">d_{train}(X)</annotation></semantics></math>
-be the statistic estimated with the training data and evaluated on data
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>b</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">d_{b}(X)</annotation></semantics></math>
-be the statistics estimated using a bootstrap sample
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>b</mi></msub><annotation encoding="application/x-tex">X_b</annotation></semantics></math>
-(samples with replacement from
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>)
-and evaluated on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math></p>
-<p></p>
-</li>
-<li><p>The bootstrap estimate of the amount of bias with regards to the
-statistic
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
-is
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>b</mi><mi>i</mi><mi>a</mi><mi>s</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mi>B</mi></mfrac><munderover><mo>∑</mo><mrow><mi>b</mi><mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><mo stretchy="false" form="prefix">[</mo><msub><mi>d</mi><mi>b</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>b</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>d</mi><mi>b</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">
-{bias}(X) = \frac{1}{B}\sum_{b = 1}^B [d_b(X_b) - d_b(X) ]
-</annotation></semantics></math></p></li>
-<li><p>Then a bias-corrected estimate of the statistic
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
-is
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi>t</mi><mi>r</mi><mi>a</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi>b</mi><mi>i</mi><mi>a</mi><mi>s</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">d_{train}(X) - {bias}(X)</annotation></semantics></math></p></li>
-</ul>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">validation3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate.subgroup.html">validate.subgroup</a></span><span class="op">(</span><span class="va">subgrp.model</span>, </span>
-<span>                                 B <span class="op">=</span> <span class="fl">5L</span>,  <span class="co"># specify the number of replications</span></span>
-<span>                                 method <span class="op">=</span> <span class="st">"boot_bias_correction"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">validation3</span></span></code></pre></div>
-<pre><code><span><span class="co">## family:  gaussian </span></span>
-<span><span class="co">## loss:    sq_loss_lasso </span></span>
-<span><span class="co">## method:  weighting </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## validation method:  boot_bias_correction </span></span>
-<span><span class="co">## cutpoint:           0 </span></span>
-<span><span class="co">## replications:       5 </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## benefit score: f(x), </span></span>
-<span><span class="co">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Average Bootstrap Bias-Corrected Outcomes:</span></span>
-<span><span class="co">##                               Recommended 0                     Recommended 1</span></span>
-<span><span class="co">## Received 0    -8.367 (SE = 1.4471, n = 181) -18.2909 (SE = 1.6884, n = 219.4)</span></span>
-<span><span class="co">## Received 1 -16.538 (SE = 1.6846, n = 447.2) -11.1646 (SE = 2.6971, n = 152.4)</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Treatment effects conditional on subgroups:</span></span>
-<span><span class="co">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] </span></span>
-<span><span class="co">##             8.171 (SE = 2.2815, n = 628.2) </span></span>
-<span><span class="co">## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1] </span></span>
-<span><span class="co">##            7.1263 (SE = 2.4695, n = 371.8) </span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## Est of </span></span>
-<span><span class="co">## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                    </span></span>
-<span><span class="co">## 7.3263 (SE = 1.165)</span></span></code></pre>
-</div>
-<div class="section level4">
-<h4 id="plotting-validated-models">Plotting Validated Models<a class="anchor" aria-label="anchor" href="#plotting-validated-models"></a>
-</h4>
-<p>The results for each of the iterations of either the bootstrap of the
-training and testing partitioning procedure can be plotted using the
-<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> function similarly to how the <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
-function can be used for fitted objects from
-<code><a href="../reference/fit.subgroup.html">fit.subgroup()</a></code>. Similarly, boxplots, density plots, and
-interaction plots are all available through the <code>type</code>
-argument:</p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">validation</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_ex_model_1a-1.png" class="r-plt" width="700"></p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">validation</span>, type <span class="op">=</span> <span class="st">"density"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="usage_of_the_personalized_package_files/figure-html/plot_ex_model_1b-1.png" class="r-plt" width="700"></p>
-<p>Multiple validated models can be visually compared using the
-<code><a href="../reference/plotCompare.html">plotCompare()</a></code> function, which offers the same plotting
-options as the <code><a href="../reference/plot.html">plot.subgroup_validated()</a></code> function. Here we
-compare the model fitted using <code>sq_loss_lasso</code> to the one
-fitted using <code>sq_loss_lasso</code> and efficiency augmentation:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotCompare.html">plotCompare</a></span><span class="op">(</span><span class="va">validation</span>, <span class="va">validation.eff</span><span class="op">)</span></span></code></pre></div>
-<p>We can see above that the model with efficiency augmentation finds
-subgroups with more impactful treatment effects.</p>
-</div>
-</div>
-</div>
-  </div>
-
-  <div class="col-md-3 hidden-xs hidden-sm" id="pkgdown-sidebar">
-
-      </div>
-
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 
 
-      <footer><div class="copyright">
-  <p></p>
-<p>Developed by Jared Huling.</p>
+    <footer><div class="pkgdown-footer-left">
+  <p>Developed by Jared Huling.</p>
 </div>
 
-<div class="pkgdown">
-  <p></p>
-<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+<div class="pkgdown-footer-right">
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
 </div>
 
-      </footer>
+    </footer>
 </div>
-
 
 
 

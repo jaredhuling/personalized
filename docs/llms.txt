@@ -1,0 +1,531 @@
+# Overview of `personalized`
+
+[![version](http://www.r-pkg.org/badges/version/personalized)](https://cran.r-project.org/package=personalized)
+[![R package
+checks](https://github.com/jaredhuling/personalized/actions/workflows/check.yaml/badge.svg)](https://github.com/jaredhuling/personalized/actions/workflows/check.yaml)
+[![codecov](https://codecov.io/gh/jaredhuling/personalized/branch/master/graph/badge.svg)](https://app.codecov.io/gh/jaredhuling/personalized)
+[![CRAN
+downloads](http://cranlogs.r-pkg.org/badges/personalized)](https://cran.r-project.org/package=personalized)
+
+![personalized package logo](reference/figures/sticker.png)
+
+The `personalized` package implements the subgroup identification
+framework of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676)
+for randomized trials and observational studies. The aim is to identify
+subgroups of patients who are expected to benefit from the same
+treatment. Treatment effects can be estimated within these subgroups,
+and the mean outcome under the resulting treatment rule can be compared
+with that under an alternative rule.
+
+![Estimation of benefit scores with fit.subgroup(), prediction of
+treatment recommendations, comparison of mean outcomes within subgroups
+and internal validation by resampling.](reference/figures/overview.png)
+
+## Documentation
+
+The [introductory
+analysis](https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html)
+illustrates treatment selection in a trial in which the two treatments
+have the same population mean outcome. For some patients the first
+treatment is preferable and for others the second is preferable.
+
+| Guide | Topics |
+|:---|:---|
+| [Methods index](https://jaredhuling.org/personalized/articles/methods.html#index) | Loss functions, compatible models and penalties, and interpretation of benefit scores |
+| [Propensity scores and augmentation](https://jaredhuling.org/personalized/articles/efficiency_augmentation_personalized.html) | Cross-fitting, outcome regressions, offsets and linear corrections |
+| [Balancing weights](https://jaredhuling.org/personalized/articles/balancing_weights.html) | Target populations, balance between treatments and within subgroups, effective sample size |
+| [Three or more treatments](https://jaredhuling.org/personalized/articles/multicategory_treatments_with_personalized.html) | Angle-based scores, selection of effect modifiers across treatments and additive models |
+| [Boosted trees](https://jaredhuling.org/personalized/articles/fitting_itrs_with_xgboost.html) | Nonlinear treatment effects for continuous, binary and count outcomes |
+| [Evaluation of treatment rules](https://jaredhuling.org/personalized/articles/treatment_rule_evaluation.html) | Subgroup effects, differences between rules, confidence intervals and internal validation |
+
+In R,
+[`?personalized`](https://jaredhuling.org/personalized/reference/personalized-package.md)
+gives an overview of the [function
+reference](https://jaredhuling.org/personalized/reference/index.html).
+Each loss has a help topic, e.g.,
+[`?sq_loss_group_angle`](https://jaredhuling.org/personalized/reference/method_angle_scalar.md).
+See [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05) for
+the original implementation.
+
+# Installation
+
+The released version is available from CRAN.
+
+``` r
+install.packages("personalized")
+```
+
+The development version is available from GitHub.
+
+``` r
+devtools::install_github("jaredhuling/personalized")
+```
+
+For a local copy of the repository, `R CMD build personalized` followed
+by installation of the resulting source archive includes the vignettes.
+The development version includes methods added since the CRAN release.
+Models fitted with version 0.2.8 lack the analysis weights required by
+0.3.0. Refit these models with
+[`fit.subgroup()`](https://jaredhuling.org/personalized/reference/fit.subgroup.md)
+before prediction, estimation of treatment effects or validation. See
+[NEWS](https://github.com/jaredhuling/personalized/blob/HEAD/NEWS.md)
+for changes to recommendations and effect estimates.
+
+# Treatment selection in a randomized trial
+
+We simulate a randomized trial of 1,000 patients in which the mean
+outcome under either treatment is 5. Larger outcomes are preferable.
+Disease severity is prognostic under both treatments. The conditional
+mean difference between treatments 1 and 0 is twice the value of a
+baseline marker. Thus, even though the average treatment effect is zero,
+patients with positive marker values benefit from treatment 1 and those
+with negative values benefit from treatment 0.
+
+``` r
+library(personalized)
+set.seed(251)
+n <- 1000
+x <- cbind(marker = rnorm(n), severity = rnorm(n))
+a <- rbinom(n, 1, 0.5)
+y <- 5 + 3*x[, "severity"] + (2*a - 1)*x[, "marker"] + rnorm(n)
+train <- 1:600
+test <- 601:n
+```
+
+## Estimation of the benefit score
+
+We use the first 600 patients to estimate a linear benefit score and
+reserve the remaining 400 for independent evaluation. Each patient has
+probability 0.5 of receiving treatment 1. We use these known
+probabilities for weighting and a lasso penalty to select treatment
+effect modifiers. With squared error loss, `augment.func = TRUE`
+specifies an outcome regression for estimation of the component of the
+mean outcome common to the two treatments.
+
+``` r
+fit <- fit.subgroup(x[train, ], y[train], a[train],
+                    propensity.func = create.propensity.function(probabilities = 0.5),
+                    loss = "squared", model = "linear", penalty = "lasso",
+                    augment.func = TRUE)
+summary(fit, digits = 2)
+```
+
+``` R
+## Target population  population
+## family:    gaussian
+## loss:      sq_loss_lasso
+## method:    weighting
+## cutpoint:  0
+## augmentation
+## function: augment.func
+## propensity
+## function:  propensity.func
+##
+## benefit score: f(x),
+## Trt recom = 1*I(f(x)>c)+0*I(f(x)<=c) where c is 'cutpoint'
+##
+## Average Outcomes:
+##             Recommended 0  Recommended 1
+## Received 0 6.06 (n = 151) 4.47 (n = 158)
+## Received 1 4.16 (n = 140)  5.5 (n = 151)
+##
+## Treatment effects conditional on subgroups:
+## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##                              1.9 (n = 291)                             1.03 (n = 309)
+##
+## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.
+##
+## ---------------------------------------------------
+##
+## Benefit score quantiles (f(X) for 1 vs 0):
+##     0%    25%    50%    75%   100%
+## -3.506 -0.675  0.033  0.739  3.700
+##
+## ---------------------------------------------------
+##
+## Summary of individual treatment effects:
+## E[Y|T=1, X] - E[Y|T=0, X]
+##
+##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+##  -7.013  -1.349   0.066   0.042   1.478   7.401
+## Benefit score coefficients
+## 2 of 2 predictors selected
+##             1-vs-0
+## (Intercept)   0.03
+## marker        1.06
+## severity     -0.06
+```
+
+With weighting and squared error loss the estimated mean difference is
+twice the fitted score. The estimated coefficient of the marker is 1.06.
+Thus, for a one-unit increase in the marker, the estimated benefit of
+treatment 1 increases by approximately 2.1 units, holding severity
+fixed. The lasso also retains severity, although its estimated
+contribution to the score is small.
+
+The full name `loss = "sq_loss_lasso"` gives the same specification. The
+available combinations of losses, models and penalties for this study
+are given by `score.options(trt = a[train])`.
+
+## Characteristics of the estimated subgroups
+
+Patients with a positive fitted score are recommended treatment 1. The
+remaining patients are recommended treatment 0. We compare the
+distributions of the two baseline covariates across these subgroups.
+
+``` r
+print(summarize.subgroups(fit), p.value = 1, digits = 2)
+```
+
+``` R
+##          Avg (recom 0) Avg (recom 1)  0 - 1 SE (recom 0) SE (recom 1)
+## marker          -0.830        0.7674 -1.598        0.036        0.034
+## severity         0.039        0.0099  0.029        0.058        0.056
+```
+
+The mean marker values differ appreciably between subgroups, whereas the
+mean levels of severity are similar. Setting `p.value = 1` displays both
+covariates. These comparisons are descriptive since the covariates were
+used to define the subgroups.
+
+## Internal validation by repeated sample splitting
+
+The outcomes used to estimate the subgroup effects in `summary(fit)`
+also contributed to identification of the subgroups. Consequently, the
+estimated benefits of the recommended treatments can be optimistic. We
+repeatedly split the 600 training patients into samples of 450 and 150.
+At each split we refit the model on the first sample and estimate
+subgroup effects on the second.
+
+``` r
+set.seed(252)
+validation <- validate.subgroup(fit, method = "training_test_replication",
+                                train.fraction = 0.75, B = 100)
+print(validation, digits = 2, sample.pct = TRUE)
+```
+
+``` R
+## Target population  population
+## family:  gaussian
+## loss:    sq_loss_lasso
+## method:  weighting
+##
+## validation method:  training_test_replication
+## cutpoint:           0
+## replications:       100
+##
+## benefit score: f(x),
+## Trt recom = 1*I(f(x)>c)+0*I(f(x)<=c) where c is 'cutpoint'
+##
+## Average Test Set Outcomes:
+##                                  Recommended 0                       Recommended 1
+## Received 0    6 (resampling SD = 0.47, 25.13%)  4.52 (resampling SD = 0.41, 26.9%)
+## Received 1 4.06 (resampling SD = 0.52, 23.06%) 5.56 (resampling SD = 0.44, 24.91%)
+##
+## Treatment effects conditional on subgroups:
+## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##        1.93 (resampling SD = 0.69, 48.19%)        1.04 (resampling SD = 0.58, 51.81%)
+##
+## Est of
+## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:
+## 1.47 (resampling SD = 0.44)
+```
+
+Within each subgroup we subtract the mean outcome under the alternative
+treatment from the mean under the recommended treatment. Averaged over
+the 100 test samples, the estimated advantages of treatments 0 and 1 in
+their respective subgroups are 1.93 and 1.04. The resampling standard
+deviations describe variation across splits.
+
+``` r
+plotCompare(fit, validation, type = "interaction") +
+    facet_grid(~ Model, labeller = as_labeller(c(fit = "Training sample",
+                                                 validation = "Repeated test samples"))) +
+    scale_colour_manual(values = c("0" = "#BF370C", "1" = "#0056CE")) +
+    labs(x = "Treatment recommended", y = "Mean outcome", colour = "Treatment received") +
+    theme_minimal() +
+    theme(legend.position = "bottom", panel.grid.major.x = element_blank())
+```
+
+![Mean outcomes by treatment received within each recommendation group.
+In the training sample and across test samples, treatment 0 has the
+higher mean in subgroup 0 and treatment 1 has the higher mean in
+subgroup 1.](reference/figures/README-validation-plot-1.png)
+
+In both panels the lines cross since the treatment with the higher mean
+outcome differs between subgroups. The overall contrast of 1.47 in the
+validation output compares patients who received their recommended
+treatment with those who received the alternative.
+
+## Prediction for new patients
+
+We apply the rule estimated from all 600 training patients to the 400
+patients set aside at the outset. For the first six patients we report
+the benefit score, the estimated mean difference for treatment 1
+relative to treatment 0 and the treatment recommendation.
+
+``` r
+newx <- x[test, ]
+score <- predict(fit, newx)
+difference <- treatment.effects(fit, newx = newx)$delta
+recommended <- predict(fit, newx, type = "trt.group")
+round(head(data.frame(newx, score, difference, recommended)), 2)
+```
+
+``` R
+##   marker severity score difference recommended
+## 1   1.76     0.31  1.87       3.74           1
+## 2   1.14     2.04  1.11       2.23           1
+## 3   1.58    -0.23  1.71       3.42           1
+## 4  -1.17     1.57 -1.30      -2.60           0
+## 5  -1.46    -0.09 -1.51      -3.01           0
+## 6  -0.69    -0.59 -0.66      -1.32           0
+```
+
+## Treatment effects in the independent sample
+
+To compare treatment effects across subgroups we use the same order of
+subtraction in both groups, treatment 1 minus treatment 0. For
+augmentation we use the predicted mean outcomes under each treatment
+from the outcome regression fitted in the training sample.
+
+``` r
+effects <- subgroup.compare(y[test], a[test], subgroups = factor(recommended),
+                            treatment = 1, comparator = 0, reference = "0",
+                            pi.x = 0.5, newx = newx,
+                            outcome.mean = fit$nuisance$outcome)
+print(effects$effects[c("subgroup", "n", "estimate", "lower", "upper")],
+      digits = 3, row.names = FALSE)
+```
+
+``` R
+##  subgroup   n estimate lower upper
+##         0 196    -1.87 -2.21 -1.53
+##         1 204     1.46  1.14  1.79
+```
+
+``` r
+print(effects$comparisons[c("subgroup", "reference", "estimate", "lower", "upper")],
+      digits = 3, row.names = FALSE)
+```
+
+``` R
+##  subgroup reference estimate lower upper
+##         1         0     3.33  2.86   3.8
+```
+
+The estimated effect of treatment 1 is -1.87 for patients recommended
+treatment 0 and 1.46 for patients recommended treatment 1. The estimated
+difference in treatment effects is 3.33. The last two columns give the
+limits of the corresponding 95% confidence intervals.
+
+## Mean outcome under the treatment rule
+
+The value of a rule is the mean outcome if all patients were to receive
+their recommended treatment. For this comparison the reference rule
+assigns treatment 0 to all patients. By default
+[`policy.value()`](https://jaredhuling.org/personalized/reference/policy.value.md)
+uses the outcome regression retained in `fit` for augmentation.
+
+``` r
+gain <- policy.value(y[test], a[test], rule = fit, newx = newx,
+                     pi.x = 0.5, comparator = 0)
+round(c(gain$values, gain = gain$estimate, gain$conf.int), 2)
+```
+
+``` R
+##       rule comparator       gain      lower      upper
+##       6.02       5.27       0.75       0.57       0.93
+```
+
+The two rules agree for patients recommended treatment 0. The estimated
+gain therefore equals the proportion recommended treatment 1 (204 of
+400) times the estimated benefit of treatment 1 in that subgroup (1.46).
+This gives an estimated improvement of 0.75 units in the population mean
+outcome (95% confidence interval 0.57 to 0.93).
+
+# Package index
+
+## Estimation of benefit scores
+
+- [`personalized`](https://jaredhuling.org/personalized/reference/personalized-package.md)
+  [`personalized-package`](https://jaredhuling.org/personalized/reference/personalized-package.md)
+  : Estimation of benefit scores and evaluation of treatment rules
+- [`personalized_methods`](https://jaredhuling.org/personalized/reference/personalized_methods.md)
+  : Methods for subgroup identification and treatment selection
+- [`score.options()`](https://jaredhuling.org/personalized/reference/score.options.md)
+  : Available benefit score models and penalties
+- [`fit.subgroup()`](https://jaredhuling.org/personalized/reference/fit.subgroup.md)
+  : Fitting subgroup identification models
+
+## Prediction and interpretation
+
+- [`predict(`*`<subgroup_fitted>`*`)`](https://jaredhuling.org/personalized/reference/predict.md)
+  [`predict(`*`<wksvm>`*`)`](https://jaredhuling.org/personalized/reference/predict.md)
+  : Prediction of benefit scores and treatment recommendations
+- [`treatment.effects()`](https://jaredhuling.org/personalized/reference/treatment.effects.md)
+  [`treat.effects()`](https://jaredhuling.org/personalized/reference/treatment.effects.md)
+  : Calculation of covariate-conditional treatment effects
+- [`summarize.subgroups()`](https://jaredhuling.org/personalized/reference/summarize.subgroups.md)
+  : Summarizing covariates within estimated subgroups
+- [`summary(`*`<subgroup_fitted>`*`)`](https://jaredhuling.org/personalized/reference/summary.md)
+  [`summary(`*`<wksvm>`*`)`](https://jaredhuling.org/personalized/reference/summary.md)
+  : Summary of results for fitted subgroup identification models
+- [`print(`*`<subgroup_fitted>`*`)`](https://jaredhuling.org/personalized/reference/print.md)
+  [`print(`*`<subgroup_validated>`*`)`](https://jaredhuling.org/personalized/reference/print.md)
+  [`print(`*`<subgroup_summary>`*`)`](https://jaredhuling.org/personalized/reference/print.md)
+  : Printing results for fitted subgroup identification models
+- [`print(`*`<individual_treatment_effects>`*`)`](https://jaredhuling.org/personalized/reference/print.individual_treatment_effects.md)
+  : Printing individualized treatment effects
+- [`plot(`*`<subgroup_fitted>`*`)`](https://jaredhuling.org/personalized/reference/plot.md)
+  [`plot(`*`<subgroup_validated>`*`)`](https://jaredhuling.org/personalized/reference/plot.md)
+  : Plots of fitted and validated subgroup identification models
+- [`plotCompare()`](https://jaredhuling.org/personalized/reference/plotCompare.md)
+  : Comparison of fitted and validated subgroup identification models
+
+## Propensity scores and outcome augmentation
+
+- [`create.propensity.function()`](https://jaredhuling.org/personalized/reference/create.propensity.function.md)
+  : Propensity score estimation
+- [`check.overlap()`](https://jaredhuling.org/personalized/reference/check.overlap.md)
+  : Check propensity score overlap
+- [`create.augmentation.function()`](https://jaredhuling.org/personalized/reference/create.augmentation.function.md)
+  : Outcome regression for augmentation
+- [`fit.nuisance()`](https://jaredhuling.org/personalized/reference/fit.nuisance.md)
+  [`predict(`*`<nuisance_fitted>`*`)`](https://jaredhuling.org/personalized/reference/fit.nuisance.md)
+  [`print(`*`<nuisance_fitted>`*`)`](https://jaredhuling.org/personalized/reference/fit.nuisance.md)
+  : Fitted propensity scores and treatment-specific outcome models
+- [`linear_augmentation`](https://jaredhuling.org/personalized/reference/linear_augmentation.md)
+  [`logistic_loss_augmented`](https://jaredhuling.org/personalized/reference/linear_augmentation.md)
+  [`poisson_loss_augmented`](https://jaredhuling.org/personalized/reference/linear_augmentation.md)
+  [`method_logistic_augmented`](https://jaredhuling.org/personalized/reference/linear_augmentation.md)
+  [`method_poisson_augmented`](https://jaredhuling.org/personalized/reference/linear_augmentation.md)
+  : Linear augmentation of logistic and Poisson losses
+
+## Weighting and covariate balance
+
+- [`treatment.weights()`](https://jaredhuling.org/personalized/reference/treatment.weights.md)
+  : Inverse probability and generalized overlap weights
+- [`create.balancing.function()`](https://jaredhuling.org/personalized/reference/create.balancing.function.md)
+  : Balancing weights for two or more treatments
+- [`covariate.balance()`](https://jaredhuling.org/personalized/reference/covariate.balance.md)
+  : Covariate balance within and between treatment groups
+- [`plotBalance()`](https://jaredhuling.org/personalized/reference/plotBalance.md)
+  : Covariate balance and weight variability by treatment
+
+## Subgroup effects and rule evaluation
+
+- [`subgroup.effects()`](https://jaredhuling.org/personalized/reference/subgroup.effects.md)
+  : Computes treatment effects within various subgroups
+- [`subgroup.compare()`](https://jaredhuling.org/personalized/reference/subgroup.compare.md)
+  : Differences in treatment effects across prespecified subgroups
+- [`policy.value()`](https://jaredhuling.org/personalized/reference/policy.value.md)
+  : Estimation of the value of a treatment rule
+- [`policy.compare()`](https://jaredhuling.org/personalized/reference/policy.compare.md)
+  : Comparison of treatment rules with a common reference
+
+## Internal validation
+
+- [`crossfit.subgroup()`](https://jaredhuling.org/personalized/reference/crossfit.subgroup.md)
+  : Cross-fitted predictions of benefit and treatment recommendations
+- [`validate.subgroup()`](https://jaredhuling.org/personalized/reference/validate.subgroup.md)
+  : Validation of subgroup identification models
+
+## Methods for treatment assignment
+
+- [`method_weighting`](https://jaredhuling.org/personalized/reference/method_weighting.md)
+  [`weighting`](https://jaredhuling.org/personalized/reference/method_weighting.md)
+  : Weighting for a common target population
+- [`method_a_learning`](https://jaredhuling.org/personalized/reference/method_a_learning.md)
+  [`a_learning`](https://jaredhuling.org/personalized/reference/method_a_learning.md)
+  : A-learning for two treatments
+
+## Models and loss functions
+
+- [`method_lasso`](https://jaredhuling.org/personalized/reference/method_lasso.md)
+  [`sq_loss_lasso`](https://jaredhuling.org/personalized/reference/method_lasso.md)
+  [`logistic_loss_lasso`](https://jaredhuling.org/personalized/reference/method_lasso.md)
+  [`poisson_loss_lasso`](https://jaredhuling.org/personalized/reference/method_lasso.md)
+  : Penalized linear benefit scores
+- [`method_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  [`sq_loss_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  [`logistic_loss_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  [`poisson_loss_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  [`sq_loss_lasso_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  [`logistic_loss_lasso_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  [`poisson_loss_lasso_gam`](https://jaredhuling.org/personalized/reference/method_gam.md)
+  : Additive benefit scores
+- [`method_xgboost`](https://jaredhuling.org/personalized/reference/method_xgboost.md)
+  [`sq_loss_xgboost`](https://jaredhuling.org/personalized/reference/method_xgboost.md)
+  [`logistic_loss_xgboost`](https://jaredhuling.org/personalized/reference/method_xgboost.md)
+  [`poisson_loss_xgboost`](https://jaredhuling.org/personalized/reference/method_xgboost.md)
+  : Gradient boosted trees for the benefit score
+- [`method_cox`](https://jaredhuling.org/personalized/reference/method_cox.md)
+  [`cox_loss_lasso`](https://jaredhuling.org/personalized/reference/method_cox.md)
+  : Penalized Cox regression for right-censored outcomes
+- [`method_owl_logistic`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  [`owl_logistic_loss_lasso`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  [`owl_logistic_flip_loss_lasso`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  [`owl_logistic_loss_gam`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  [`owl_logistic_flip_loss_gam`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  [`owl_logistic_loss_lasso_gam`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  [`owl_logistic_flip_loss_lasso_gam`](https://jaredhuling.org/personalized/reference/method_owl_logistic.md)
+  : Outcome weighted logistic regression
+- [`method_owl_hinge`](https://jaredhuling.org/personalized/reference/method_owl_hinge.md)
+  [`owl_hinge_loss`](https://jaredhuling.org/personalized/reference/method_owl_hinge.md)
+  [`owl_hinge_flip_loss`](https://jaredhuling.org/personalized/reference/method_owl_hinge.md)
+  : Outcome weighted support vector machines
+- [`method_custom`](https://jaredhuling.org/personalized/reference/method_custom.md)
+  [`custom`](https://jaredhuling.org/personalized/reference/method_custom.md)
+  : User-specified loss functions for two treatments
+- [`weighted.ksvm()`](https://jaredhuling.org/personalized/reference/weighted.ksvm.md)
+  : Fit weighted kernel svm model.
+
+## Angle-based scores for three or more treatments
+
+- [`method_angle_multivariate`](https://jaredhuling.org/personalized/reference/method_angle_multivariate.md)
+  [`sq_loss_angle`](https://jaredhuling.org/personalized/reference/method_angle_multivariate.md)
+  : Angle-based multivariate least squares
+- [`method_angle_scalar`](https://jaredhuling.org/personalized/reference/method_angle_scalar.md)
+  [`sq_loss_rd_angle`](https://jaredhuling.org/personalized/reference/method_angle_scalar.md)
+  [`sq_loss_group_angle`](https://jaredhuling.org/personalized/reference/method_angle_scalar.md)
+  : Angle-based least squares for a scalar response
+- [`method_angle_glm`](https://jaredhuling.org/personalized/reference/method_angle_glm.md)
+  [`logistic_loss_angle`](https://jaredhuling.org/personalized/reference/method_angle_glm.md)
+  [`poisson_loss_angle`](https://jaredhuling.org/personalized/reference/method_angle_glm.md)
+  [`logistic_loss_group_angle`](https://jaredhuling.org/personalized/reference/method_angle_glm.md)
+  [`poisson_loss_group_angle`](https://jaredhuling.org/personalized/reference/method_angle_glm.md)
+  : Angle-based benefit scores for binary and count outcomes
+
+## Data
+
+- [`LaLonde`](https://jaredhuling.org/personalized/reference/LaLonde.md)
+  : National Supported Work Study Data
+
+# Articles
+
+### Treatment selection
+
+- [Estimation and evaluation of a treatment
+  rule](https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.md):
+- [Methods for subgroup identification and treatment
+  selection](https://jaredhuling.org/personalized/articles/methods.md):
+
+### Treatment assignment and outcome augmentation
+
+- [Propensity score estimation and outcome
+  augmentation](https://jaredhuling.org/personalized/articles/efficiency_augmentation_personalized.md):
+- [Balancing weights for estimation of treatment
+  rules](https://jaredhuling.org/personalized/articles/balancing_weights.md):
+
+### Benefit score models
+
+- [Benefit scores for three or more
+  treatments](https://jaredhuling.org/personalized/articles/multicategory_treatments_with_personalized.md):
+- [Boosted trees for estimation of benefit
+  scores](https://jaredhuling.org/personalized/articles/fitting_itrs_with_xgboost.md):
+
+### Subgroup effects and the value of a rule
+
+- [Evaluation of treatment rules and comparisons of subgroup
+  effects](https://jaredhuling.org/personalized/articles/treatment_rule_evaluation.md):

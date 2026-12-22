@@ -4,337 +4,320 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Estimation and Validation Methods for Subgroup Identification and Personalized Medicine • personalized</title>
-<!-- jquery --><script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script><!-- Bootstrap --><link href="https://cdnjs.cloudflare.com/ajax/libs/bootswatch/3.4.0/cerulean/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/js/bootstrap.min.js" integrity="sha256-nuL8/2cJ5NDSSwnKD8VqreErSWHtnEP9E7AySL+1ev4=" crossorigin="anonymous"></script><!-- bootstrap-toc --><link rel="stylesheet" href="bootstrap-toc.css">
-<script src="bootstrap-toc.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
-<!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- pkgdown --><link href="pkgdown.css" rel="stylesheet">
-<script src="pkgdown.js"></script><meta property="og:title" content="Estimation and Validation Methods for Subgroup Identification and Personalized Medicine">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Estimation and Validation Methods for Subgroup Identification and Personalized Medicine">
+<meta name="description" content="Provides functions for fitting and validation of models for subgroup identification and personalized medicine / precision medicine under the general subgroup identification framework of Chen et al. (2017) &lt;doi:10.1111/biom.12676&gt;. This package is intended for use for both randomized controlled trials and observational studies and is described in detail in Huling and Yu (2021) &lt;doi:10.18637/jss.v098.i05&gt;.">
 <meta property="og:description" content="Provides functions for fitting and validation of models for subgroup identification and personalized medicine / precision medicine under the general subgroup identification framework of Chen et al. (2017) &lt;doi:10.1111/biom.12676&gt;. This package is intended for use for both randomized controlled trials and observational studies and is described in detail in Huling and Yu (2021) &lt;doi:10.18637/jss.v098.i05&gt;.">
-<!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
-<script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-<![endif]-->
 </head>
-<body data-spy="scroll" data-target="#toc">
+<body>
+    <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <div class="container template-home">
-      <header><div class="navbar navbar-default navbar-fixed-top" role="navigation">
-  <div class="container">
-    <div class="navbar-header">
-      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false">
-        <span class="sr-only">Toggle navigation</span>
-        <span class="icon-bar"></span>
-        <span class="icon-bar"></span>
-        <span class="icon-bar"></span>
-      </button>
-      <span class="navbar-brand">
-        <a class="navbar-link" href="index.html">personalized</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.2.8</span>
-      </span>
-    </div>
+    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <div id="navbar" class="navbar-collapse collapse">
-      <ul class="nav navbar-nav">
-<li>
-  <a href="index.html">
-    <span class="fa fa-home"></span>
+    <a class="navbar-brand me-2" href="index.html">personalized</a>
 
-  </a>
-</li>
-<li class="dropdown">
-  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-    Vignettes
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
-    <span class="caret"></span>
-  </a>
-  <ul class="dropdown-menu" role="menu">
-<li>
-      <a href="articles/usage_of_the_personalized_package.html">Usage of the personalized Package</a>
-    </li>
-    <li>
-      <a href="articles/efficiency_augmentation_personalized.html">Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation</a>
-    </li>
-    <li>
-      <a href="articles/multicategory_treatments_with_personalized.html">Multi-category Treatments with personalized</a>
-    </li>
-    <li>
-      <a href="articles/fitting_itrs_with_xgboost.html">Estimation of Flexible ITRs with xgboost</a>
-    </li>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div id="navbar" class="collapse navbar-collapse ms-3">
+      <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="articles/usage_of_the_personalized_package.html">Introduction</a></li>
+<li class="nav-item"><a class="nav-link" href="articles/methods.html">Methods</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
+<li><a class="dropdown-item" href="articles/efficiency_augmentation_personalized.html">Propensity scores and outcome augmentation</a></li>
+    <li><a class="dropdown-item" href="articles/balancing_weights.html">Balancing weights</a></li>
+    <li><a class="dropdown-item" href="articles/multicategory_treatments_with_personalized.html">Three or more treatments</a></li>
+    <li><a class="dropdown-item" href="articles/fitting_itrs_with_xgboost.html">Boosted trees</a></li>
+    <li><a class="dropdown-item" href="articles/treatment_rule_evaluation.html">Subgroup effects and rule evaluation</a></li>
   </ul>
 </li>
-<li>
-  <a href="reference/index.html">Functions</a>
-</li>
-<li>
-  <a href="news/index.html">News</a>
-</li>
+<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
-<ul class="nav navbar-nav navbar-right">
-<li>
-  <a href="https://github.com/jaredhuling/personalized" class="external-link">
-    <span class="fa fa-github"></span>
-
-  </a>
-</li>
+<ul class="navbar-nav">
+<li class="nav-item"><form class="form-inline" role="search">
+ <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
+</form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/jaredhuling/personalized" aria-label="GitHub"><span class="fa fab fa-github"></span></a></li>
       </ul>
 </div>
-<!--/.nav-collapse -->
+
+
   </div>
-<!--/.container -->
-</div>
-<!--/.navbar -->
-
-
-
-      </header><div class="row">
-  <div class="contents col-md-9">
-
-
-<p><img src="reference/figures/sticker.png" align="right" width="15%" height="15%"></p>
+</nav><div class="container template-home">
+<div class="row">
+  <main id="main" class="col-md-9"><p><a href="https://cran.r-project.org/package=personalized" class="external-link"><img src="http://www.r-pkg.org/badges/version/personalized" alt="version"></a> <a href="https://github.com/jaredhuling/personalized/actions/workflows/check.yaml" class="external-link"><img src="https://github.com/jaredhuling/personalized/actions/workflows/check.yaml/badge.svg" alt="R package checks"></a> <a href="https://app.codecov.io/gh/jaredhuling/personalized" class="external-link"><img src="https://codecov.io/gh/jaredhuling/personalized/branch/master/graph/badge.svg" alt="codecov"></a> <a href="https://cran.r-project.org/package=personalized" class="external-link"><img src="http://cranlogs.r-pkg.org/badges/personalized" alt="CRAN downloads"></a></p>
+<p><img src="reference/figures/sticker.png" alt="personalized package logo" align="right" width="15%" height="15%"></p>
 <div class="section level1">
-<div class="page-header"><h1 id="overview-of-personalized">Overview of ‘personalized’<a class="anchor" aria-label="anchor" href="#overview-of-personalized"></a>
+<div class="page-header"><h1 id="overview-of-personalized">Overview of <code>personalized</code>
+<a class="anchor" aria-label="anchor" href="#overview-of-personalized"></a>
 </h1></div>
-<p>The ‘personalized’ package is designed for the analysis of data where the effect of a treatment or intervention may vary for different patients. It can be used for either data from randomized controlled trials or observational studies and is not limited specifically to the analysis of medical data.</p>
-<p>The personalized package provides estimation methods for subgroup identification under the framework of <a href="https://doi.org/10.1111/biom.12676" class="external-link">Chen et al (2017)</a>. It also provides routines for valid estimation of the subgroup-specific treatment effects.</p>
-<p><img src="articles/usage_overview-1.png" width="100%"></p>
+<p>The <code>personalized</code> package implements the subgroup identification framework of <a href="https://doi.org/10.1111/biom.12676" class="external-link">Chen et al. (2017)</a> for randomized trials and observational studies. The aim is to identify subgroups of patients who are expected to benefit from the same treatment. Treatment effects can be estimated within these subgroups, and the mean outcome under the resulting treatment rule can be compared with that under an alternative rule.</p>
+<p><img src="reference/figures/overview.png" alt="Estimation of benefit scores with fit.subgroup(), prediction of treatment recommendations, comparison of mean outcomes within subgroups and internal validation by resampling." width="100%"></p>
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p><a href="https://jaredhuling.org/personalized/" class="external-link">Documentation</a></p>
-<ul>
-<li><p><a href="https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html" class="external-link">Tutorial / Vignette</a> - tutorial of statistical methodology and usage of the package</p></li>
-<li><p><a href="https://jaredhuling.org/personalized/reference/index.html" class="external-link">Function help files</a></p></li>
-</ul>
+<p>The <a href="https://jaredhuling.org/personalized/articles/usage_of_the_personalized_package.html">introductory analysis</a> illustrates treatment selection in a trial in which the two treatments have the same population mean outcome. For some patients the first treatment is preferable and for others the second is preferable.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th align="left">Guide</th>
+<th align="left">Topics</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="left"><a href="https://jaredhuling.org/personalized/articles/methods.html#index">Methods index</a></td>
+<td align="left">Loss functions, compatible models and penalties, and interpretation of benefit scores</td>
+</tr>
+<tr>
+<td align="left"><a href="https://jaredhuling.org/personalized/articles/efficiency_augmentation_personalized.html">Propensity scores and augmentation</a></td>
+<td align="left">Cross-fitting, outcome regressions, offsets and linear corrections</td>
+</tr>
+<tr>
+<td align="left"><a href="https://jaredhuling.org/personalized/articles/balancing_weights.html">Balancing weights</a></td>
+<td align="left">Target populations, balance between treatments and within subgroups, effective sample size</td>
+</tr>
+<tr>
+<td align="left"><a href="https://jaredhuling.org/personalized/articles/multicategory_treatments_with_personalized.html">Three or more treatments</a></td>
+<td align="left">Angle-based scores, selection of effect modifiers across treatments and additive models</td>
+</tr>
+<tr>
+<td align="left"><a href="https://jaredhuling.org/personalized/articles/fitting_itrs_with_xgboost.html">Boosted trees</a></td>
+<td align="left">Nonlinear treatment effects for continuous, binary and count outcomes</td>
+</tr>
+<tr>
+<td align="left"><a href="https://jaredhuling.org/personalized/articles/treatment_rule_evaluation.html">Evaluation of treatment rules</a></td>
+<td align="left">Subgroup effects, differences between rules, confidence intervals and internal validation</td>
+</tr>
+</tbody>
+</table>
+<p>In R, <code><a href="reference/personalized-package.html">?personalized</a></code> gives an overview of the <a href="https://jaredhuling.org/personalized/reference/index.html">function reference</a>. Each loss has a help topic, e.g., <code><a href="reference/method_angle_scalar.html">?sq_loss_group_angle</a></code>. See <a href="https://doi.org/10.18637/jss.v098.i05" class="external-link">Huling and Yu (2021)</a> for the original implementation.</p>
 </div>
 </div>
 <div class="section level1">
-<h1 id="installing-the-personalized-package">Installing the ‘personalized’ package<a class="anchor" aria-label="anchor" href="#installing-the-personalized-package"></a>
+<h1 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h1>
-<p>Install from CRAN using:</p>
+<p>The released version is available from CRAN.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"personalized"</span><span class="op">)</span></span></code></pre></div>
-<p>or install the development version using the <strong>devtools</strong> package:</p>
+<p>The development version is available from GitHub.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"jaredhuling/personalized"</span><span class="op">)</span></span></code></pre></div>
-<p>or by cloning and building using <code>R CMD INSTALL</code></p>
+<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"jaredhuling/personalized"</span><span class="op">)</span></span></code></pre></div>
+<p>For a local copy of the repository, <code>R CMD build personalized</code> followed by installation of the resulting source archive includes the vignettes. The development version includes methods added since the CRAN release. Models fitted with version 0.2.8 lack the analysis weights required by 0.3.0. Refit these models with <code><a href="reference/fit.subgroup.html">fit.subgroup()</a></code> before prediction, estimation of treatment effects or validation. See <a href="https://github.com/jaredhuling/personalized/blob/HEAD/NEWS.md" class="external-link">NEWS</a> for changes to recommendations and effect estimates.</p>
 </div>
 <div class="section level1">
-<h1 id="quick-usage-overview">Quick Usage Overview<a class="anchor" aria-label="anchor" href="#quick-usage-overview"></a>
+<h1 id="treatment-selection-in-a-randomized-trial">Treatment selection in a randomized trial<a class="anchor" aria-label="anchor" href="#treatment-selection-in-a-randomized-trial"></a>
 </h1>
-<p>Load the package:</p>
+<p>We simulate a randomized trial of 1,000 patients in which the mean outcome under either treatment is 5. Larger outcomes are preferable. Disease severity is prognostic under both treatments. The conditional mean difference between treatments 1 and 0 is twice the value of a baseline marker. Thus, even though the average treatment effect is zero, patients with positive marker values benefit from treatment 1 and those with negative values benefit from treatment 0.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jaredhuling.org/personalized/" class="external-link">personalized</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="create-a-propensity-score-model">Create a propensity score model<a class="anchor" aria-label="anchor" href="#create-a-propensity-score-model"></a>
-</h3>
-<p>(it should be a function which inputs covariates and treatments and returns propensity score):</p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jaredhuling.org/personalized/">personalized</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">251</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">1000</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>marker <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, severity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">5</span> <span class="op">+</span> <span class="fl">3</span><span class="op">*</span><span class="va">x</span><span class="op">[</span>, <span class="st">"severity"</span><span class="op">]</span> <span class="op">+</span> <span class="op">(</span><span class="fl">2</span><span class="op">*</span><span class="va">a</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">*</span><span class="va">x</span><span class="op">[</span>, <span class="st">"marker"</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">600</span></span>
+<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fl">601</span><span class="op">:</span><span class="va">n</span></span></code></pre></div>
+<div class="section level2">
+<h2 id="estimation-of-the-benefit-score">Estimation of the benefit score<a class="anchor" aria-label="anchor" href="#estimation-of-the-benefit-score"></a>
+</h2>
+<p>We use the first 600 patients to estimate a linear benefit score and reserve the remaining 400 for independent evaluation. Each patient has probability 0.5 of receiving treatment 1. We use these known probabilities for weighting and a lasso penalty to select treatment effect modifiers. With squared error loss, <code>augment.func = TRUE</code> specifies an outcome regression for estimation of the component of the mean outcome common to the two treatments.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">prop.func</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">trt</span><span class="op">)</span></span>
-<span><span class="op">{</span></span>
-<span>    <span class="co"># fit propensity score model</span></span>
-<span>    <span class="va">propens.model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://glmnet.stanford.edu/reference/cv.glmnet.html" class="external-link">cv.glmnet</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                               x <span class="op">=</span> <span class="va">x</span>, family <span class="op">=</span> <span class="st">"binomial"</span><span class="op">)</span></span>
-<span>    <span class="va">pi.x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">propens.model</span>, s <span class="op">=</span> <span class="st">"lambda.min"</span>,</span>
-<span>                    newx <span class="op">=</span> <span class="va">x</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">[</span>,<span class="fl">1</span><span class="op">]</span></span>
-<span>    <span class="va">pi.x</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="fit-a-model-to-estimate-subgroup">Fit a model to estimate subgroup:<a class="anchor" aria-label="anchor" href="#fit-a-model-to-estimate-subgroup"></a>
-</h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">subgrp.model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>,</span>
-<span>                             trt <span class="op">=</span> <span class="va">trt</span>,</span>
-<span>                             propensity.func <span class="op">=</span> <span class="va">prop.func</span>,</span>
-<span>                             loss   <span class="op">=</span> <span class="st">"sq_loss_lasso"</span>,</span>
-<span>                             nfolds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>              <span class="co"># option for cv.glmnet</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="display-estimated-subgroups-and-variables-selected-which-determine-the-subgroups">Display estimated subgroups and variables selected which determine the subgroups:<a class="anchor" aria-label="anchor" href="#display-estimated-subgroups-and-variables-selected-which-determine-the-subgroups"></a>
-</h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">subgrp.model</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="do">## family:    gaussian </span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="do">## loss:      sq_loss_lasso </span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="do">## method:    weighting </span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="do">## cutpoint:  0 </span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="do">## propensity </span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="do">## function:  propensity.func </span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="do">## benefit score: f(x), </span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="do">## Trt recom = Trt*I(f(x)&gt;c)+Ctrl*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="do">## Average Outcomes:</span></span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="do">##                Recommended Ctrl    Recommended Trt</span></span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="do">## Received Ctrl -3.9319 (n = 109) -21.2055 (n = 122)</span></span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="do">## Received Trt  -25.078 (n = 112)   -8.326 (n = 157)</span></span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="do">## Treatment effects conditional on subgroups:</span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="do">## Est of E[Y|T=Ctrl,Recom=Ctrl]-E[Y|T=/=Ctrl,Recom=Ctrl] </span></span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="do">##                                      21.1461 (n = 221) </span></span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="do">##     Est of E[Y|T=Trt,Recom=Trt]-E[Y|T=/=Trt,Recom=Trt] </span></span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="do">##                                      12.8795 (n = 279) </span></span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="do">## </span><span class="al">NOTE</span><span class="do">: The above average outcomes are biased estimates of</span></span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="do">##       the expected outcomes conditional on subgroups. </span></span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="do">##       Use 'validate.subgroup()' to obtain unbiased estimates.</span></span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a><span class="do">## ---------------------------------------------------</span></span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a><span class="do">## Benefit score quantiles (f(X) for Trt vs Ctrl): </span></span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="do">##      0%     25%     50%     75%    100% </span></span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="do">## -9.2792 -1.8237  0.5011  2.5977  9.6376 </span></span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="do">## ---------------------------------------------------</span></span>
-<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="do">## Summary of individual treatment effects: </span></span>
-<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="do">## E[Y|T=Trt, X] - E[Y|T=Ctrl, X]</span></span>
-<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="do">##     Min.  1st Qu.   Median     Mean  3rd Qu.     Max. </span></span>
-<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a><span class="do">## -18.5583  -3.6474   1.0023   0.9507   5.1954  19.2753 </span></span>
-<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="do">## ---------------------------------------------------</span></span>
-<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="do">## 5 out of 50 interactions selected in total by the lasso (cross validation criterion).</span></span>
-<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="do">## The first estimate is the treatment main effect, which is always selected. </span></span>
-<span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="do">## Any other variables selected represent treatment-covariate interactions.</span></span>
-<span id="cb7-46"><a href="#cb7-46" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb7-47"><a href="#cb7-47" tabindex="-1"></a><span class="do">##             Trt     V2     V11     V17    V32    V35</span></span>
-<span id="cb7-48"><a href="#cb7-48" tabindex="-1"></a><span class="do">## Estimate 0.5463 0.9827 -0.4356 -0.1532 0.0326 0.1007</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="use-repeated-train-and-test-splitting-to-estimate-subgroup-treatment-effects">Use repeated train and test splitting to estimate subgroup treatment effects:<a class="anchor" aria-label="anchor" href="#use-repeated-train-and-test-splitting-to-estimate-subgroup-treatment-effects"></a>
-</h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">val.model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/validate.subgroup.html">validate.subgroup</a></span><span class="op">(</span><span class="va">subgrp.model</span>, B <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>                               method <span class="op">=</span> <span class="st">"training_test"</span>,</span>
-<span>                               train.fraction <span class="op">=</span> <span class="fl">0.75</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="display-estimated-subgroup-treatment-effects">Display estimated subgroup treatment effects:<a class="anchor" aria-label="anchor" href="#display-estimated-subgroup-treatment-effects"></a>
-</h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">val.model</span>, digits <span class="op">=</span> <span class="fl">2</span>, sample.pct <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="do">## family:  gaussian </span></span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="do">## loss:    sq_loss_lasso </span></span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="do">## method:  weighting </span></span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="do">## validation method:  training_test_replication </span></span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="do">## cutpoint:           0 </span></span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="do">## replications:       100 </span></span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="do">## benefit score: f(x), </span></span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="do">## Trt recom = Trt*I(f(x)&gt;c)+Ctrl*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="do">## Average Test Set Outcomes:</span></span>
-<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="do">##                         Recommended Ctrl           Recommended Trt</span></span>
-<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="do">## Received Ctrl  -9.56 (SE = 7.98, 19.88%) -18.62 (SE = 6.72, 26.5%)</span></span>
-<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="do">## Received Trt  -16.64 (SE = 6.85, 23.23%) -13.41 (SE = 7.8, 30.39%)</span></span>
-<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="do">## Treatment effects conditional on subgroups:</span></span>
-<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="do">## Est of E[Y|T=Ctrl,Recom=Ctrl]-E[Y|T=/=Ctrl,Recom=Ctrl] </span></span>
-<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="do">##                              6.54 (SE = 10.49, 43.11%) </span></span>
-<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="do">##     Est of E[Y|T=Trt,Recom=Trt]-E[Y|T=/=Trt,Recom=Trt] </span></span>
-<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="do">##                              5.21 (SE = 11.06, 56.89%) </span></span>
-<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="do">## </span></span>
-<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="do">## Est of </span></span>
-<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="do">## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:                 </span></span>
-<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="do">## 2.91 (SE = 8.29)</span></span></code></pre></div>
-<p>Visualize subgroup-specific treatment effect estimates across training/testing iterations:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">val.model</span><span class="op">)</span></span></code></pre></div>
-<p><img src="articles/vis_val-1.png" width="75%" style="display: block; margin: auto;"></p>
-</div>
-<div class="section level3">
-<h3 id="investigate-the-marginal-characteristics-of-the-two-estimated-subgroups">Investigate the marginal characteristics of the two estimated subgroups<a class="anchor" aria-label="anchor" href="#investigate-the-marginal-characteristics-of-the-two-estimated-subgroups"></a>
-</h3>
-<p>Here we only display covariates with a significantly different mean value (at level 0.05)</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">summ</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/summarize.subgroups.html">summarize.subgroups</a></span><span class="op">(</span><span class="va">subgrp.model</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">summ</span>, p.value <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb13"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="do">##     Avg (recom Ctrl) Avg (recom Trt) Ctrl - Trt SE (recom Ctrl) SE (recom Trt)</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="do">## V2           -2.4161          1.9013     -4.317          0.1423         0.1298</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="do">## V11           1.1279         -0.7963      1.924          0.1914         0.1572</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="do">## V17           0.8053         -0.3715      1.177          0.2170         0.1736</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fit.subgroup.html">fit.subgroup</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span>, <span class="va">y</span><span class="op">[</span><span class="va">train</span><span class="op">]</span>, <span class="va">a</span><span class="op">[</span><span class="va">train</span><span class="op">]</span>,</span>
+<span>                    propensity.func <span class="op">=</span> <span class="fu"><a href="reference/create.propensity.function.html">create.propensity.function</a></span><span class="op">(</span>probabilities <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>                    loss <span class="op">=</span> <span class="st">"squared"</span>, model <span class="op">=</span> <span class="st">"linear"</span>, penalty <span class="op">=</span> <span class="st">"lasso"</span>,</span>
+<span>                    augment.func <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span>, digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="do">## Target population  population</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="do">## family:    gaussian</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="do">## loss:      sq_loss_lasso</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="do">## method:    weighting</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="do">## cutpoint:  0</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="do">## augmentation</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="do">## function: augment.func</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="do">## propensity</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="do">## function:  propensity.func</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="do">## benefit score: f(x),</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="do">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="do">## Average Outcomes:</span></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="do">##             Recommended 0  Recommended 1</span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="do">## Received 0 6.06 (n = 151) 4.47 (n = 158)</span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="do">## Received 1 4.16 (n = 140)  5.5 (n = 151)</span></span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="do">## Treatment effects conditional on subgroups:</span></span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="do">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="do">##                              1.9 (n = 291)                             1.03 (n = 309)</span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="do">## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.</span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a><span class="do">## ---------------------------------------------------</span></span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a><span class="do">## Benefit score quantiles (f(X) for 1 vs 0):</span></span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="do">##     0%    25%    50%    75%   100%</span></span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="do">## -3.506 -0.675  0.033  0.739  3.700</span></span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="do">## ---------------------------------------------------</span></span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="do">## Summary of individual treatment effects:</span></span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="do">## E[Y|T=1, X] - E[Y|T=0, X]</span></span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a><span class="do">##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.</span></span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a><span class="do">##  -7.013  -1.349   0.066   0.042   1.478   7.401</span></span>
+<span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a><span class="do">## Benefit score coefficients</span></span>
+<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a><span class="do">## 2 of 2 predictors selected</span></span>
+<span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a><span class="do">##             1-vs-0</span></span>
+<span id="cb5-41"><a href="#cb5-41" tabindex="-1"></a><span class="do">## (Intercept)   0.03</span></span>
+<span id="cb5-42"><a href="#cb5-42" tabindex="-1"></a><span class="do">## marker        1.06</span></span>
+<span id="cb5-43"><a href="#cb5-43" tabindex="-1"></a><span class="do">## severity     -0.06</span></span></code></pre></div>
+<p>With weighting and squared error loss the estimated mean difference is twice the fitted score. The estimated coefficient of the marker is 1.06. Thus, for a one-unit increase in the marker, the estimated benefit of treatment 1 increases by approximately 2.1 units, holding severity fixed. The lasso also retains severity, although its estimated contribution to the score is small.</p>
+<p>The full name <code>loss = "sq_loss_lasso"</code> gives the same specification. The available combinations of losses, models and penalties for this study are given by <code>score.options(trt = a[train])</code>.</p>
 </div>
 <div class="section level2">
-<h2 id="accessing-help-files-for-main-functions-of-personalized">Accessing Help Files for Main Functions of <code>personalized</code>
-<a class="anchor" aria-label="anchor" href="#accessing-help-files-for-main-functions-of-personalized"></a>
+<h2 id="characteristics-of-the-estimated-subgroups">Characteristics of the estimated subgroups<a class="anchor" aria-label="anchor" href="#characteristics-of-the-estimated-subgroups"></a>
 </h2>
-<p>Access help files for the main functions of the <code>personalized</code> package:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="op">?</span><span class="va">fit.subgroup</span></span>
-<span><span class="op">?</span><span class="va">validate.subgroup</span></span></code></pre></div>
+<p>Patients with a positive fitted score are recommended treatment 1. The remaining patients are recommended treatment 0. We compare the distributions of the two baseline covariates across these subgroups.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="reference/summarize.subgroups.html">summarize.subgroups</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, p.value <span class="op">=</span> <span class="fl">1</span>, digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="do">##          Avg (recom 0) Avg (recom 1)  0 - 1 SE (recom 0) SE (recom 1)</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="do">## marker          -0.830        0.7674 -1.598        0.036        0.034</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="do">## severity         0.039        0.0099  0.029        0.058        0.056</span></span></code></pre></div>
+<p>The mean marker values differ appreciably between subgroups, whereas the mean levels of severity are similar. Setting <code>p.value = 1</code> displays both covariates. These comparisons are descriptive since the covariates were used to define the subgroups.</p>
+</div>
+<div class="section level2">
+<h2 id="internal-validation-by-repeated-sample-splitting">Internal validation by repeated sample splitting<a class="anchor" aria-label="anchor" href="#internal-validation-by-repeated-sample-splitting"></a>
+</h2>
+<p>The outcomes used to estimate the subgroup effects in <code>summary(fit)</code> also contributed to identification of the subgroups. Consequently, the estimated benefits of the recommended treatments can be optimistic. We repeatedly split the 600 training patients into samples of 450 and 150. At each split we refit the model on the first sample and estimate subgroup effects on the second.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">252</span><span class="op">)</span></span>
+<span><span class="va">validation</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/validate.subgroup.html">validate.subgroup</a></span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"training_test_replication"</span>,</span>
+<span>                                train.fraction <span class="op">=</span> <span class="fl">0.75</span>, B <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">validation</span>, digits <span class="op">=</span> <span class="fl">2</span>, sample.pct <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="do">## Target population  population</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="do">## family:  gaussian</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="do">## loss:    sq_loss_lasso</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="do">## method:  weighting</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="do">## validation method:  training_test_replication</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="do">## cutpoint:           0</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="do">## replications:       100</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="do">## benefit score: f(x),</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="do">## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is 'cutpoint'</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="do">## Average Test Set Outcomes:</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="do">##                                  Recommended 0                       Recommended 1</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="do">## Received 0    6 (resampling SD = 0.47, 25.13%)  4.52 (resampling SD = 0.41, 26.9%)</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="do">## Received 1 4.06 (resampling SD = 0.52, 23.06%) 5.56 (resampling SD = 0.44, 24.91%)</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="do">## Treatment effects conditional on subgroups:</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="do">## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0] Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]</span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="do">##        1.93 (resampling SD = 0.69, 48.19%)        1.04 (resampling SD = 0.58, 51.81%)</span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="do">##</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="do">## Est of</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="do">## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="do">## 1.47 (resampling SD = 0.44)</span></span></code></pre></div>
+<p>Within each subgroup we subtract the mean outcome under the alternative treatment from the mean under the recommended treatment. Averaged over the 100 test samples, the estimated advantages of treatments 0 and 1 in their respective subgroups are 1.93 and 1.04. The resampling standard deviations describe variation across splits.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/plotCompare.html">plotCompare</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">validation</span>, type <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="op">~</span> <span class="va">Model</span>, labeller <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/as_labeller.html" class="external-link">as_labeller</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="st">"Training sample"</span>,</span>
+<span>                                                 validation <span class="op">=</span> <span class="st">"Repeated test samples"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0"</span> <span class="op">=</span> <span class="st">"#BF370C"</span>, <span class="st">"1"</span> <span class="op">=</span> <span class="st">"#0056CE"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Treatment recommended"</span>, y <span class="op">=</span> <span class="st">"Mean outcome"</span>, colour <span class="op">=</span> <span class="st">"Treatment received"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, panel.grid.major.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-validation-plot-1.png" alt="Mean outcomes by treatment received within each recommendation group. In the training sample and across test samples, treatment 0 has the higher mean in subgroup 0 and treatment 1 has the higher mean in subgroup 1." width="100%"></p>
+<p>In both panels the lines cross since the treatment with the higher mean outcome differs between subgroups. The overall contrast of 1.47 in the validation output compares patients who received their recommended treatment with those who received the alternative.</p>
+</div>
+<div class="section level2">
+<h2 id="prediction-for-new-patients">Prediction for new patients<a class="anchor" aria-label="anchor" href="#prediction-for-new-patients"></a>
+</h2>
+<p>We apply the rule estimated from all 600 training patients to the 400 patients set aside at the outset. For the first six patients we report the benefit score, the estimated mean difference for treatment 1 relative to treatment 0 and the treatment recommendation.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">newx</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="va">test</span>, <span class="op">]</span></span>
+<span><span class="va">score</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">newx</span><span class="op">)</span></span>
+<span><span class="va">difference</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/treatment.effects.html">treatment.effects</a></span><span class="op">(</span><span class="va">fit</span>, newx <span class="op">=</span> <span class="va">newx</span><span class="op">)</span><span class="op">$</span><span class="va">delta</span></span>
+<span><span class="va">recommended</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">newx</span>, type <span class="op">=</span> <span class="st">"trt.group"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">newx</span>, <span class="va">score</span>, <span class="va">difference</span>, <span class="va">recommended</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="do">##   marker severity score difference recommended</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="do">## 1   1.76     0.31  1.87       3.74           1</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="do">## 2   1.14     2.04  1.11       2.23           1</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="do">## 3   1.58    -0.23  1.71       3.42           1</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="do">## 4  -1.17     1.57 -1.30      -2.60           0</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="do">## 5  -1.46    -0.09 -1.51      -3.01           0</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="do">## 6  -0.69    -0.59 -0.66      -1.32           0</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="treatment-effects-in-the-independent-sample">Treatment effects in the independent sample<a class="anchor" aria-label="anchor" href="#treatment-effects-in-the-independent-sample"></a>
+</h2>
+<p>To compare treatment effects across subgroups we use the same order of subtraction in both groups, treatment 1 minus treatment 0. For augmentation we use the predicted mean outcomes under each treatment from the outcome regression fitted in the training sample.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">effects</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/subgroup.compare.html">subgroup.compare</a></span><span class="op">(</span><span class="va">y</span><span class="op">[</span><span class="va">test</span><span class="op">]</span>, <span class="va">a</span><span class="op">[</span><span class="va">test</span><span class="op">]</span>, subgroups <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">recommended</span><span class="op">)</span>,</span>
+<span>                            treatment <span class="op">=</span> <span class="fl">1</span>, comparator <span class="op">=</span> <span class="fl">0</span>, reference <span class="op">=</span> <span class="st">"0"</span>,</span>
+<span>                            pi.x <span class="op">=</span> <span class="fl">0.5</span>, newx <span class="op">=</span> <span class="va">newx</span>,</span>
+<span>                            outcome.mean <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">nuisance</span><span class="op">$</span><span class="va">outcome</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">effects</span><span class="op">$</span><span class="va">effects</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subgroup"</span>, <span class="st">"n"</span>, <span class="st">"estimate"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>      digits <span class="op">=</span> <span class="fl">3</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="do">##  subgroup   n estimate lower upper</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="do">##         0 196    -1.87 -2.21 -1.53</span></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="do">##         1 204     1.46  1.14  1.79</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">effects</span><span class="op">$</span><span class="va">comparisons</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subgroup"</span>, <span class="st">"reference"</span>, <span class="st">"estimate"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>      digits <span class="op">=</span> <span class="fl">3</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="do">##  subgroup reference estimate lower upper</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="do">##         1         0     3.33  2.86   3.8</span></span></code></pre></div>
+<p>The estimated effect of treatment 1 is -1.87 for patients recommended treatment 0 and 1.46 for patients recommended treatment 1. The estimated difference in treatment effects is 3.33. The last two columns give the limits of the corresponding 95% confidence intervals.</p>
+</div>
+<div class="section level2">
+<h2 id="mean-outcome-under-the-treatment-rule">Mean outcome under the treatment rule<a class="anchor" aria-label="anchor" href="#mean-outcome-under-the-treatment-rule"></a>
+</h2>
+<p>The value of a rule is the mean outcome if all patients were to receive their recommended treatment. For this comparison the reference rule assigns treatment 0 to all patients. By default <code><a href="reference/policy.value.html">policy.value()</a></code> uses the outcome regression retained in <code>fit</code> for augmentation.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gain</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/policy.value.html">policy.value</a></span><span class="op">(</span><span class="va">y</span><span class="op">[</span><span class="va">test</span><span class="op">]</span>, <span class="va">a</span><span class="op">[</span><span class="va">test</span><span class="op">]</span>, rule <span class="op">=</span> <span class="va">fit</span>, newx <span class="op">=</span> <span class="va">newx</span>,</span>
+<span>                     pi.x <span class="op">=</span> <span class="fl">0.5</span>, comparator <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gain</span><span class="op">$</span><span class="va">values</span>, gain <span class="op">=</span> <span class="va">gain</span><span class="op">$</span><span class="va">estimate</span>, <span class="va">gain</span><span class="op">$</span><span class="va">conf.int</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="do">##       rule comparator       gain      lower      upper</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="do">##       6.02       5.27       0.75       0.57       0.93</span></span></code></pre></div>
+<p>The two rules agree for patients recommended treatment 0. The estimated gain therefore equals the proportion recommended treatment 1 (204 of 400) times the estimated benefit of treatment 1 in that subgroup (1.46). This gives an estimated improvement of 0.75 units in the population mean outcome (95% confidence interval 0.57 to 0.93).</p>
 </div>
 </div>
 
-  </div>
-
-  <div class="col-md-3 hidden-xs hidden-sm" id="pkgdown-sidebar">
-    <div class="links">
-<h2 data-toc-skip>Links</h2>
-<ul class="list-unstyled">
-<li><a href="https://cloud.r-project.org/package=personalized" class="external-link">View on CRAN</a></li>
-<li><a href="https://github.com/jaredhuling/personalized/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/jaredhuling/personalized/issues" class="external-link">Report a bug</a></li>
-</ul>
-</div>
-
-<div class="license">
-<h2 data-toc-skip>License</h2>
-<ul class="list-unstyled">
-<li><a href="https://www.r-project.org/Licenses/GPL-2" class="external-link">GPL-2</a></li>
-</ul>
+  </main><aside class="col-md-3"></aside>
 </div>
 
 
-<div class="citation">
-<h2 data-toc-skip>Citation</h2>
-<ul class="list-unstyled">
-<li><a href="authors.html#citation">Citing personalized</a></li>
-</ul>
+    <footer><div class="pkgdown-footer-left">
+  <p>Developed by Jared Huling.</p>
 </div>
 
-<div class="developers">
-<h2 data-toc-skip>Developers</h2>
-<ul class="list-unstyled">
-<li>Jared Huling <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0003-0670-4845" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
-<li><a href="authors.html">More about authors...</a></li>
-</ul>
+<div class="pkgdown-footer-right">
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
 </div>
 
-<div class="dev-status">
-<h2 data-toc-skip>Dev status</h2>
-<ul class="list-unstyled">
-<li><a href="https://cran.r-project.org/package=personalized" class="external-link"><img src="http://www.r-pkg.org/badges/version/personalized" alt="version"></a></li>
-<li><a href="https://ci.appveyor.com/project/jaredhuling/personalized" class="external-link"><img src="https://ci.appveyor.com/api/projects/status/github/jaredhuling/personalized?branch=master&amp;svg=true" alt="Appveyor Build Status"></a></li>
-<li><a href="https://app.codecov.io/gh/jaredhuling/personalized" class="external-link"><img src="https://codecov.io/gh/jaredhuling/personalized/branch/master/graph/badge.svg" alt="codecov"></a></li>
-<li><a href="https://cran.r-project.org/package=personalized" class="external-link"><img src="http://cranlogs.r-pkg.org/badges/personalized"></a></li>
-</ul>
+    </footer>
 </div>
-
-  </div>
-</div>
-
-
-      <footer><div class="copyright">
-  <p></p>
-<p>Developed by Jared Huling.</p>
-</div>
-
-<div class="pkgdown">
-  <p></p>
-<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
-</div>
-
-      </footer>
-</div>
-
 
 
 

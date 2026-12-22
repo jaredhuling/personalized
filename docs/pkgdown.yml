@@ -2,8 +2,14 @@ pandoc: 3.7.0.2
 pkgdown: 2.2.0
 pkgdown_sha: ~
 articles:
+  balancing_weights: balancing_weights.html
   efficiency_augmentation_personalized: efficiency_augmentation_personalized.html
   fitting_itrs_with_xgboost: fitting_itrs_with_xgboost.html
+  methods: methods.html
   multicategory_treatments_with_personalized: multicategory_treatments_with_personalized.html
+  treatment_rule_evaluation: treatment_rule_evaluation.html
   usage_of_the_personalized_package: usage_of_the_personalized_package.html
-last_built: 2026-01-08T16:40Z
+last_built: 2026-12-22T13:55Z
+urls:
+  reference: https://jaredhuling.org/personalized/reference
+  article: https://jaredhuling.org/personalized/articles
