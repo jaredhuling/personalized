@@ -6,7 +6,7 @@
 # The two chunks share the fitted rule and the simulated data generator.
 trial_estimates <- function() {
     if (!requireNamespace("personalized", quietly = TRUE) ||
-        packageVersion("personalized") < "0.2.9") {
+        packageVersion("personalized") < "0.3.0") {
         stop("Install this checkout of personalized before rebuilding the overview.")
     }
     lines <- readLines("vignettes/methods.Rmd", warn = FALSE, encoding = "UTF-8")

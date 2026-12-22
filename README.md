@@ -59,8 +59,9 @@ devtools::install_github("jaredhuling/personalized")
 For a local copy of the repository, `R CMD build personalized` followed
 by installation of the resulting source archive includes the vignettes.
 The development version includes methods added since the CRAN release.
-Models saved with version 0.2.8 lack the weights used in 0.2.9. Rerun
-`fit.subgroup()` before prediction or validation. See
+Models fitted with version 0.2.8 lack the analysis weights required by
+0.3.0. Refit these models with `fit.subgroup()` before prediction,
+estimation of treatment effects or validation. See
 [NEWS](https://github.com/jaredhuling/personalized/blob/HEAD/NEWS.md)
 for changes to recommendations and effect estimates.
 

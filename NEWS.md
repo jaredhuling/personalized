@@ -1,52 +1,52 @@
-# personalized 0.2.9
+# personalized 0.3.0
 
-## Corrections
+## Changes affecting existing analyses
 
-* Stable weighting now retries failed fits after rescaling covariates within the affected treatment group. The specified balance tolerances are unchanged.
-* Additive models now center each covariate contribution over the training sample. This separates the treatment main effect from the smooths. Refitting can change the estimated scores and recommendations.
-* With three or more treatments, modified covariates models now compare fitted scores with the reference score. Using zero as the reference could lead to recommending an inferior treatment.
-* XGBoost now uses observation weights to fit each tree. Previously, the weights affected only the cross-validation error.
-* For two treatments, supplying a propensity score matrix now yields the same weights as supplying the probability of the second treatment. A-learning also uses the correct probability when the reference is reversed.
-* Logistic and Poisson models now include the fitted offset when estimating risk differences and differences in mean counts.
-* Validation uses the training sample cutoff and keeps matched sets together. The default horizon for restricted mean survival now uses only patients with positive weight.
+Models fitted with version 0.2.8 lack the analysis weights required by `predict()`, `treatment.effects()` and `validate.subgroup()`. Refit these models with `fit.subgroup()` before using them in 0.3.0.
 
-Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.subgroup()` before prediction, estimation of treatment effects or validation.
+* For three or more treatments, modified covariates models now compare fitted scores with the reference score. Using zero in its place could favor a treatment with a poorer predicted outcome.
+* XGBoost now applies observation weights when fitting each tree. Previously, only the cross-validation error was weighted.
+* With two treatments, a propensity score matrix now yields the same weights as the vector of probabilities for the second treatment level. A-learning now uses the correct probability when the reference treatment is reversed.
+* Centering covariate contributions over the training sample separates smooths from the treatment main effect in additive models. Refitting can change scores and recommendations.
+* `treatment.effects()` now includes fitted offsets when estimating risk differences and differences in mean counts.
+* Validation now uses the training sample cutoff and keeps matched sets together. Only patients with positive weight contribute to the default horizon for restricted mean survival.
 
-## New features
+## Benefit score models and penalties
 
 * `fit.subgroup()` accepts separate `loss`, `model` and `penalty` arguments. `score.options()` lists compatible combinations. Full loss names remain valid.
-* Scalar angle models now allow group elastic net penalties, group-specific penalty factors and standardization within groups for squared error, logistic and Poisson losses.
-* Additive benefit scores now accommodate three or more treatments with shared smoothing parameters across treatment contrasts. `select = "all"` penalizes both smooths and binary covariates.
-* For additive models, `predict()` with `type = "terms"` gives the contribution of each covariate to the estimated benefit score.
-* `create.balancing.function()` estimates energy, kernel, stable and entropy balancing weights. Stable weights allow separate bounds on differences between treatments and differences from the target mean.
-* `fit.subgroup()` accepts balancing weights and gives each treatment equal total weight. Validation recomputes the weights separately in each training and test sample.
-* `covariate.balance()` compares treatments with each other and with the target population. It reports specified bounds and achieved differences for stable and entropy weights. Options include balance of benefit score terms, comparisons within recommendation groups, energy distances and Gaussian kernel discrepancies.
-* `plotBalance()` displays covariate balance and weight concentration by treatment and compares balance with effective sample size across weighting procedures.
-* `treatment.effects()` now uses saved outcome and propensity models to estimate risk differences and differences in mean counts for new patients.
-* `fit.nuisance()` returns cross-fitted predictions and a model for new patients. Both nuisance model helpers accept custom learners and prespecified folds.
-* Propensity scores and treatment-specific outcome means can now be estimated with generalized additive models or XGBoost.
-* Nuisance models now allow prespecified linear terms in additive models and cross-validation of the number of XGBoost iterations within each training sample.
-* `create.propensity.function()` accepts known randomization probabilities.
-* `crossfit.subgroup()` estimates each patient's benefit score and recommendation with that patient's fold excluded from fitting and tuning.
-* Added a methods index (`?personalized_methods`) and help for each loss, e.g., `?sq_loss_group_angle`.
-* Added angle-based benefit scores for three or more treatments. Group lasso penalties select terms jointly across treatment contrasts for squared error, logistic and Poisson losses.
-* `score.formula` allows nonlinear terms and interactions in group lasso fits. Each spline enters the penalty as a single group.
-* `augment.func = TRUE` selects outcome augmentation by loss. Logistic and Poisson lasso, angle and XGBoost fits use treatment-specific predictions to correct the loss.
-* Added logistic and Poisson losses for XGBoost.
-* Added multinomial propensity scores, overlap weights and effective sample sizes by treatment.
-* `policy.value()` estimates mean outcomes and differences between rules in a population or subgroup. It supports cross-fitted propensity scores and outcome regressions.
+* For three or more treatments, angle-based models allow joint selection of covariates across contrasts. Scalar models support the group lasso and group elastic net for squared error, logistic and Poisson losses.
+* `score.formula` allows nonlinear terms and interactions. Each spline forms one group. Scalar angle models allow group-specific penalty factors and within-group standardization.
+* Additive models now accommodate three or more treatments with shared smoothing parameters across contrasts. `select = "all"` penalizes smooths and binary covariates. `predict()` with `type = "terms"` gives each covariate's contribution to the score.
+* XGBoost now supports logistic and Poisson losses for two treatments.
+
+## Propensity scores and outcome augmentation
+
+* `create.propensity.function()` accepts known assignment probabilities and estimates multinomial propensity scores. `fit.subgroup()` supports generalized overlap weights.
+* `fit.nuisance()` returns cross-fitted predictions and a model for new patients. Both nuisance model helpers accept prespecified folds and user-specified learners.
+* Propensity scores and outcome means can be estimated with additive models or XGBoost. Additive models allow prespecified linear terms. Boosting iterations can be selected by cross-validation within each training sample.
+* `augment.func = TRUE` selects augmentation by loss. For logistic and Poisson lasso, angle-based and XGBoost fits, treatment-specific predictions enter a linear correction to the loss.
+* `treatment.effects()` uses saved nuisance models as needed to estimate risk differences and differences in mean counts for new patients.
+
+## Balancing weights and covariate balance
+
+* `create.balancing.function()` estimates stable, entropy, energy and kernel balancing weights. Stable weights allow separate bounds on differences between treatments and differences from target means.
+* `fit.subgroup()` normalizes balancing weights to have equal totals across treatments. Weights remain fixed across outcome regression folds. In repeated sample splitting, weights are estimated separately in each training and test sample.
+* `covariate.balance()` compares treatments with each other and with the target, overall or within recommendation groups. Diagnostics include balance of score terms, specified tolerances and achieved differences, energy distances and Gaussian kernel discrepancies.
+* `plotBalance()` compares balance, effective sample sizes and weight concentration across treatments and weighting methods.
+
+## Validation and inference
+
+* `crossfit.subgroup()` estimates each patient's score and recommendation with that patient's fold excluded from fitting and tuning.
 * `subgroup.compare()` estimates differences in treatment effects across prespecified subgroups and accounts for patients who belong to more than one subgroup.
-* `policy.compare()` estimates differences in mean outcomes between several fixed rules and a common reference, with simultaneous confidence intervals.
-* `policy.value()` uses `cobalt` to assess balance within each recommendation group when `balance = TRUE`.
-* For fixed rules, `policy.value()` offers population intervals and, with augmented balancing weights, intervals conditional on the observed covariates and treatments.
+* `policy.value()` estimates mean outcomes under a rule or differences between rules in a population or subgroup. Options include cross-fitted nuisance models and balance assessment within recommendation groups using `cobalt`.
+* For fixed rules, `policy.value()` provides population confidence intervals and, with augmented balancing weights, intervals conditional on the observed covariates and treatments.
+* `policy.compare()` compares several fixed rules with a common reference and provides simultaneous confidence intervals.
 
-## Documentation
+## Computation and documentation
 
-* Added guides to balancing weights and treatment rule evaluation. `?personalized` lists the vignettes and related functions.
-
-## Performance
-
-* Scalar angle losses use less memory to construct treatment interactions. The compiled solver for `sq_loss_group_angle` reduces fitting time by skipping unnecessary matrix products. Installing from source requires a C compiler and the libraries used by R.
+* Scalar angle models use less memory to construct treatment interactions. A compiled solver reduces fitting time for `sq_loss_group_angle`. Installation from source requires a C compiler and the libraries used by R.
+* Stable weighting retries failed fits after rescaling covariates within the affected treatment group, retaining the specified tolerances.
+* `?personalized` lists the vignettes, including new guides to balancing weights and treatment rule evaluation. See `?personalized_methods` for the index of losses, penalties and related help topics.
 
 # personalized 0.2.8
 
