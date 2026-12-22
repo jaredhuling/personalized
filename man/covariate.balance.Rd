@@ -136,6 +136,12 @@ squared maximum mean discrepancy is \eqn{(u-v)^\top K(u-v)}. The default
 bandwidth \eqn{h} is the median positive distance in the comparison.
 When all distances are zero the bandwidth is set to one.
 }
+\section{Worked example}{
+
+Balance relative to a target and between treatments.
+\code{vignette("balancing_weights", package = "personalized")}.
+}
+
 \examples{
 x <- cbind(z = c(0, 0, 1, 0, 1, 1))
 a <- c(0, 0, 0, 1, 1, 1)

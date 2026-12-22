@@ -1,53 +1,37 @@
 ---
-title: "Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation"
+title: "Propensity score estimation and outcome augmentation"
 author: "Jared Huling"
-date: "`r Sys.Date()`"
-output: 
-    rmarkdown::html_vignette:
-        fig_width: 7
-        fig_height: 5
-        toc: true
-        toc_depth: 3
-        number_sections: true
-        self_contained: true
-preamble: >
-    \usepackage{amsmath,amssymb,amsfonts,bm,bbm,amsthm}
-    \usepackage{longtable}
-    \usepackage{booktabs}
-    \usepackage{bbm, bm}
-    \def\bsx {\boldsymbol x}
-    \def\bsX {\boldsymbol X}
-    \def\bsT {\boldsymbol T}
-    \def\bsbeta {\boldsymbol \beta}
-    \def\bsgamma {\boldsymbol \gamma}
-    \def\bsW {\boldsymbol W}
-    \def\bsy {\boldsymbol y}
-    \def\bsY {\boldsymbol Y}
-    \def\bsM {\boldsymbol M}
-    \def\bfx {\mathbf x}
-    \def\bfX {\mathbf X}
-    \def\bfT {\mathbf T}
-    \def\bfW {\mathbf W}
-    \def\bfy {\mathbf y}
-    \def\bfY {\mathbf Y}
-    \def\bfM {\mathbf M}
-    \def\bfU {\mathbf U}
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    math_method: mathml
+    self_contained: true
+    fig_width: 7
+    fig_height: 4.5
 vignette: >
-  %\VignetteIndexEntry{Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation}
+  %\VignetteIndexEntry{Propensity score estimation and outcome augmentation}
   %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
-# Efficiency augmentation
+In an observational study we may need both a model for treatment assignment and a model for the outcome. The propensity score $p(x)=P(A=1\mid X=x)$ accounts for differences in treatment assignment with the covariates $X$. An estimate of the conditional mean outcome $\mu_a(x)$ under treatment $a$ can be used to improve the efficiency of estimation of the benefit score. We refer to these two models as nuisance models since the primary quantity of interest is the treatment contrast.
 
-We simulate an observational study with two treatments and no unmeasured confounding. See `vignette("methods", package = "personalized")` for the estimating equations and the choice of augmentation scale for each loss.
+The choice of augmentation depends on the loss and the scale of the outcome predictions. For a continuous outcome with squared error loss we can subtract a common prognostic function from the outcome. For a binary outcome we can either include a common log odds offset or use the two estimated probabilities to correct the logistic loss. These choices differ in the information required to estimate treatment effects for new patients.
 
-```{r loadpkg, message=FALSE, warning=FALSE}
-library(personalized)
-```
+| Use of the outcome regression in `fit.subgroup()` | Specification in `create.augmentation.function()` | Information from the outcome model needed for prediction of a mean difference |
+|:--|:--|:--|
+| [Subtraction of a prognostic function](#outcome-regression) with squared error loss | `scale = "response"`, equivalent to `"link"` for a Gaussian model | None |
+| [Offset](#choosing-an-augmentation-scale) with logistic or Poisson loss | `scale = "link"`, the default | Fitted log odds or log means for the new patients |
+| Linear correction for [logistic](#linear-augmentation-for-binary-outcomes) or [Poisson](#linear-augmentation-for-count-outcomes) loss | `scale = "arm.means"` | None |
 
-Treatment assignment depends on the covariates through the propensity score $\pi(x)=P(T=1\mid X=x)$. We assume that larger outcomes are preferable.
+For a supported logistic or Poisson fit, `augment.func = TRUE` requests the linear correction with the default outcome learner. The `correction` column of `score.options()` indicates which fits support this option. In A-learning, prediction of a mean difference under either of these losses also requires the probability of treatment assignment. See [outcome augmentation](methods.html#augmentation) for the population estimating equations.
 
-```{r sim_data_1, message = FALSE, warning = FALSE}
+# Continuous outcomes in an observational study
+
+Treatment assignment depends on the first and ninth covariates. We assume no unmeasured confounding and that larger outcomes are preferable. The conditional mean under treatment $a$ is $g(x)+(2a-1)f(x)$. The difference between treatments 1 and 0 is therefore $2f(x)$. In this example the first and fourth covariates enter both the prognostic function $g$ and the benefit score $f$.
+
+```{r sim_data_1, message = FALSE}
 library(personalized)
 
 set.seed(1)
@@ -57,11 +41,11 @@ x <- matrix(rnorm(n.obs * n.vars, sd = 3), n.obs, n.vars)
 
 # simulate non-randomized treatment
 xbetat   <- 0.5 + 0.25 * x[,9] - 0.25 * x[,1]
-trt.prob <- exp(xbetat) / (1 + exp(xbetat))
+trt.prob <- plogis(xbetat)
 trt      <- rbinom(n.obs, 1, prob = trt.prob)
 
 # The coefficient of the signed treatment is half the mean difference
-delta <- (0.5 + x[,2] - 0.5 * x[,3] - 1 * x[,1] + 1 * x[,1] * x[,4] )
+delta <- 0.5 + x[,2] - 0.5*x[,3] - x[,1] + x[,1]*x[,4]
 
 # simulate main effects g(X)
 xbeta <- 2 * x[,1] + 3 * x[,4] - 0.25 * x[,2]^2 + 2 * x[,3] + 0.25 * x[,5] ^ 2
@@ -71,16 +55,20 @@ xbeta <- xbeta + delta * (2 * trt - 1)
 y <- drop(xbeta) + rnorm(n.obs, sd = 3)
 ```
 
-
-# Propensity score estimation
+## Propensity score estimation {#propensity-score-estimation}
 
 We use `create.propensity.function()` to fit a penalized logistic regression for the treatment assignment. With cross-fitting, each patient's treatment probability is estimated from a model fitted to the other folds. This avoids using a patient's treatment assignment to predict that same assignment. Regularization can still introduce bias. See [Chernozhukov et al. (2018)](https://doi.org/10.1111/ectj.12097) for cross-fitting.
 
 ```{r}
-# arguments can be passed to cv.glmnet via `cv.glmnet.args`
 prop.func <- create.propensity.function(crossfit = TRUE,
                                         nfolds.crossfit = 4,
-                                        cv.glmnet.args = list(type.measure = "auc", nfolds = 3))
+                                        cv.glmnet.args = list(nfolds = 3))
+```
+
+We examine the estimated assignment probabilities by treatment received. Near either endpoint of the unit interval, patients who received the less common treatment can have large inverse probability weights.
+
+```{r overlap, fig.alt="Estimated treatment probabilities by treatment received in the observational sample."}
+check.overlap(x, trt, prop.func)
 ```
 
 We pass `prop.func` to `fit.subgroup()` and use three folds to select the penalty for the benefit score model.
@@ -88,13 +76,13 @@ We pass `prop.func` to `fit.subgroup()` and use three folds to select the penalt
 subgrp.model <- fit.subgroup(x = x, y = y,
                              trt = trt,
                              propensity.func = prop.func,
-                             loss   = "sq_loss_lasso",
-                             nfolds = 3)    # option for cv.glmnet (for ITR estimation)
+                             loss = "squared", model = "linear", penalty = "lasso",
+                             nfolds = 3)
 
-summary(subgrp.model)
+subgrp.model$weight.diagnostics
 ```
 
-# Outcome regression
+## Outcome regression {#outcome-regression}
 
 With squared error loss, subtracting a common prediction from the outcome can improve precision when the covariates explain substantial variation in the outcome. We use cross-fitting to obtain a prediction for each patient from a model estimated on the remaining folds.
 
@@ -112,32 +100,23 @@ subgrp.model.aug <- fit.subgroup(x = x, y = y,
                              trt = trt,
                              propensity.func = prop.func,
                              augment.func = aug.func,
-                             loss   = "sq_loss_lasso",
-                             nfolds = 3)    # option for cv.glmnet (for ITR estimation)
-
-summary(subgrp.model.aug)
+                             loss = "squared", model = "linear", penalty = "lasso",
+                             nfolds = 3)
 ```
 
-# Comparison of estimates with and without augmentation
+## Fitted scores with and without augmentation
 
-We first estimate subgroup effects by repeated training and test splits without augmentation.
+The interaction of the first and fourth covariates in $f(x)$ is absent from both linear models. Even if we estimated the common prognostic function without error, the linear score could still be a poor approximation to the treatment effect for some patients.
 
-```{r}
-valmod <- validate.subgroup(subgrp.model, B = 3,
-                            method = "training_test_replication",
-                            train.fraction = 0.75)
-valmod
+```{r fitted-differences}
+head(round(cbind(truth = 2*delta,
+                 unaugmented = treatment.effects(subgrp.model)$delta,
+                 augmented = treatment.effects(subgrp.model.aug)$delta), 2))
 ```
 
-We repeat the analysis using the augmented estimator. Since the same patients may be included in several test sets, we report the standard deviation across replications as a measure of how much the estimates vary with the split. With only three replications, this measure itself can be quite variable.
+These are predictions for the training patients. To assess the value of the fitted rules we can compare both with the same [reference rule in an independent sample](treatment_rule_evaluation.html#policy-compare). For internal validation, `crossfit.subgroup()` refits the entire rule, including the nuisance models, on the other folds.
 
-
-```{r}
-valmod.aug <- validate.subgroup(subgrp.model.aug, B = 3,
-                                method = "training_test_replication",
-                                train.fraction = 0.75)
-valmod.aug
-```
+# Binary and count outcomes
 
 ## Choice of augmentation scale {#choosing-an-augmentation-scale}
 
@@ -163,7 +142,7 @@ Let $l_0(x)$ and $l_1(x)$ denote the fitted logits and $p(x)$ the probability of
 
 When using outcome weighted learning or squared error angle-based direct learning, we subtract the augmentation term from the outcome. For binary or count outcomes, we therefore specify `scale = "response"` in `create.augmentation.function()`. Subtracting a prediction evaluated at the observed treatment can remove the treatment effect of interest.
 
-## Linear augmentation for binary outcomes
+## Linear augmentation for binary outcomes {#linear-augmentation-for-binary-outcomes}
 
 A common offset changes the treatment score corresponding to a given risk difference. Alternatively, we can use the same two fitted response probabilities to modify the estimating equation while retaining the interpretation of the score obtained without an offset.
 
@@ -189,7 +168,7 @@ head(cbind(u, correction = adjusted$linear.correction,
 
 With `correction = "zero"` we use the approximation for small interactions of [Chen et al. (2017, Web Appendix B)](https://doi.org/10.1111/biom.12676), $c=(1-p)u_1+pu_0-1/2$. With equal randomization this agrees with the pilot correction under weighting. In an observational study the two corrections will generally differ. For A-learning and for more than two treatments, see `?linear_augmentation`.
 
-## Linear augmentation for count outcomes
+## Linear augmentation for count outcomes {#linear-augmentation-for-count-outcomes}
 
 For a count outcome, the treatment effect of interest in this example is the difference in the expected number of hospitalizations over one year under the two treatments. Denote the estimated mean count under treatment $a$ by $u_a$ and the probability of receiving treatment 1 by $p$.
 
@@ -263,7 +242,7 @@ head(cbind(fold = outcome$foldid,
 
 We use the cross-fitted predictions to form the offsets for estimation of the benefit score. By default, `fit.subgroup()` retains a separate model fitted to the full sample for subsequent prediction. Specifying `keep.nuisance = FALSE` omits the additional fit.
 
-## Additive models and boosted trees
+## Additive models and boosted trees {#learners}
 
 The benefit score, outcome regression and propensity score can have different functional forms. For example, a covariate can have a nonlinear association with the outcome under both treatments, with little variation in the treatment effect attributable to that covariate. A linear benefit score may then be adequate even when a linear outcome regression is inadequate.
 
@@ -271,24 +250,31 @@ For the binary outcome above, we fit a separate [generalized additive model](htt
 
 $$\operatorname{logit}\{u_a(x)\}=\beta_{a0}+\sum_j s_{aj}(x_j),$$
 
-where $s_{aj}$ is a smooth function of covariate $j$. Within each training sample, covariates with fewer than `k` distinct values enter linearly and constant covariates are omitted. The basis dimension `k` limits the complexity of each smooth. The smoothing parameters are estimated separately by treatment.
+where $s_{aj}$ is a smooth function of covariate $j$. Within each training sample, covariates with fewer than `k` distinct values enter linearly and constant covariates are omitted. The basis dimension `k` limits the complexity of each smooth. The smoothing parameters are estimated separately by treatment. Here we specify linear terms for the first two covariates. With named columns we can also supply the covariate names in `linear`.
 
 ```{r flexible-nuisance}
 set.seed(521)
 folds <- sample(rep(1:3, length.out = nrow(x)))
 gam.outcome <- create.augmentation.function("binomial", learner = "gam",
-    learner.args = list(k = 4), scale = "arm.means", foldid.crossfit = folds)
+    learner.args = list(k = 4, linear = 1:2), scale = "arm.means", foldid.crossfit = folds)
 gam.fit <- fit.nuisance(gam.outcome, x, trt, event)
 head(predict(gam.fit))
 ```
 
-With [boosted trees](https://doi.org/10.1145/2939672.2939785) the association of one covariate with the outcome can depend on the values of other covariates. The number of boosting iterations and the maximum tree depth are specified in `learner.args`. The outcome family determines the loss for fitting the trees.
+With [boosted trees](https://doi.org/10.1145/2939672.2939785) the association of one covariate with the outcome can depend on the values of other covariates. A single value of `nrounds` fixes the number of iterations. Here we use three-fold cross-validation to select among 20, 40 and 60 iterations, with a maximum tree depth of two. Within each treatment group we select the number of iterations that minimizes the mean logistic loss among the omitted observations.
 
 ```{r tree-nuisance}
 tree.outcome <- create.augmentation.function("binomial", learner = "xgboost",
-    learner.args = list(nrounds = 60, max_depth = 2),
+    learner.args = list(nrounds = c(20, 40, 60), nfolds = 3, max_depth = 2),
     scale = "arm.means", foldid.crossfit = folds)
 tree.fit <- fit.nuisance(tree.outcome, x, trt, event)
+tree.fit$tuning$folds[[1]]
+tree.fit$tuning$full
+```
+
+The first table gives the validation losses with the first cross-fitting fold excluded. Both the choice of the number of iterations and the estimation of the trees for patients in this fold use only patients in the other two folds. The second table gives the results of tuning in the full sample. The corresponding fits supply predictions for new patients.
+
+```{r new-tree-predictions}
 round(cbind(gam = predict(gam.fit, newx)[, "1"],
             trees = predict(tree.fit, newx)[, "1"]), 3)
 ```
@@ -328,7 +314,7 @@ A user-specified propensity score model has the same form as the outcome model a
 
 In a randomized trial with equal allocation to two treatments the propensity score is known. The corresponding specification is `create.propensity.function(probabilities = 0.5)`. For a trial with allocation probabilities of 0.25, 0.25 and 0.50 for treatments A, B and C, respectively, the specification is `create.propensity.function(probabilities = c(A = 0.25, B = 0.25, C = 0.5))`.
 
-## Cross-fitting the treatment rule {#rule-crossfit}
+# Cross-fitting the treatment rule {#rule-crossfit}
 
 Cross-fitting the outcome regression excludes patient $i$ from estimation of the offset for that patient. The outcome for patient $i$ still contributes to estimation of the benefit score. In `crossfit.subgroup()` we exclude the entire fold containing patient $i$ from estimation of both nuisance functions, selection of the tuning parameters and estimation of the treatment rule.
 
@@ -345,7 +331,8 @@ Each of the five rules in this example is estimated using 400 of the 500 patient
 |:--|:--|
 | `foldid` in `crossfit.subgroup()` | Prediction of the benefit score and recommended treatment |
 | `foldid.crossfit` in either nuisance model function | Prediction of assignment probabilities or outcomes for estimation of the benefit score |
-| `cv.glmnet.args$foldid` | Evaluation of the tuning criterion for the nuisance model |
+| `cv.glmnet.args$foldid` | Selection of the penalty in a nuisance regression |
+| `learner.args$foldid` for XGBoost | Selection of the number of boosting iterations in a nuisance model |
 | `foldid` in `fit.subgroup()` for the lasso | Evaluation of the tuning criterion for the benefit score |
 
 With matched data we assign all members of a matched set to the same fold. The model specification is held fixed across training samples. Since the estimated rules can differ across folds and the training samples overlap, the confidence interval in `policy.value()` for a fixed rule evaluated on independent data does not apply to the pooled predictions.
@@ -354,4 +341,4 @@ With matched data we assign all members of a matched set to the same fold. The m
 
 With `fit.subgroup(x, y, trt, weights = balance, augment.func = aug)`, the function `balance(x, trt)` computes the weights jointly for all patients in the training sample. Only the outcome regression is cross-fitted for augmentation. We use the same balancing weights across its folds. When we cross-fit the rule itself, we recompute the weights in each outer training sample.
 
-For evaluation of a fixed rule in an independent sample, `policy.value()` uses balancing weights computed from the covariates and treatment assignments in the evaluation sample. Here too, the weights remain fixed across folds used for outcome regression. The sections on balancing weights in `vignette("methods", package = "personalized")` give examples of both calculations.
+For evaluation of a fixed rule in an independent sample, `policy.value()` uses balancing weights computed from the covariates and treatment assignments in the evaluation sample. Here too, the weights remain fixed across folds used for outcome regression. See [estimation with balancing weights](balancing_weights.html#score) and [evaluation with balancing weights](treatment_rule_evaluation.html#value-balance) for examples of the two calculations.

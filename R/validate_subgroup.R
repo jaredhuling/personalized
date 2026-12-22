@@ -17,6 +17,9 @@
 #' @param parallel If \code{TRUE}, replications run in parallel when a
 #' \code{foreach} backend is registered. This option also sets
 #' \code{parallel = FALSE} in the model fitting call to avoid nested parallelism.
+#' @section Worked example:
+#' Repeated sample splitting and bootstrap bias correction.
+#' \code{vignette("treatment_rule_evaluation", package = "personalized")}.
 #' @seealso \code{\link{fit.subgroup}}, \code{\link{plot.subgroup_validated}}
 #' and \code{\link{print.subgroup_validated}}.
 #' @references Chen, S., Tian, L., Cai, T. and Yu, M. (2017), A general statistical framework for subgroup identification

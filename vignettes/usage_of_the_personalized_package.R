@@ -1,207 +1,84 @@
-## ----sim_data_1, message = FALSE, warning = FALSE-----------------------------
+## ----trial--------------------------------------------------------------------
 library(personalized)
 
-set.seed(123)
-n.obs  <- 1000
-n.vars <- 25
-x <- matrix(rnorm(n.obs * n.vars, sd = 3), n.obs, n.vars)
-
-# simulate non-randomized treatment
-xbetat   <- 0.5 + 0.25 * x[,11] - 0.25 * x[,2]
-trt.prob <- exp(xbetat) / (1 + exp(xbetat))
-trt      <- rbinom(n.obs, 1, prob = trt.prob)
-
-# simulate delta
-delta <- (0.5 + x[,2] - 0.5 * x[,3] - 1 * x[,11] + 1 * x[,1] * x[,12] )
-
-# simulate main effects g(X)
-xbeta <- x[,1] + x[,11] - 2 * x[,12]^2 + x[,13] + 0.5 * x[,15] ^ 2
-xbeta <- xbeta + delta * (2 * trt - 1)
-
-# simulate continuous outcomes
-y <- drop(xbeta) + rnorm(n.obs)
-
-## ----create_propensity--------------------------------------------------------
-# create function for fitting propensity score model
-prop.func <- function(x, trt)
-{
- # fit propensity score model
- propens.model <- cv.glmnet(y = trt,
-                            x = x, 
-                            family = "binomial")
- pi.x <- predict(propens.model, s = "lambda.min",
-                 newx = x, type = "response")[,1]
- pi.x
+trial <- function(n) {
+    x <- cbind(marker = rnorm(n), severity = rnorm(n))
+    a <- rbinom(n, 1, 0.5)
+    y <- 5 + 3*x[, "severity"] + (2*a - 1)*x[, "marker"] + rnorm(n)
+    list(x = x, y = y, a = a)
 }
 
-## ----plot_overlap-------------------------------------------------------------
-check.overlap(x, trt, prop.func)
-
-## ----fit_model----------------------------------------------------------------
-subgrp.model <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             loss   = "sq_loss_lasso",
-                             nfolds = 5)              # option for cv.glmnet
-
-summary(subgrp.model)
-
-## ----plot_model---------------------------------------------------------------
-plot(subgrp.model)
-
-## ----plot_model_2-------------------------------------------------------------
-plot(subgrp.model, type = "interaction")
-
-## ----validate_model-----------------------------------------------------------
-validation <- validate.subgroup(subgrp.model, 
-                                B = 10L,  # specify the number of replications
-                                method = "training_test_replication",
-                                train.fraction = 0.75)
-
-validation
-
-## ----plot_validation----------------------------------------------------------
-plot(validation)
-
-## ----plot_validation_2--------------------------------------------------------
-plot(validation, type = "interaction")
-
-## ----plot_validation_compare--------------------------------------------------
-plotCompare(subgrp.model, validation, type = "interaction")
-
-## ----propens_func_example_glm-------------------------------------------------
-propensity.func <- function(x, trt)
-{
-    # save data in a data.frame
-    data.fr <- data.frame(trt = trt, x)
-    
-    # fit propensity score model
-    propensity.model <- glm(trt ~ ., family = binomial(), data = data.fr)
-    
-    # create estimated probabilities
-    pi.x <- predict(propensity.model, type = "response")
-    return(pi.x)
-}
-
-propensity.func(x, trt)[101:105]
-trt[101:105]
-
-## ----propens_func_example_const-----------------------------------------------
-propensity.func <- function(x, trt) 0.5
-
-## ----fit_model2---------------------------------------------------------------
-subgrp.model2 <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             loss   = "sq_loss_lasso_gam",
-                             nfolds = 5)              # option for cv.glmnet
-
-summary(subgrp.model2)
-
-## ----binary_example-----------------------------------------------------------
-# create binary outcomes
-y.binary <- 1 * (xbeta + rnorm(n.obs, sd = 2) > 0 )
+set.seed(251)
+train <- trial(800)
+test <- trial(2000)
 
 
-## ----fit_binary_1-------------------------------------------------------------
-subgrp.bin <- fit.subgroup(x = x, y = y.binary,
-                           trt = trt,
-                           propensity.func = prop.func,
-                           loss   = "logistic_loss_lasso",
-                           nfolds = 5)      # option for cv.glmnet
+## ----options------------------------------------------------------------------
+options.sq <- score.options(trt = train$a, loss = "squared")
+options.sq[c("model", "penalty", "screen", "id", "alpha")]
 
-## ----tte_example--------------------------------------------------------------
-# create time-to-event outcomes
-surv.time <- exp(-20 - xbeta + rnorm(n.obs, sd = 1))
-cens.time <- exp(rnorm(n.obs, sd = 3))
-y.time.to.event  <- pmin(surv.time, cens.time)
-status           <- 1 * (surv.time <= cens.time)
 
-## ----tte_model_example--------------------------------------------------------
-library(survival)
-set.seed(123)
-subgrp.cox <- fit.subgroup(x = x, y = Surv(y.time.to.event, status),
-                           trt = trt,
-                           propensity.func = prop.func,
-                           method = "weighting",
-                           loss   = "cox_loss_lasso",
-                           nfolds = 5)      # option for cv.glmnet
+## ----fit----------------------------------------------------------------------
+assignment <- create.propensity.function(probabilities = 0.5)
+outcome <- create.augmentation.function("gaussian", nfolds.crossfit = 4,
+                                         cv.glmnet.args = list(nfolds = 3))
+fit <- fit.subgroup(train$x, train$y, train$a,
+                    propensity.func = assignment, augment.func = outcome,
+                    method = "weighting", loss = "squared",
+                    model = "linear", penalty = "lasso", nfolds = 5)
 
-## ----print_tte_model----------------------------------------------------------
-summary(subgrp.cox)
 
-## ----efficiency_func_example--------------------------------------------------
-adjustment.func <- function(x, y)
-{
-    df.x  <- data.frame(x)
-    
-    # add all squared terms to model
-    form  <- eval(paste(" ~ -1 + ", 
-                paste(paste('poly(', colnames(df.x), ', 2)', sep=''), 
-                      collapse=" + ")))
-    mm    <- model.matrix(as.formula(form), data = df.x)
-    cvmod <- cv.glmnet(y = y, x = mm, nfolds = 5)
-    predictions <- predict(cvmod, newx = mm, s = "lambda.min")
-    predictions
-}
+## ----profiles-----------------------------------------------------------------
+newx <- cbind(marker = c(-1, 0, 1), severity = 0)
+pred <- data.frame(newx,
+                   score = predict(fit, newx),
+                   difference = treatment.effects(fit, newx = newx)$delta,
+                   recommended = predict(fit, newx, type = "trt.group"))
+round(pred, 2)
 
-## ----efficiency_ex------------------------------------------------------------
 
-subgrp.model.eff <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             loss   = "sq_loss_lasso",
-                             augment.func = adjustment.func,
-                             nfolds = 5)              # option for cv.glmnet
+## ----threshold----------------------------------------------------------------
+predict(fit, newx, type = "trt.group", cutpoint = 0.5)
 
-summary(subgrp.model.eff)
 
-## ----plot_ex_model_1----------------------------------------------------------
-plot(subgrp.model)
+## ----subgroup-----------------------------------------------------------------
+score <- predict(fit, test$x)
+rule <- predict(fit, test$x, type = "trt.group")
+table(received = test$a, recommended = rule)
+eff <- subgroup.effects(score, test$y, test$a, pi.x = 0.5,
+                        cutpoint = fit$threshold)
+round(eff$avg.outcomes, 2)
+round(eff$subgroup.effects, 2)
 
-## ----plot_ex_model_2----------------------------------------------------------
-plot(subgrp.model, type = "density")
 
-## ----plot_ex_model_3----------------------------------------------------------
-plot(subgrp.model, type = "interaction")
+## ----value--------------------------------------------------------------------
+gain <- policy.value(test$y, test$a, rule = fit, newx = test$x,
+                     pi.x = 0.5, comparator = 0)
+round(gain$values, 2)
+round(c(gain = gain$estimate, gain$conf.int), 2)
 
-## ----plot_compare_ex2---------------------------------------------------------
-plotCompare(subgrp.model, subgrp.model.eff)
 
-## ----summarize_sub------------------------------------------------------------
-comp <- summarize.subgroups(subgrp.model)
+## ----validation, fig.alt="Mean outcomes by treatment received and recommended in the training sample and over repeated test samples."----
+set.seed(252)
+validation <- validate.subgroup(fit, method = "training_test_replication",
+                                train.fraction = 0.75, B = 10)
+plotCompare(fit, validation, type = "interaction")
 
-## ----print_summarize----------------------------------------------------------
-print(comp, p.value = 0.01)
 
-## ----summarize_sub2-----------------------------------------------------------
-comp2 <- summarize.subgroups(x, subgroup = subgrp.model$benefit.scores > 0)
+## ----additive-----------------------------------------------------------------
+gam.fit <- fit.subgroup(train$x, train$y, train$a,
+                        propensity.func = assignment, augment.func = outcome,
+                        loss = "squared", model = "gam", select = TRUE)
+parts <- predict(gam.fit, newx, type = "terms")
+round(cbind(parts, score = rowSums(parts)), 3)
 
-## ----train_test_ex------------------------------------------------------------
 
-# check that the object is an object returned by fit.subgroup()
-class(subgrp.model.eff)
-
-validation.eff <- validate.subgroup(subgrp.model.eff, 
-                                 B = 5L,  # specify the number of replications
-                                 method = "training_test_replication",
-                                 train.fraction = 0.75)
-
-validation.eff
-
-## ----boot_bias_ex-------------------------------------------------------------
-validation3 <- validate.subgroup(subgrp.model, 
-                                 B = 5L,  # specify the number of replications
-                                 method = "boot_bias_correction")
-
-validation3
-
-## ----plot_ex_model_1a---------------------------------------------------------
-plot(validation)
-
-## ----plot_ex_model_1b---------------------------------------------------------
-plot(validation, type = "density")
-
-## ----plot_compare_ex3, eval = FALSE-------------------------------------------
-#  plotCompare(validation, validation.eff)
-
+## ----survival-----------------------------------------------------------------
+set.seed(253)
+rate <- exp(-(2*train$a - 1)*train$x[, "marker"]/2)
+event <- rexp(nrow(train$x), rate)
+censor <- rexp(length(event), 0.25)
+y.time <- survival::Surv(pmin(event, censor), event <= censor)
+cox.fit <- fit.subgroup(train$x, y.time, train$a, propensity.func = assignment,
+                        loss = "cox_loss_lasso", tau = 2, nfolds = 5)
+round(cox.fit$subgroup.trt.effects$avg.outcomes, 2)

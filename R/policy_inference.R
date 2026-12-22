@@ -79,7 +79,6 @@ policy_interval <- function(score, estimate, level, inference, balanced, design,
     }
 
     se <- NA_real_
-    ci <- c(lower = NA_real_, upper = NA_real_)
     components <- contributions <- NULL
     if (is.null(reason)) {
         if (balanced) {
@@ -96,6 +95,16 @@ policy_interval <- function(score, estimate, level, inference, balanced, design,
             se <- stats::sd(score) / sqrt(n)
             contributions <- (score - estimate) / sqrt(n * (n - 1))
         }
+    }
+    interval <- policy_limits(estimate, se, level, comparisons, reason)
+    interval$variance.components <- components
+    interval$contributions <- contributions
+    interval
+}
+
+policy_limits <- function(estimate, se, level, comparisons, reason = NULL) {
+    ci <- c(lower = NA_real_, upper = NA_real_)
+    if (is.null(reason)) {
         if (is.finite(se) && se > 0) {
             z <- stats::qnorm((1 - level) / (2 * comparisons), lower.tail = FALSE)
             ci <- estimate + c(lower = -1, upper = 1) * z * se
@@ -104,6 +113,15 @@ policy_interval <- function(score, estimate, level, inference, balanced, design,
             reason <- "degenerate scores"
         }
     }
-    list(std.error = se, conf.int = ci, variance.components = components,
-         interval.unavailable = reason, contributions = contributions)
+    list(std.error = se, conf.int = ci, interval.unavailable = reason)
+}
+
+# Null entries indicate unavailable intervals. A missing comparison does
+# not affect the covariance estimates for the remaining comparisons.
+policy_covariance <- function(cols, labels) {
+    k <- length(labels)
+    covariance <- matrix(NA_real_, k, k, dimnames = list(labels, labels))
+    ok <- !vapply(cols, is.null, logical(1))
+    if (any(ok)) covariance[ok, ok] <- crossprod(do.call(cbind, unname(cols[ok])))
+    covariance
 }

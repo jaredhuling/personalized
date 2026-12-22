@@ -27,7 +27,8 @@ outcome model. For binary factors we code the second level
 as 1. Propensity score models use only \code{x} and \code{trt}.}
 
 \item{match.id}{Optional identifier for each matched set. Members of each
-set remain together during cross-fitting and tuning with the default learner.}
+set remain together during cross-fitting and during tuning of penalized
+regression and XGBoost models.}
 
 \item{object}{A fitted nuisance model.}
 
@@ -45,7 +46,12 @@ Cox models return log relative hazards and support only \code{"link"}.}
 with the treatment levels \code{trts}, \code{role}, \code{family},
 \code{scale}, cross-fitting assignments \code{foldid} (or \code{NULL}),
 training predictions \code{training} on the specified scale and the
-full training fit \code{model}. \code{predict()} returns a matrix with
+full training fit \code{model}. With XGBoost tuning, \code{tuning$full}
+gives the model label, candidate counts, validation losses and selected
+counts for the full training fit. With cross-fitting,
+\code{tuning$folds[[j]]} gives the corresponding results with fold
+\code{j} excluded. Constant outcomes require no tuning.
+\code{predict()} returns a matrix with
 one row per patient and one named column per treatment.
 }
 \description{
@@ -89,15 +95,36 @@ are the cubic regression spline basis dimension \code{k} (default 5,
 minimum 3) and \code{select} (default \code{TRUE}) for an additional
 penalty on the null space of each smooth. Within each training sample,
 a covariate with fewer than \code{k} distinct values enters linearly.
-Constant covariates are omitted.
+To include specific covariates as linear terms, supply their names or
+column indices in \code{learner.args$linear}. For example,
+\code{list(linear = c("age", "dose"))} specifies linear associations
+for age and dose. Constant covariates are omitted.
 
-For \code{"xgboost"}, \code{\link[xgboost]{xgb.train}} fits trees with
-a fixed number of boosting iterations. The controls and defaults are
+For \code{"xgboost"}, \code{\link[xgboost]{xgb.train}} fits boosted trees.
+The controls and defaults are
 \code{nrounds = 100}, \code{max_depth = 3}, \code{eta = 0.05},
 \code{min_child_weight = 1}, \code{subsample = 1},
 \code{colsample_bytree = 1}, \code{lambda = 1}, \code{alpha = 0}
 and \code{nthread = 1}. These settings apply to the nuisance model
 alone. The outcome family or number of treatments determines the loss.
+
+A single \code{nrounds} fixes the number of boosting iterations.
+A vector of distinct positive integers specifies the candidates for
+cross-validation, e.g., \code{list(nrounds = c(25, 50, 100), nfolds = 3)}.
+The default is five tuning folds, limited by the number of independent
+units. Alternatively, supply \code{foldid} in \code{learner.args} with
+one entry per observation. Within each training sample we use only the
+corresponding entries. Each model requires at least two tuning folds.
+Each inner training sample must contain all classes for classification
+and at least one positive count for Poisson regression.
+
+We minimize the average validation loss over observations, using squared
+error for Gaussian outcomes and negative log likelihood for the other
+families, omitting terms independent of the prediction. Ties favor
+fewer iterations. We select the number of iterations separately for
+each treatment-specific outcome regression and refit each model to
+its training sample. The omitted cross-fitting fold has no role in
+this selection.
 
 Both learners use dense matrices. If all patients receiving a treatment
 in a training sample have the same outcome, its observed value estimates
@@ -115,6 +142,12 @@ a numeric matrix with one column named for each treatment on the scale
 requested in the helper. For a binary propensity model it can also return
 a vector of probabilities for the second level. Any additional tuning
 and preprocessing must use the supplied training rows only.
+}
+
+\section{Worked example}{
+
+Cross-fitting, tuning and prediction for new patients.
+\code{vignette("efficiency_augmentation_personalized", package = "personalized")}.
 }
 
 \examples{

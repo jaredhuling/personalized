@@ -311,6 +311,9 @@
 #' score see \code{\link{predict.subgroup_fitted}} with \code{type = "terms"}.
 #' See \link{method_xgboost} for tree parameters and early stopping,
 #' and \code{\link{weighted.ksvm}} for kernel and cost parameters.
+#' @section Worked example:
+#' Estimation and evaluation in a randomized trial.
+#' \code{vignette("usage_of_the_personalized_package", package = "personalized")}.
 #' @seealso \link{personalized_methods} for the methods index and references,
 #' \code{\link{predict.subgroup_fitted}}, \code{\link{treatment.effects}},
 #' \code{\link{plot.subgroup_fitted}}, \code{\link{print.subgroup_fitted}},

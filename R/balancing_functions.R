@@ -103,6 +103,9 @@
 #'
 #' Kallus N (2020). Generalized optimal matching methods for causal inference,
 #' Definition 14 and Proposition 15. \url{https://jmlr.org/papers/v21/19-120.html}.
+#' @section Worked example:
+#' Choice of constraints and assessment of weight dispersion.
+#' \code{vignette("balancing_weights", package = "personalized")}.
 #' @seealso \link{method_weighting}, \code{\link[WeightIt]{method_energy}},
 #' \code{\link[WeightIt]{method_ebal}}
 #' @examples

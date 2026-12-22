@@ -16,11 +16,11 @@ vignette: >
 library(personalized)
 ```
 
+The [index of methods](#index) lists the combinations of outcomes, treatment comparisons, models and penalties available in `fit.subgroup()`. We distinguish the [population quantity estimated by each score](#scale) from the [transformation of a fitted score](#transformations) and the [treatment recommendation](#prediction). The [introductory example](usage_of_the_personalized_package.html) illustrates these distinctions in a randomized trial.
+
 # Treatment effects and treatment selection {#estimands}
 
 With two treatments we can identify patients who benefit from treatment by estimating the sign of the conditional average treatment effect. To assess whether the expected benefit exceeds a clinically relevant threshold, we also need to estimate its magnitude. Several methods in `personalized` yield the same treatment recommendation in the population but assign quite different numerical scores to a patient.
-
-We describe the quantities of interest, or estimands, using a [two-treatment example](#example). The [index of methods](#index) lists the available losses by outcome, number of treatments and interpretation of the score. For a fitted model, the [summary of score transformations](#transformations) relates the output of `predict()` to that of `treatment.effects()`.
 
 ## Conditional mean outcomes and treatment effects {#conditional}
 
@@ -67,6 +67,7 @@ In the table below, `fit` is the object returned by `fit.subgroup()` and `newx` 
 | Assessment of covariate balance | [Benefit score terms](#score-balance), [graphical comparisons](#balance-plots), [balance and effective sample size](#balance-precision), [recommendation groups](#balance-example) |
 | Recommendations for patients omitted from fitting and tuning | [`crossfit.subgroup()`](#validation) |
 | Estimated effects within subgroups defined by a rule | [`subgroup.effects()`](#subgroups) |
+| Differences in treatment effects across prespecified subgroups | [`subgroup.compare()`](#subgroup-compare) |
 | Subgroup estimates after refitting the rule in repeated samples | [`validate.subgroup()`](#validation) |
 | Value of a fixed rule or difference in values | [`policy.value()`](#value) |
 | Comparisons of fixed rules with a common reference | [`policy.compare()`](#policy-compare) |
@@ -113,7 +114,7 @@ The last column indicates the quantity we can estimate from the fitted score und
 }
 </style>
 
-```{r method-filters, include=FALSE}
+```{r method-filters, include=FALSE, purl=FALSE}
 # Each full name can have several penalties.
 choices <- score.options()
 filter_options <- function(field) {
@@ -310,6 +311,8 @@ For any function $u(X)$, its mean in the target population is $E_b\{u(X)\}=E\{b(
 
 ## Balancing weights {#balancing}
 
+See [Balancing weights for estimation of treatment rules](balancing_weights.html) for the specification of the target population, balance constraints and diagnostic plots.
+
 We can choose weights for the patients receiving each treatment so that their weighted covariate distribution approximates a common target distribution. For example, the energy balancing weights of [Huling and Mak (2024)](https://doi.org/10.1515/jci-2022-0029) minimize an energy distance between covariate distributions. These weights account for differences in the joint distribution of the covariates without requiring a model for treatment assignment.
 
 Let $b_i$ denote the mass assigned to patient $i$ in the target population, up to a constant of proportionality. The target mean of a function $h$ of the covariates is $\sum_i b_i h(X_i)/\sum_i b_i$. With equal $b_i$ this is the sample mean. Let $v_i$ denote the balancing weight for patient $i$ receiving treatment $A_i$. For each treatment $a$ we would like
@@ -425,7 +428,7 @@ When the constraints involve differences between treatments, we estimate the wei
 
 $$\sum_a\frac{1}{n_a}\sum_{i:A_i=a}q_i(r_i-1)^2,$$
 
-where $n_a$ counts patients receiving treatment $a$ with positive target weight. For equal target weights $q_i=1/n_a$. The criterion then differs from the sum of squared normalized weights by a constant. Minimizing this sum can increase the effective sample size in one group and decrease it in another, as in the [example below](#balance-between).
+where $n_a$ counts patients receiving treatment $a$ with positive target weight. For equal target weights $q_i=1/n_a$. The criterion then differs from the sum of squared normalized weights by a constant. Minimizing this sum can increase the effective sample size in one group and decrease it in another, as in the [example with joint constraints](balancing_weights.html#balance-between).
 
 **Balance of distributions.** For normalized treatment masses $u_a$ and target masses $u_b$, energy and kernel balancing minimize a sum of discrepancies between $u_a$ and $u_b$ with a quadratic penalty on the weights. With `improved = TRUE` the criterion also includes a discrepancy for each pair of treatments.
 
@@ -438,88 +441,15 @@ We compute one set of weights from all covariates and treatment assignments in t
 
 ### Graphical assessment of balance {#balance-plots}
 
-For each treatment, `plotBalance()` displays the absolute standardized differences from the target before and after weighting. In the following example, the target is the full sample. The proportions of patients with elevated blood pressure differ between treatment groups. We weight each group to reproduce the overall proportion and examine balance of age and the product of age and elevated blood pressure.
-
-```{r balance-plot, fig.width=6.6, fig.height=2.65, fig.retina=2, fig.alt="After weighting the proportion with elevated blood pressure agrees with the target in both treatments. Differences in the product of age and elevated blood pressure remain in both groups."}
-x.bp <- cbind(age = c(42, 45, 53, 64, 50, 55, 39, 51, 58, 63, 67, 70),
-              elevated = c(0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1))
-a.bp <- rep(0:1, each = 6)
-w.bp <- 1 / ave(a.bp, a.bp, x.bp[, "elevated"], FUN = length)
-d.bp <- covariate.balance(x.bp, a.bp, w.bp, formula = ~ age * elevated)
-plotBalance(d.bp)
-```
-
-With `comparison = "pairwise"` the differences compare the two treatment groups directly. For a fitted score with several columns per term, `plotBalance(fit, type = "terms")` gives the joint comparison for each term. With many covariates, `top = 10` retains the ten with the largest absolute differences after weighting across all panels. A reference line at a specified tolerance pertains to the columns and comparisons used to define that tolerance.
-
-The effective sample size and the largest share of the total weight describe different aspects of weight concentration. In the example, the two patients with elevated blood pressure receiving treatment 0 each account for one fourth of the weight in their group. The effective sample size in that group is $1/\{2(1/4)^2+4(1/8)^2\}=16/3$.
-
-```r
-plotBalance(d.bp, type = "ess")
-plotBalance(d.bp, type = "max.weight")
-plotBalance(covariate.balance(fit, subgroup = "recommended"))
-```
+With `plotBalance()` we can display [standardized differences](balancing_weights.html#balance-plots) relative to the target or between treatments, [the specified bounds and achieved balance](balancing_weights.html#constraints) and [differences for terms in the fitted score](balancing_weights.html#score). A bound on a difference between two means applies to the functions and population used to define that constraint.
 
 ### Balance and effective sample size {#balance-precision}
 
-Suppose $Y(0)=Y(1)=X$. In each treatment group of 100 patients the distribution of $X$ is symmetric about zero. Under treatment 0, 10% have $|X|=2$ and 90% have $|X|=1$. Under treatment 1 these proportions are 60% and 40%. Both groups have mean zero and the same four covariate values. The means of $X^2$ are 1.3 and 2.8. With unit weights the fitted squared error score $f(x)=\hat\beta x$ has slope
+For treatment $a$ let $u_{ai}$ denote the weights normalized to sum to one within treatment. The effective sample size $1/\sum_{i:A_i=a} u_{ai}^2$ equals the group size for uniform weights and decreases with greater dispersion. In the [squared error example](balancing_weights.html#balance-precision), balance of second moments eliminates a spurious treatment interaction at the expense of a reduction in effective sample size.
 
-$$\hat\beta=\frac{2.8-1.3}{2.8+1.3}=\frac{15}{41}.$$
+### Agreement between treatments {#balance-between}
 
-The fitted rule favors treatment 1 for positive $X$ and treatment 0 for negative $X$, although the treatments yield identical outcomes at every $X$. Equating the weighted means of $X^2$ gives a slope of zero.
-
-```{r balance-moments}
-values <- c(-2, -1, 1, 2)
-z <- cbind(x = c(rep(values, c(5, 45, 45, 5)), rep(values, c(30, 20, 20, 30))))
-a <- rep(0:1, each = 100)
-moments <- ~ x + I(x^2)
-covariate.balance(z, a, formula = moments)$pairwise
-```
-
-For each tolerance on $X^2$ we retain exact balance on $X$ and compute stable weights. The effective sample size in treatment group $a$ is $1/\sum_{i:A_i=a} u_{ai}^2$, where $u_{ai}$ is the normalized weight of patient $i$.
-
-```{r balance-path, eval=requireNamespace("optweight", quietly=TRUE) && requireNamespace("osqp", quietly=TRUE)}
-compare.balance <- function(delta) {
-    w <- create.balancing.function("stable", formula = moments,
-                                   tol = c(0, delta))
-    covariate.balance(z, a, weights = w, formula = moments)
-}
-delta <- seq(0, 0.55, by = 0.025)
-path <- setNames(lapply(delta, compare.balance), delta)
-```
-
-For each treatment, the horizontal coordinate is the largest absolute standardized difference from the target among the columns in the comparison. Since the two means of $X$ agree, this is the difference for $X^2$. With `connect = TRUE` the points are joined in the order of the supplied tolerances. For distinct weighting procedures, a named list with the default `connect = FALSE` gives a separate panel for each treatment.
-
-```{r balance-figure, eval=requireNamespace("optweight", quietly=TRUE) && requireNamespace("osqp", quietly=TRUE), fig.width=6.5, fig.height=3.5, fig.retina=2, fig.alt="With exact balance of the first two moments, the effective sample sizes are about 59 and 79. Both approach 100 as the permitted difference increases."}
-plotBalance(path, type = "tradeoff", connect = TRUE)
-```
-
-Exact balance requires increasing the proportion with $|X|=2$ from 10% to 35% under treatment 0 and decreasing it from 60% to 35% under treatment 1. The first adjustment places 35% of the weight on ten patients. The effective sample sizes are approximately 59 and 79, respectively. Allowing larger differences increases both effective sample sizes but reintroduces a nonzero slope. The example illustrates the consequences of relaxing a particular constraint. The choice of tolerance in an application also depends on which functions of the covariates are prognostic.
-
-### Agreement between treatment groups and agreement with the target {#balance-between}
-
-In the preceding example the slope is zero whenever the two weighted means of $X^2$ agree. We can therefore retain the target mean of $X$ in each treatment group and require only that the weighted means of $X^2$ agree between groups.
-
-```{r balance-between-means, eval=requireNamespace("optweight", quietly=TRUE) && requireNamespace("osqp", quietly=TRUE)}
-w <- create.balancing.function("stable", target = ~ x, balance = ~ I(x^2))
-d <- covariate.balance(z, a, weights = w, formula = moments)
-d$by.treatment[d$by.treatment$variable == "I(x^2)",
-               c("treatment", "target.mean", "mean", "weighted.mean")]
-d$weight.diagnostics[, c("treatment", "ess")]
-```
-
-The common weighted mean of $X^2$ is now 1.71, compared with 2.05 in the full sample. The effective sample size increases from 59 to 83 for treatment 0 and decreases from 79 to 64 for treatment 1. Both specifications give a slope of zero. If the individual treatment effect depended on $X^2$, the two choices of weights could give different estimates of the average treatment effect.
-
-The `constraints` component of `covariate.balance()` compares each requested bound with the absolute standardized difference after weighting. The comparisons use the functions specified for weighting even when we examine other functions in the main tables. For example, to allow a difference of 0.05 sample standard deviations between the means of $X^2$ while retaining exact agreement with the target for $X$, we specify
-
-```{r balance-check-bounds, eval=requireNamespace("optweight", quietly=TRUE) && requireNamespace("osqp", quietly=TRUE), fig.width=6.8, fig.height=2.3, fig.retina=2, fig.alt="Both treatment means of X agree with the target. The standardized difference in the means of squared X falls from 1.05 to the specified bound of 0.05."}
-w <- create.balancing.function("stable", target = ~ x,
-                               balance = ~ I(x^2), balance.tol = 0.05)
-d <- covariate.balance(z, a, weights = w)
-d$constraints$pairwise[, c("variable", "tol", "achieved", "within.tol")]
-plotBalance(d, type = "constraints")
-```
-
-The bounds apply to the sample used to estimate the weights. For a fitted rule, `covariate.balance(fit)` uses the stored weights and balance specifications. Comparisons within recommendation groups use the subset of these weights in each group.
+With [joint constraints](balancing_weights.html#balance-between), two weighted treatment groups may agree on a common mean distinct from the target mean. The resulting change in the estimate of a treatment effect depends on the relation of that covariate to the treatment effect.
 
 ## A-learning {#a-learning}
 
@@ -654,6 +584,8 @@ For comparisons with and without screening, the argument `gamma` in `mgcv::gam()
 
 ## Gradient boosted trees {#xgboost}
 
+See the [comparison of linear and boosted tree scores](fitting_itrs_with_xgboost.html) for estimation of a nonlinear treatment effect.
+
 With `sq_loss_xgboost`, `logistic_loss_xgboost` and `poisson_loss_xgboost` we approximate $f$ by a sum of regression trees. Splitting on one covariate after a split on another allows their joint contribution to vary across regions of the covariate space. This flexibility can make the contribution of a single covariate more difficult to summarize than in an additive model.
 
 Each successive tree uses the first and second derivatives of the loss with respect to the current score. For a patient with linear predictor $\eta_A=g+m_A f$ these are
@@ -667,6 +599,8 @@ The argument `params` specifies tree depth, learning rate and other parameters h
 [Return to the index](#index)
 
 # Estimation of benefit scores for three or more treatments {#multiple}
+
+The [three-treatment example](multicategory_treatments_with_personalized.html) compares methods of estimating reference contrasts, selection of terms and additive treatment comparisons.
 
 ## Treatment scores and reference contrasts {#contrasts}
 
@@ -842,6 +776,8 @@ We select $\lambda$ over the same fractions as for [scalar squared error](#angle
 
 # Outcome augmentation {#augmentation}
 
+The [guide to propensity scores and augmentation](efficiency_augmentation_personalized.html) illustrates estimation of the nuisance functions, cross-fitting and prediction for new patients.
+
 The argument `augment.func` specifies the outcome regression. With `augment.func = TRUE` the loss determines both the family of the outcome regression and how the predictions enter the estimation of the benefit score. For example, to estimate conditional risk differences using the lasso we can use
 
 ```r
@@ -878,7 +814,7 @@ By default the helper uses *cross-fitting*. For each patient we estimate the out
 
 We refer to the propensity score model and the outcome regression as *nuisance models*. The function `fit.nuisance()` fits either model separately. With `fit.subgroup()`, the fitted models are available as `fit$nuisance$propensity` and `fit$nuisance$outcome` when we use `create.propensity.function()` and `create.augmentation.function()`, respectively. The argument `learner` in either function specifies the regression model. In addition to penalized regression (`"glmnet"`, the default), the choices include [generalized additive models](https://doi.org/10.1080/01621459.2016.1180986) (`"gam"`), [boosted trees](https://doi.org/10.1145/2939672.2939785) (`"xgboost"`) and user-specified fitting functions.
 
-With additive models and boosted trees, we fit a separate outcome regression within each treatment group. These models allow the entire covariate association to differ by treatment, at the cost of estimating each regression with fewer patients. For the propensity score we fit one binary or multinomial model to all treatments. For example, `create.propensity.function(learner = "gam")` and `create.augmentation.function("poisson", learner = "xgboost", scale = "arm.means")` specify an additive propensity model and boosted trees for the mean counts. Either can be used with a linear benefit score. See `?fit.nuisance` for the model controls.
+With additive models and boosted trees, we fit a separate outcome regression within each treatment group. These models allow the entire covariate association to differ by treatment, at the cost of estimating each regression with fewer patients. For the propensity score we fit one binary or multinomial model to all treatments. For example, `create.propensity.function(learner = "gam")` and `create.augmentation.function("poisson", learner = "xgboost", scale = "arm.means")` specify an additive propensity model and boosted trees for the mean counts. Either can be used with a linear benefit score. The argument `learner.args` specifies the covariates with linear terms in additive models (`linear`) or the candidate numbers of boosting iterations for cross-validation (`nrounds`). See `?fit.nuisance` for the model controls.
 
 For an uncensored outcome, `predict(fit$nuisance$outcome, newx)` gives a matrix of estimated conditional means, one column per treatment. We obtain these predictions from the outcome regression fitted to the entire training sample. Omitting `newx` gives the predictions used in fitting the benefit score, expressed on the outcome scale. Subtracting two columns gives a second estimate of the same conditional mean difference we obtain from [the benefit score](#scale). The two estimates need not agree since we fit the models using different criteria.
 
@@ -1063,6 +999,8 @@ A quantile cutoff such as `cutpoint = "quant75"` in `fit.subgroup()` is estimate
 
 ## Effects within subgroups defined by a treatment rule {#subgroups}
 
+The [evaluation vignette](treatment_rule_evaluation.html) compares the estimands for subgroup effects, differences across subgroups and differences between treatment rules.
+
 For a fixed rule $d$, e.g., the rule fitted in the [training sample](#lasso), let $M_{aj}=E_b\{\mu_a(X)\mid d(X)=j\}$ be the mean outcome under treatment $a$ in the target population of patients for whom we recommend treatment $j$. For a fully observed outcome, the entry in row $a$ and column $j$ of `subgroup.effects()$avg.outcomes` estimates $M_{aj}$ by
 
 $$\widehat M_{aj}=
@@ -1110,8 +1048,6 @@ We can specify `tau` in advance to retain the same time horizon across compariso
 
 ## Estimation of the value of a treatment rule {#value}
 
-### Fixed rules in an independent randomized sample
-
 In an independent randomized sample, `policy.value()` estimates the population mean $V(d)$ for a fixed rule or the difference $V(d)-V(d_0)$ for a prespecified comparison rule $d_0$. We average the contributions
 
 $$Z_i(d)=u_{d(X_i)}(X_i)+
@@ -1119,284 +1055,42 @@ $$Z_i(d)=u_{d(X_i)}(X_i)+
 
 Here $u_a(x)$ is a prediction of the mean outcome under treatment $a$ obtained independently of the evaluation outcomes. With no predictions we set $u_a=0$. With known randomization probabilities the conditional expectation of the second term is $\mu_{d(x)}(x)-u_{d(x)}(x)$. Thus both choices yield the same expectation and accurate predictions can reduce variance. This use of an outcome regression in evaluation is separate from [augmentation when fitting a score](#augmentation). See [Dudík, Langford and Li (2011, equation 1)](https://arxiv.org/abs/1103.4601).
 
-We first estimate the mean outcome under the fitted rule, then compare the rule with assigning everyone to treatment 0.
+For a difference in values we average the paired differences $Z_i(d)-Z_i(d_0)$. The [evaluation vignette](treatment_rule_evaluation.html#value) illustrates the calculation with the rule estimated above and also describes the use of `outcome.mean` in each function.
 
-```{r independent-evaluation}
-value <- policy.value(test$y, test$a, rule, pi.x = 0.5)
-gain <- policy.value(test$y, test$a, rule, pi.x = 0.5, comparator = 0)
-round(c(value = value$estimate, gain = gain$estimate), 2)
-round(gain$conf.int, 2)
-```
+### Value within a subgroup {#value-subgroup}
 
-The corresponding population quantities are $19/3$ and $4/3$. For a comparison we use the sample standard deviation of the paired differences $Z_i(d)-Z_i(d_0)$ divided by $\sqrt n$ as the standard error, where $n$ is the evaluation sample size. The normal interval is conditional on the fitted rules. It requires independent, identically distributed evaluation observations and finite nonzero variance. Few agreements with a rule can make the approximation poor. For estimated assignment probabilities see [inference for a fixed rule](#policy-inference).
+For a prespecified subgroup with indicator $S(X)$ the estimand is $E\{\mu_{d(X)}(X)-\mu_{d_0(X)}(X)\mid S(X)=1\}$. With assignment probabilities, `policy.value()` averages the paired differences over [subgroup members](treatment_rule_evaluation.html#value-subgroup).
 
-### Augmented comparisons within a subgroup {#value-subgroup}
+### Differences in treatment effects across subgroups {#subgroup-compare}
 
-For a prespecified subgroup with membership indicator $S=S(X)$, the estimand for a comparison of two fixed rules is
+With `subgroup.compare()` we estimate the same treatment contrast in each subgroup. For example, if $\Delta_g$ is the mean of $Y(1)-Y(0)$ in subgroup $g$, the comparison with reference subgroup $r$ estimates $\Delta_g-\Delta_r$. The variance estimate accounts for patients in [both subgroups](treatment_rule_evaluation.html#subgroup-compare).
 
-$$E\{\mu_{d(X)}(X)-\mu_{d_0(X)}(X)\mid S=1\}.$$
+### Treatment rules with a common reference {#policy-compare}
 
-We estimate this quantity by averaging $Z_i(d)-Z_i(d_0)$ over the $n_S=\sum_i S_i$ subgroup members. For an independent randomized sample the standard error is the sample standard deviation of the paired differences in the subgroup divided by $\sqrt{n_S}$.
-
-In the [trial example](#lasso) we restrict the comparison to patients with $X\geq 0$. The estimated rule recommends treatment 1 at both $X=0$ and $X=1$. Relative to assigning treatment 0 to every patient, the mean improvement in this subgroup is $(1+3)/2=2$. The corresponding mean improvement in the full population is $4/3$.
-
-```{r subgroup-value}
-set.seed(318)
-outcome.model <- create.augmentation.function("gaussian", nfolds.crossfit = 3,
-                                                cv.glmnet.args = list(nfolds = 3))
-reg <- fit.nuisance(outcome.model, train$x, train$a, train$y)
-subgroup.gain <- policy.value(test$y, test$a, rule = fit, newx = test$x,
-                              pi.x = 0.5, outcome.mean = reg, comparator = 0,
-                              subgroup = test$x[, 1] >= 0)
-round(c(subgroup.gain$values, difference = subgroup.gain$estimate), 2)
-round(subgroup.gain$conf.int, 2)
-subgroup.gain$n
-```
-
-Both the rule and the outcome regression were estimated in the training sample. The assignment probabilities pertain to the evaluation sample. When `fit.subgroup()` retains an outcome regression, omitting `outcome.mean` in `policy.value()` uses its treatment-specific predictions on the outcome scale. Specifying `outcome.mean = NULL` gives the unaugmented estimate. The two rules in a comparison use the same outcome regression.
-
-### Comparisons with a common reference {#policy-compare}
-
-Suppose we wish to compare both the fitted rule and assignment of treatment 1 to all patients with assignment of treatment 0 to all patients. The mean improvements in the [trial population](#example) are $4/3$ and $1$, respectively. We use the same fitted outcome regression and the same evaluation patients for both comparisons.
-
-```{r comparison-reference}
-rules <- list(control = 0, fitted = fit, treat.all = 1)
-gains <- policy.compare(test$y, test$a, rules, reference = "control",
-                        pi.x = 0.5, outcome.mean = reg, newx = test$x)
-gains$comparisons
-gains$vcov
-```
-
-For $J$ prespecified comparisons with a common reference $d_0$, let $D_{ij}=Z_i(d_j)-Z_i(d_0)$ denote patient $i$'s contribution to the estimated difference for rule $d_j$. The $(j,k)$ entry of `gains$vcov` is
-
-$$\frac{1}{n(n-1)}\sum_{i=1}^n (D_{ij}-\bar D_j)(D_{ik}-\bar D_k),$$
-
-where $\bar D_j$ is the sample mean of $D_{ij}$. The two estimates can be correlated since they use the same patients and the same reference. For a prespecified subgroup, the sample means, sum and sample size refer to subgroup members.
-
-By default, the [Bonferroni intervals](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm) use the standard normal quantile $z_{1-\alpha/(2J)}$. For two comparisons and a family confidence level of 95%, each interval has a nominal confidence level of 97.5%. Specifying `adjust = "none"` gives pointwise intervals. The [conditions for inference](#policy-inference) apply to each comparison. The rules and the reference are fixed before evaluation.
-
-In `policy.compare()`, the argument `outcome.mean` specifies a common outcome regression for all rules. Omitting this argument gives unaugmented estimates. With balancing weights, the same weights enter all comparisons. The covariance calculation then uses the [variance components for balancing weights](#policy-inference), with cross-products in place of squares.
+With `policy.compare()` we estimate $V(d_j)-V(d_0)$ for each prespecified rule $d_j$ relative to a common rule $d_0$ in the same population. The default [simultaneous intervals](treatment_rule_evaluation.html#policy-compare) use a Bonferroni adjustment for the comparisons with the reference. The same adjustment applies to differences across subgroups in `subgroup.compare()`.
 
 ### Evaluation with balancing weights {#value-balance}
 
-Balancing weights are defined jointly for the observations in the evaluation sample. For example, the weights in each treatment arm may be chosen to match the means of a set of covariates in a common target population. In this case we distinguish the weights $b_i$ defining the target population (`target.weights`) from the balancing weights $w_i$ for patients receiving their observed treatments (`weights`). Equal $b_i$ give the empirical distribution of the evaluation covariates.
+With [balancing weights](treatment_rule_evaluation.html#value-balance) we average the predicted means under the rule over the target population. For each recommendation we add the weighted mean residual among patients who received the recommended treatment, multiplied by the target proportion receiving that recommendation under the rule.
 
-Let $q_i=S_i b_i/\sum_j S_j b_j$ denote the target mass for patient $i$ in the subgroup and let $d_i=d(X_i)$. Write $Q_a=\sum_i q_i I(d_i=a)$ for the target fraction recommended treatment $a$ and $G_a=\{i:S_i=1, A_i=d_i=a\}$ for the subgroup members who received that recommendation. The estimator in `policy.value()` is
+### Balance within recommendation groups {#policy-balance}
 
-$$\widehat V_S(d)=
-\sum_i q_i u_{d_i}(X_i)
-+\sum_{a:Q_a>0}Q_a
-\frac{\sum_{i\in G_a}w_i\{Y_i-u_a(X_i)\}}
-     {\sum_{i\in G_a} w_i}.$$
+For each recommendation, `balance = TRUE` in `policy.value()` compares the weighted covariate distribution of patients receiving that treatment with the [target distribution among all patients with that recommendation](treatment_rule_evaluation.html#policy-balance).
 
-The first term averages the predicted outcomes under the rule over the target population. For each recommendation, we estimate the mean residual among patients who received the recommended treatment. We then average the mean residuals using the target fractions. With $u_a=0$ this gives a weighted mean of the treatment-specific means among patients who received the recommended treatment. Multiplying the weights in any treatment arm by a positive constant leaves the estimate unchanged.
+### Target weights and analysis weights {#balance-example}
 
-The estimator uses the weighted residual formulation in [Kallus (2018, Section 2.1)](https://proceedings.neurips.cc/paper/2018/hash/6616758da438b02b8d360ad83a5b3d77-Abstract.html) with a separate normalization for each recommendation. We use the balancing weights directly, without estimating assignment probabilities.
+In the [example with a discrete covariate](balancing_weights.html#balance-example), the target proportions differ from the observed proportions. We compute the target weights and the analysis weights in the same function so that both reflect the frequencies in each sample.
 
-For illustration, we retain the conditional means in the trial example and allow treatment assignment to depend on $X$. We sample patients with $X=-1,0,1$ in proportions 0.5, 0.3 and 0.2. The target population assigns equal mass to the three values. Within each treatment we assign each patient weight equal to the reciprocal of the number of patients with the same value of $X$ receiving that treatment.
+## Inference for fixed rules {#policy-inference}
 
-```{r balancing-value}
-set.seed(591)
-x.obs <- cbind(x = sample(-1:1, 1500, replace = TRUE, prob = c(.5, .3, .2)))
-z <- x.obs[, 1]
-a.obs <- rbinom(length(z), 1, 0.5 + 0.2 * z)
-y.obs <- 5 - z + a.obs * (1 + 2*z) + rnorm(length(z))
-
-balance <- function(x, trt) {
-    1 / ave(rep(1, nrow(x)), x[, 1], trt, FUN = sum)
-}
-target <- 1 / ave(rep(1, length(z)), z, FUN = sum)
-balanced <- policy.value(y.obs, a.obs, rule = fit, newx = x.obs,
-                         weights = balance, target.weights = target,
-                         outcome.mean = outcome.model, comparator = 0)
-round(c(balanced$values, difference = balanced$estimate), 2)
-balanced$diagnostics
-```
-
-The function `balance()` receives all evaluation covariates and treatment assignments once. Only the outcome regression is cross-fitted. The rule was estimated in the independent training sample. For the fitted rule the target shares are $1/3$ for treatment 0 and $2/3$ for treatment 1. The estimated improvement over treatment 0 is `r round(balanced$estimate, 2)`. The true improvement is $4/3$ in the target population and $0.3(1)+0.2(3)=0.9$ in the population from which the evaluation observations were sampled.
-
-Each recommendation with positive target mass requires positive total weight among patients who received the recommended treatment. The component `diagnostics` reports the number of agreements, total weight and effective sample size for each recommendation. In this example we balance the full distribution of the discrete covariate within each treatment. In general, balance of a set of means in the full sample need not imply balance within a subgroup or recommendation group. Residual imbalance can introduce bias when the outcome model is misspecified. For intervals with balancing weights see [inference for a fixed rule](#policy-inference).
-
-### Covariate balance within recommendation groups {#policy-balance}
-
-For the rule estimated in the trial, the patients recommended treatment 1 have $X=0$ or $X=1$. We would like the weighted proportion with $X=1$ among those who received treatment 1 in this group to be $1/2$. Comparing them with all patients in the target population would give a target proportion of $1/3$. The latter comparison pertains to the rule that assigns treatment 1 to everyone.
-
-For each treatment $a$, `policy.value()` constructs a comparison between the following two groups.
-
-| Group in `cobalt` | Patients in the subgroup | Before weighting | After weighting |
-|:--|:--|:--|:--|
-| 0 | All patients for whom the rule recommends $a$ | Target weights $b_i$ | Target weights $b_i$ |
-| 1 | Patients for whom the rule recommends $a$ and who received $a$ | Equal weights | Analysis weights $w_i$ |
-
-Patients in group 1 also contribute to group 0. These groups describe the two covariate distributions in the comparison. We use [`cobalt::bal.tab()`](https://ngreifer.github.io/cobalt/reference/bal.tab.formula.html) to compute the balance measures. For a covariate $h(X)$, the difference in weighted means for recommendation $a$ is
-
-$$\frac{\sum_{i\in G_a} w_i h(X_i)}{\sum_{i\in G_a} w_i}
--\frac{\sum_{i:d_i=a} q_i h(X_i)}{Q_a}.$$
-
-By default we use the target standard deviation to standardize differences for continuous covariates and report differences in proportions for binary covariates. The `continuous = "raw"` option gives differences on the original scale. The [`cobalt` documentation](https://ngreifer.github.io/cobalt/articles/faq.html) describes the standardization conventions.
-
-```{r policy-balance}
-if (requireNamespace("cobalt", quietly = TRUE)) {
-    comparison <- policy.value(y.obs, a.obs, rule = fit, newx = x.obs,
-                               weights = balance, target.weights = target,
-                               comparator = 0, outcome.mean = NULL,
-                               balance = list(stats = c("m", "ks")))
-    tab <- comparison$balance$rule[["1"]]
-    tab$Balance
-}
-```
-
-Here `M.0.Un` and `M.0.Adj` both equal $1/2$. The weighted proportion `M.1.Adj` also equals $1/2$. The columns `KS.Un` and `KS.Adj` give the Kolmogorov-Smirnov distances before and after weighting. Outcome predictions have no role in these comparisons.
-
-Setting `balance = TRUE` requests the default statistics. The treatment labels index the tables in `balance$rule` and `balance$comparator`. For example, `comparison$balance$comparator[["0"]]` compares the patients who received treatment 0 with the entire target population. With several covariates we can display the differences using `cobalt::love.plot(tab, stars = "raw")`.
-
-For each recommendation, the weighted standard deviations require at least two patients with positive target weights in group 0 and at least two with positive analysis weights in group 1. If either condition fails, `policy.value()` returns `NULL` for that table. The target share and the numbers of recommendations and agreements remain available in `diagnostics`. With balancing weights, zero agreement weight for a group with positive target mass precludes estimation of the value.
-
-### Fitting and assessing balance with a discrete covariate {#balance-example}
-
-We now use the observational sample to estimate a rule for the population with equal mass at $-1$, 0 and 1. The frequencies of these values and the treatment proportions within each value can change from sample to sample. We therefore compute both sets of weights in the same function.
-
-```{r balancing-fit}
-design <- function(x, trt) {
-    n.x <- ave(rep(1, nrow(x)), x[, 1], FUN = sum)
-    list(weights = balance(x, trt), target.weights = 1 / n.x)
-}
-set.seed(593)
-weighted.fit <- fit.subgroup(x.obs, y.obs, a.obs, weights = design,
-                             augment.func = outcome.model, nfolds = 3)
-bal <- covariate.balance(weighted.fit)
-bal$by.treatment
-bal$pairwise
-```
-
-The target mean of $X$ is 0. The two weighted means agree with this target up to rounding error. In this example, the construction of the weights also ensures agreement of the proportions at all three values of $X$. We can restrict the comparison to patients for whom the rule recommends treatment 1.
-
-```{r balancing-subgroup}
-by.group <- covariate.balance(weighted.fit, subgroup = "recommended")
-by.group[["1"]]$by.treatment
-```
-
-We restrict the weights computed for the full sample to this subgroup. The target mean in the subgroup is now $1/2$, since the fitted rule recommends treatment 1 at 0 and 1. The [value calculation](#value-balance) above pertains to the rule fitted in the independent trial sample. Evaluation of the newly fitted rule on the same outcomes used to estimate it can overstate its benefit.
-
-## Inference for the value of a fixed rule {#policy-inference}
-
-We consider a rule specified in advance or estimated in an independent sample. The same restriction applies to any comparison rule, subgroup definition and cutoff. We assume independent, identically distributed evaluation observations, the [identification conditions](#conditional), adequate overlap and finite, positive asymptotic variance. The intervals from `policy.value()` are pointwise and conditional on the fitted rules. For confidence level $1-\alpha$ we add and subtract $z_{1-\alpha/2}$ times the estimated standard error, where $z_p$ denotes the $p$ quantile of the standard normal distribution.
-
-| Evaluation design | `inference` | Quantity of interest |
-|:--|:--|:--|
-| Known assignment probabilities, with optional independently estimated outcome means | `"auto"` | Population value or difference in values |
-| Known or estimated assignment probabilities with cross-fitted outcome means | `"population"` | Population value or difference in values |
-| Balancing weights and outcome means | `"conditional"` | Mean under the rule for the observed target distribution of covariates, or a difference in such means |
-| Balancing weights and outcome means, with fixed target weight function | `"population"` | Value or difference in values in the population defined by that function |
-
-The default `"auto"` treats numeric assignment probabilities as known and supplied outcome predictions as estimated independently. It omits intervals for balancing weights or nuisance models estimated by `policy.value()`. The function cannot determine how externally supplied predictions were obtained. We use `conf.level = NULL` for point estimates alone.
-
-### Estimated assignment probabilities and outcome means
-
-In the [observational sample](#value-balance) the gain from using the trial rule relative to treatment 0 is 0.9 in the study population. We estimate this gain using cross-fitted assignment probabilities and outcome means. For each patient, we use the same training observations for both models.
-
-```{r policy-observational}
-set.seed(594)
-assignment <- create.propensity.function(nfolds.crossfit = 3,
-                                         cv.glmnet.args = list(nfolds = 3))
-obs.gain <- policy.value(y.obs, a.obs, rule = fit, newx = x.obs,
-                         pi.x = assignment, outcome.mean = outcome.model,
-                         comparator = 0, inference = "population")
-round(c(gain = obs.gain$estimate, obs.gain$conf.int), 3)
-```
-
-Let $\widehat p_a$ and $u_a$ be the assignment probability and outcome mean estimated on the other folds. We substitute these estimates in the [contribution $Z_i(d)$](#value). For a single rule the standard error is the sample standard deviation of these contributions divided by $\sqrt{n_S}$. For two rules we use the paired differences. See [Narita, Yasui and Yata (2021, Section 3.2)](https://arxiv.org/pdf/2002.08536#page=7) for evaluation with cross-fitted nuisance estimates and [Chernozhukov et al. (2018)](https://doi.org/10.1111/ectj.12097) for the general approach.
-
-For a fixed rule, the conditional bias of the estimated contribution at $x$, given the training observations, is
-
-$$\frac{\widehat p_a(x)-p_a(x)}{\widehat p_a(x)}
-\{u_a(x)-\mu_a(x)\},\qquad a=d(x).$$
-
-For example, sufficient rate conditions with a fixed number of folds of comparable sizes, bounded conditional outcome variances and assignment probabilities bounded away from zero, including their estimates, are consistency of both nuisance estimates in mean square and
-
-$$\|\widehat p_a-p_a\|_2\,\|u_a-\mu_a\|_2=o_p(n_S^{-1/2})$$
-
-for each treatment and fold. Here the norm is the root mean squared error over the subgroup covariate distribution. With known probabilities the bias term vanishes. Cross-fitting alone does not ensure the required rates.
-
-### Balancing weights and the choice of target
-
-In the earlier example we computed the target weights from the observed frequencies of $X$ to give the three covariate values equal mass. For this target we can condition on the evaluation covariates and treatment assignments. We estimate the mean of the conditional treatment effects over the observed target distribution. Only the outcome regression uses folds.
-
-```{r policy-conditional}
-set.seed(595)
-equal.gain <- policy.value(y.obs, a.obs, rule = fit, newx = x.obs,
-                           weights = balance, target.weights = target,
-                           outcome.mean = outcome.model, comparator = 0,
-                           inference = "conditional")
-round(c(gain = equal.gain$estimate, equal.gain$conf.int), 3)
-```
-
-For the study population we give each patient equal target mass. Within each treatment we weight patients with covariate value $x$ by the number of patients with that value divided by the number receiving the treatment at $x$. In repeated samples the proportions at $-1$, 0 and 1 now vary. The population interval accounts for this additional source of variation.
-
-```{r policy-population}
-study.weights <- function(x, trt) {
-    n.x <- ave(rep(1, nrow(x)), x[, 1], FUN = sum)
-    n.x * balance(x, trt)
-}
-set.seed(595)
-study.gain <- policy.value(y.obs, a.obs, rule = fit, newx = x.obs,
-                           weights = study.weights, outcome.mean = outcome.model,
-                           comparator = 0, inference = "population")
-round(c(gain = study.gain$estimate, study.gain$conf.int), 3)
-round(study.gain$variance.components, 5)
-```
-
-The two gains have different targets, $4/3$ and $0.9$, respectively. Changing `inference` alone leaves the point estimate unchanged. For a population with covariate density proportional to $b(x)$ times the study density, we supply the values of a prespecified function $b$ in `target.weights` and balancing weights for that population. This formula assumes $b$ is fixed. If we estimate $b$ from the evaluation sample, changes in the estimated function can affect the variance. We omit the population interval when the weight function returns the target weights.
-
-### Variance of the augmented estimator with balancing weights
-
-For a single rule, let $m_i=u_{d_i}(X_i)$ and let $r_i$ be the coefficient of the observed residual in the [augmented estimator](#value-balance). Thus $r_i=Q_a w_i/\sum_{j\in G_a}w_j$ for $i\in G_a$ and zero otherwise. For two rules we take the difference in their $m_i$ and the difference in their $r_i$ before computing either variance component. This accounts for patients who contribute to both estimates.
-
-Write $\widehat\theta$ for the estimated value or difference in values and $e_i=Y_i-u_{A_i}(X_i)$. The variance estimates are
-
-$$\widehat V_{\mathrm{conditional}}=\sum_i r_i^2 e_i^2,\qquad
-\widehat V_{\mathrm{population}}=\widehat V_{\mathrm{conditional}}
-+\sum_i q_i^2(m_i-\widehat\theta)^2.$$
-
-The first term estimates the variability in the observed outcomes given the covariates and assignments. The second estimates the variability due to sampling the covariates for a fixed target weight function. [Athey, Imbens and Wager (2018, Corollary 6)](https://arxiv.org/pdf/1604.07125#page=14) use squared weighted residuals for a treatment comparison under a particular balancing procedure. With user-supplied weights the following conditions require separate consideration.
-
-For a single rule let $\delta_{ia}=u_a(X_i)-\mu_a(X_i)$. The error due to imbalance in the outcome prediction errors is
-
-$$\sum_i q_i\delta_{i,d_i}-\sum_i r_i\delta_{i,A_i}.$$
-
-We require this term to be $o_p(n_S^{-1/2})$ for each rule. We also require consistency of the outcome predictions in mean square under the squared residual weights and, for the population interval, under the squared target weights. For example, the former requires $n_S\sum_i r_i^2\delta_{i,A_i}^2=o_p(1)$. Prediction errors may vary across folds even among patients with identical covariates.
-
-Sufficient conditions for the residual term include bounded conditional fourth moments, $\sqrt{n_S}\max_i|r_i|=o_p(1)$ and convergence of $n_S\sum_i r_i^2\operatorname{Var}(Y_i\mid X_i,A_i)$ to a finite positive constant. For population inference we also assume a bounded, nonnegative target weight function with positive mean in the subgroup. The function omits the interval if only one patient contributes positive agreement weight for a recommendation with positive target mass. A small effective sample size or marked imbalance within a recommendation group can indicate poor performance of the interval. Agreement of selected covariate means alone cannot establish the required bound on prediction error imbalance.
+With known assignment probabilities and fixed outcome predictions, the estimated variance of a difference in values is the sample variance of the paired differences divided by the evaluation sample size. With estimated assignment probabilities or balancing weights we need [additional conditions](treatment_rule_evaluation.html#policy-inference). For balancing weights, conditional inference pertains to the observed target distribution of covariates. Population inference also accounts for sampling variation in this distribution.
 
 ## Value of cross-fitted rules {#value-crossfit}
 
-In `crossfit.subgroup()` the rule used for patient $i$ is estimated without the fold containing that patient. The training samples differ across folds. We average the contributions for the omitted observations, giving each rule weight proportional to the number of patients in its evaluation fold. With a subgroup restriction these counts refer to subgroup members. [Montoya et al. (2023, Section 2.2)](https://doi.org/10.1515/ijb-2020-0128) distinguish this target from the value of the rule estimated on all the observations.
-
-```{r crossfit-value}
-set.seed(592)
-cv.rule <- crossfit.subgroup(fit, nfolds = 3)
-cv.gain <- policy.value(train$y, train$a, cv.rule, pi.x = 0.5,
-                        outcome.mean = outcome.model, comparator = 0,
-                        newx = train$x)
-round(cv.gain$estimate, 2)
-cv.gain$interval.unavailable
-```
-
-Passing the complete `crossfit.subgroup()` result preserves the fold assignments for estimating treatment probabilities and outcome means. The training samples overlap across folds. Consequently, the standard error for a fixed rule evaluated on independent observations does not apply. When the recommendations are supplied as a vector, `policy.value()` cannot determine which observations were used to estimate the rule. For recommendations estimated using the evaluation sample, `conf.level = NULL` omits the interval.
+When we supply the result of `crossfit.subgroup()` to `policy.value()`, the estimate pertains to the [rules fitted on the training folds](treatment_rule_evaluation.html#value-crossfit). The training samples overlap. The standard error calculation for a fixed rule does not apply.
 
 ## Validation by resampling {#validation}
 
-When we use the same outcomes to identify subgroups and estimate treatment effects within them, the estimated benefit can be optimistic. The component `fit$subgroup.trt.effects` uses the training sample. With `crossfit.subgroup(fit)` we obtain a score and recommendation for each patient from a rule fitted without that patient's fold. Within each training sample we estimate the nuisance functions, select the tuning parameters for the benefit score and estimate the cutoff. Cross-fitting the [nuisance functions](#augmentation-model) alone leaves the patient's outcome in the estimation of the benefit score.
-
-The function `validate.subgroup()` assesses subgroup estimates after refitting the rule.
-
-* With `method = "training_test_replication"` we repeatedly fit the rule in a training sample and estimate subgroup effects in the remaining observations. The rule can change from split to split, and each fit uses fewer observations than the full sample fit.
-* With `method = "boot_bias_correction"` we fit the rule in each bootstrap sample. We estimate optimism by subtracting the estimate in the original sample from that in the bootstrap sample for the same refitted rule. We subtract the average optimism from the original estimate. See [Harrell, Lee and Mark (1996)](https://pubmed.ncbi.nlm.nih.gov/8668867/) and [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05).
-
-The training sample determines the cutoff in each replication. With propensity scores we retain the original analysis weights for the evaluation observations. With balancing weights, `validate.subgroup()` requires a weight function. For repeated sample splitting we compute the weights separately in the training and test samples. For bootstrap correction we recompute the weights in each bootstrap sample and retain the original weights for the original sample. Likewise, `crossfit.subgroup()` calls the weight function once per outer training sample. It returns predictions of the score and recommendation for the omitted patients. Evaluation with balancing weights in `policy.value()` requires a fixed rule.
-
-The component `valid.replicates` gives the number of usable estimates for each subgroup effect. The standard deviations across replications describe variation with resampling. They do not provide confidence intervals for the value of the fitted rule.
-
-We use `summary()` to describe the fitted model, `summarize.subgroups()` to compare covariate distributions and `plot()` and `plotCompare()` to examine outcomes and contrasts. Comparisons of covariates used to define the subgroups are descriptive.
+The training sample estimates in `fit$subgroup.trt.effects` can be optimistic. With `validate.subgroup()` we estimate effects in repeated test samples or subtract a bootstrap estimate of optimism. See [validation by resampling](treatment_rule_evaluation.html#validation) for the treatment of weights, cutoffs and replicates with empty subgroups.
 
 [Return to the index](#index)

@@ -57,7 +57,11 @@
 #' NIST/SEMATECH e-Handbook of Statistical Methods, Section 7.4.7.3.
 #' Bonferroni's method.
 #' \url{https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm}.
-#' @seealso \code{\link{policy.value}}, \code{\link{fit.nuisance}}
+#' @section Worked example:
+#' Comparisons of several rules in a common evaluation sample.
+#' \code{vignette("treatment_rule_evaluation", package = "personalized")}.
+#' @seealso \code{\link{policy.value}}, \code{\link{fit.nuisance}} and
+#' \code{\link{subgroup.compare}} for comparisons across subgroups.
 #' @examples
 #' a <- rep(0:1, 6)
 #' x <- rep(-1:1, each = 4)
@@ -101,9 +105,7 @@ policy.compare <- function(y, trt, rules, pi.x = NULL, outcome.mean = NULL,
             interval.unavailable = if (is.null(reason)) NA_character_ else reason,
             stringsAsFactors = FALSE, row.names = NULL)
     }
-    covariance <- matrix(NA_real_, k, k, dimnames = list(alternatives, alternatives))
-    ok <- !vapply(cols, is.null, logical(1))
-    if (any(ok)) covariance[ok, ok] <- crossprod(do.call(cbind, cols[ok]))
+    covariance <- policy_covariance(cols, alternatives)
     list(comparisons = do.call(rbind, rows), vcov = covariance, values = ev$values,
          agreements = ev$agreements, diagnostics = ev$diagnostics, balance = ev$balance,
          n = length(ev$index), index = ev$index, target.mass = ev$design$mass,

@@ -1,49 +1,42 @@
 ---
-title: "Multi-category Treatments with `personalized`"
+title: "Benefit scores for three or more treatments"
 author: "Jared Huling"
-date: "`r Sys.Date()`"
-output: 
-    rmarkdown::html_vignette:
-        fig_width: 7
-        fig_height: 5
-        toc: true
-        toc_depth: 3
-        number_sections: true
-        self_contained: true
-preamble: >
-    \usepackage{amsmath,amssymb,amsfonts,bm,bbm,amsthm}
-    \usepackage{longtable}
-    \usepackage{booktabs}
-    \usepackage{bbm, bm}
-    \def\bsx {\boldsymbol x}
-    \def\bsX {\boldsymbol X}
-    \def\bsT {\boldsymbol T}
-    \def\bsbeta {\boldsymbol \beta}
-    \def\bsgamma {\boldsymbol \gamma}
-    \def\bsW {\boldsymbol W}
-    \def\bsy {\boldsymbol y}
-    \def\bsY {\boldsymbol Y}
-    \def\bsM {\boldsymbol M}
-    \def\bfx {\mathbf x}
-    \def\bfX {\mathbf X}
-    \def\bfT {\mathbf T}
-    \def\bfW {\mathbf W}
-    \def\bfy {\mathbf y}
-    \def\bfY {\mathbf Y}
-    \def\bfM {\mathbf M}
-    \def\bfU {\mathbf U}
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    math_method: mathml
+    self_contained: true
+    fig_width: 7
+    fig_height: 4.5
 vignette: >
-  %\VignetteIndexEntry{Multi-category Treatments with `personalized`}
+  %\VignetteIndexEntry{Benefit scores for three or more treatments}
   %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
+
+For $K$ treatments, let $\mu_a(x)$ denote the conditional mean outcome under treatment $a$. If larger outcomes are preferable, we wish to recommend the treatment with the largest mean. To make this comparison we need only $K-1$ differences relative to a common reference. For example, with three treatments and treatment 3 as the reference, we compare $\mu_1(x)-\mu_3(x)$, $\mu_2(x)-\mu_3(x)$ and zero. If both differences are negative, treatment 3 is preferable.
+
+Several methods in `personalized` yield estimates of these same differences. With squared error loss, the methods differ in how the treatments enter the fitting criterion and which coefficients can be selected jointly.
+
+| `model` | Response and treatment coding | Selection of effect modifiers |
+|:--|:--|:--|
+| [`"linear"`](#reference) | Observed outcome with a separate modified covariate for each comparison | Individual coefficients |
+| [`"multivariate"`](#angle-based-direct-learning) | Vector formed by multiplying the outcome by the treatment coding vector | Joint selection across treatments |
+| [`"angle"`](#scalar) | Single outcome with treatment coding in the design matrix | Joint selection across treatments, including [spline terms and interactions](#terms) |
+| [`"gam"`](#additive-comparisons) | Single outcome with additive smooth functions and treatment coding in the design matrix | Selection of entire covariate contributions |
+
+```{r options, message=FALSE}
+library(personalized)
+fits <- score.options(n.trts = 3, loss = "squared")
+fits[c("model", "penalty", "id", "alpha")]
+```
+
+For example, `penalty = "group_lasso"` is available for both `model = "multivariate"` and `model = "angle"`. In the former the response has $K-1$ coordinates. In the latter it is scalar. The group in the penalty consists of coefficients for a covariate across the $K-1$ coordinates in either case. See the [population scores](methods.html#angle-multivariate) for the relation between the two criteria.
 
 # Treatment comparisons in a three-arm study
 
 We simulate an observational study with three treatments. Treatment assignment depends on the observed covariates, and there is no unmeasured confounding.
-
-```{r loadpkg, message=FALSE, warning=FALSE}
-library(personalized)
-```
 
 ```{r sim_three_trt_data}
 set.seed(123)
@@ -71,16 +64,15 @@ delta1 <- 2 * (0.5 + x[,2] - 2 * x[,3]  )
 delta2 <- (0.5 + x[,6] - 2 * x[,5] )
 
 # main covariate effects with nonlinearities
-xbeta <- x[,1] + x[,9] - 2 * x[,4]^2 + x[,4] + 
+xbeta <- x[,1] + x[,9] - 2 * x[,4]^2 + x[,4] +
     0.5 * x[,5] ^ 2 + 2 * x[,2] - 3 * x[,5]
 
 # create entire functional form of E(Y|T,X)
-xbeta <- xbeta + 
-    delta1 * ((trt.num == 1) - (trt.num == 3) ) + 
+xbeta <- xbeta +
+    delta1 * ((trt.num == 1) - (trt.num == 3) ) +
     delta2 * ((trt.num == 2) - (trt.num == 3) )
 
-
-# simulate continuous outcomes E(Y|T,X)
+# Observed outcomes
 y <- xbeta + rnorm(n.obs, sd = 2)
 
 ```
@@ -92,49 +84,50 @@ trt[1:5]
 table(trt)
 ```
 
-We estimate the treatment probabilities by multinomial logistic regression with a lasso penalty. Row $i$ gives the probabilities of each treatment for patient $i$. Naming the columns by treatment allows the package to align the probabilities with the treatment levels.
+The quantities `delta1` and `delta2` are deviations from the mean across the three treatments. The third deviation is $-(\mathtt{delta1}+\mathtt{delta2})$. Consequently the differences relative to treatment 3 are $2\,\mathtt{delta1}+\mathtt{delta2}$ and $\mathtt{delta1}+2\,\mathtt{delta2}$.
 
-```{r define_multi_propens}
-propensity.multinom.lasso <- function(x, trt)
-{
-    if (!is.factor(trt)) trt <- as.factor(trt)
-    gfit <- cv.glmnet(y = trt, x = x, family = "multinomial",
-                      nfolds = 3)
+## Propensity scores for multiple treatments
 
-    # predict returns a matrix of probabilities:
-    # one column for each treatment level
-    propens <- drop(predict(gfit, newx = x, 
-        type = "response", s = "lambda.min"))
+We estimate the three assignment probabilities by cross-fitted multinomial logistic regression. Each row of the resulting matrix gives the probabilities of the three treatments for one patient. For population weighting we need only the entry for the treatment received. For overlap weighting we need all three entries.
 
-    # return the matrix probability of treatment assignments
-    probs <- propens[,match(levels(trt), colnames(propens))]
-
-    probs
-}
+```{r probabilities}
+ps <- create.propensity.function(nfolds.crossfit = 3,
+                                  cv.glmnet.args = list(nfolds = 3))
+assignment <- fit.nuisance(ps, x, trt)
+p <- predict(assignment)
+observed <- p[cbind(seq_len(nrow(p)), match(trt, colnames(p)))]
+head(round(cbind(p, observed), 3))
 ```
+
+A user-specified function of `x` and `trt` can likewise return a vector of observed probabilities for population weighting or a matrix of probabilities with columns named by treatment. For two treatments a vector has a different meaning. It gives the probability of the second treatment level for every patient.
 
 We assume $0<P(T=t\mid X=x)<1$ for each treatment $t$ and covariate value $x$ in the target population. We can use `check.overlap()` to look for regions with little empirical overlap. This diagnostic cannot establish positivity.
 
 ```{r check_overlap_multitreat, fig.cap = "Propensity score overlap plot for multi-category treatment data."}
-check.overlap(x = x, trt = trt, propensity.multinom.lasso)
+check.overlap(x = x, trt = trt, ps)
 ```
 
 Each panel shows the distribution of the three estimated assignment probabilities among patients who received a given treatment.
 
-We use the weighting method and fit linear benefit scores by penalized least squares. We specify treatment 3 as the reference so that the two scores estimate differences in means relative to treatment 3. See `vignette("methods", package = "personalized")` for the other methods available for three or more treatments.
+## Contrasts with a reference treatment {#reference}
+
+We use the weighting method and fit linear benefit scores by penalized least squares. We specify treatment 3 as the reference so that the two scores estimate differences in means relative to treatment 3. The [methods index](methods.html#multiple) describes the treatment coding for each fit.
 
 ```{r fit_multi_trt_model}
 set.seed(123)
 subgrp.multi <- fit.subgroup(x = x, y = y,
-    trt = trt, propensity.func = propensity.multinom.lasso,
+    trt = trt, propensity.func = ps,
     reference.trt = "Trt_3",
-    loss   = "sq_loss_lasso",
+    loss = "squared", model = "linear", penalty = "lasso",
     nfolds = 3)
 
-summary(subgrp.multi)
+pred <- predict(subgrp.multi, x)
+head(round(cbind(pred, truth.1 = 2*delta1 + delta2,
+                 truth.2 = delta1 + 2*delta2), 2))
+table(received = trt, recommended = predict(subgrp.multi, x, type = "trt.group"))
 ```
 
-The summary gives the quantiles of the two estimated scores. We can use `plot()` to compare observed outcomes across treatments within each subgroup and modify the resulting `ggplot` object.
+The first two columns are fitted mean differences for the training observations. The last two give their population counterparts. The table cross-classifies patients by treatment received and treatment recommended. We can use `plot()` to compare observed outcomes across treatments within each subgroup and modify the resulting `ggplot` object.
 
 ```{r plot_multi_trt_model, warning=FALSE, message=FALSE, fig.width=5, fig.cap = "Individual outcome observations by treatment group and subgroup."}
 pl <- plot(subgrp.multi)
@@ -145,8 +138,8 @@ To estimate the subgroup effects in held-out observations, we use repeated train
 
 ```{r validate_multi_trt_model, eval = TRUE}
 set.seed(123)
-validation.multi <- validate.subgroup(subgrp.multi, 
-    B = 4,  # specify the number of replications
+validation.multi <- validate.subgroup(subgrp.multi,
+    B = 4,
     method = "training_test_replication",
     train.fraction = 0.5)
 
@@ -159,66 +152,12 @@ plv <- plot(validation.multi)
 plv + theme(axis.text.x = element_text(angle = 90, hjust = 1))
 ```
 
-# Propensity scores for multiple treatments
+# Angle-based direct learning {#angle-based-direct-learning}
 
-For population weighting we can supply the probability of the treatment received by each patient. Here we extract the corresponding entry from each row of the probability matrix.
-
-```{r multinom_propens}
-propensity.func.multinom <- function(x, trt)
-{
-    df <- data.frame(trt = trt, x)
-    mfit <- nnet::multinom(trt ~ . -trt, data = df)
-    # predict returns a matrix of probabilities:
-    # one column for each treatment level
-    propens <- predict(mfit, type = "probs")
-
-    if (is.factor(trt))
-    {
-        values <- levels(trt)[trt]
-    } else 
-    {
-        values <- trt
-    }
-    # return the probability corresponding to the
-    # treatment that was observed
-    probs <- propens[cbind(1:nrow(propens), 
-        match(values, colnames(propens)))]
-    probs
-}
-```
-
-For generalized overlap weighting we need the entire matrix. Name its columns by treatment or arrange them in treatment level order.
-```{r multinom_propens2}
-propensity.func.multinom <- function(x, trt)
-{
-    df <- data.frame(trt = trt, x)
-    mfit <- nnet::multinom(trt ~ . -trt, data = df)
-    # predict returns a matrix of probabilities:
-    # one column for each treatment level
-    propens <- predict(mfit, type = "probs")
-
-    if (is.factor(trt))
-    {
-        levels <- levels(trt)
-    } else 
-    {
-        levels <- sort(unique(trt))
-    }
-    # Return all probabilities in treatment order.
-    probs <- propens[,match(levels, colnames(propens))]
-    probs
-}
-```
-
-
-## Angle-based direct learning
-
-In a penalized regression with a reference treatment, the choice of reference can affect which covariates are selected. In the angle-based formulation of [Qi, Liu, Fu and Liu (2020, equations 10–14)](https://doi.org/10.1080/01621459.2018.1529597), we estimate the scores jointly and choose a reference only for reporting contrasts. We represent the $K$ treatments by the vertices of a regular simplex in $K-1$ dimensions. Let $w_j$ denote the vertex for treatment $j$. For a patient who received treatment $j$ and had outcome $Y$, the multivariate response is $K Y w_j$. We obtain the estimated mean differences by projecting the fitted values onto the treatment vectors and rescaling the differences by $(K-1)/K$.
+In a penalized regression with a reference treatment, the choice of reference can affect which covariates are selected. In the angle-based formulation of [Qi, Liu, Fu and Liu (2020, equations 10 to 14)](https://doi.org/10.1080/01621459.2018.1529597), we estimate the scores jointly and choose a reference only for reporting contrasts. We represent the $K$ treatments by the vertices of a regular simplex in $K-1$ dimensions. Let $w_j$ denote the vertex for treatment $j$. For a patient who received treatment $j$ and had outcome $Y$, the multivariate response is $K Y w_j$. We obtain the estimated mean differences by projecting the fitted values onto the treatment vectors and rescaling the differences by $(K-1)/K$.
 
 ```{r angle-learning}
 set.seed(832)
-ps <- create.propensity.function(nfolds.crossfit = 3,
-                                  cv.glmnet.args = list(nfolds = 3))
 angle <- fit.subgroup(x, y, trt, propensity.func = ps, loss = "sq_loss_angle",
                       nfolds = 3, target = "overlap")
 angle$weight.diagnostics
@@ -226,7 +165,9 @@ head(predict(angle, x, type = "trt.group"))
 head(treatment.effects(angle)$delta)
 ```
 
-In this example we use the [generalized overlap weights of Li and Li (2019)](https://doi.org/10.1214/19-AOAS1282) to place more emphasis on patients for whom each treatment option is reasonably likely. Since this changes the population to which the subgroup treatment effects pertain, we would use the same weighting scheme to compare the two approaches. For example, for patients recommended treatment 2 we compare their weighted mean outcome under treatment 2 with the weighted mean outcome pooled across the remaining treatments. To compare treatment 2 specifically with treatment 1, we can use the corresponding two entries of `angle$subgroup.trt.effects$avg.outcomes`.
+For the angle-based fits below we report differences relative to treatment 1, the first factor level. We use the [generalized overlap weights of Li and Li (2019)](https://doi.org/10.1214/19-AOAS1282) to place more emphasis on patients for whom each treatment option is reasonably likely. Since this changes the population to which the subgroup treatment effects pertain, we would use the same weighting scheme to compare the two approaches. For example, for patients recommended treatment 2 we compare their weighted mean outcome under treatment 2 with the weighted mean outcome pooled across the remaining treatments. To compare treatment 2 specifically with treatment 1, we can use the corresponding two entries of `angle$subgroup.trt.effects$avg.outcomes`.
+
+## Scalar response {#scalar}
 
 In the scalar regression, we first subtract the average of the estimated conditional means across the $K$ treatments from the observed outcome. We then regress this residual on the covariates using the vertex for the treatment received to construct the design matrix. For the scalar regression see [Qi et al. (2020, equation 16)](https://doi.org/10.1080/01621459.2018.1529597). We use the residual squared error criterion in equation (6) of [Meng and Qiao (2022)](https://doi.org/10.1214/22-EJS2025) with a ridge penalty on the interactions. In this formulation, if we estimate the average of the conditional means well, the treatment effects can be estimated well even with a misspecified propensity score model, provided our model for the treatment effects is sufficiently flexible and the amount of regularization is small.
 
@@ -262,7 +203,7 @@ head(treatment.effects(binary)$delta)
 
 The two columns give estimated differences in response probabilities relative to the first treatment. If $s_a$ is the centered score for treatment $a$, the comparison with treatment 1 is $\mathrm{expit}(s_a)-\mathrm{expit}(s_1)$. No outcome regression is needed to evaluate this difference for a new patient. See `?linear_augmentation` for the extension of the two-treatment correction of [Chen et al. (2017, Web Appendix B)](https://doi.org/10.1111/biom.12676).
 
-## Selection of treatment effect modifiers
+# Selection of treatment effect modifiers {#group-penalties}
 
 With three treatments, each covariate has two coefficients in the scalar regression. The [group lasso penalty of Yuan and Lin (2006)](https://doi.org/10.1111/j.1467-9868.2005.00532.x) on the Euclidean norm of each pair of coefficients allows us to select covariates jointly across treatment comparisons. This norm is unchanged by a rotation of the simplex, so the penalty does not depend on the choice of reference treatment.
 
@@ -289,7 +230,7 @@ Each row gives the coefficients for a selected covariate on its original scale. 
 
 To select the penalty we minimize the weighted mean squared prediction error for the treatment each patient received. We refit the outcome regression on each training sample and predict the common mean for patients in the corresponding validation fold. The treatment weights are held fixed during tuning. A user-supplied augmentation function must accept `newx` for these predictions. If we specify a single positive `lambda`, the penalty is fixed and we only need the common mean for the patients used to fit the rule.
 
-## Nonlinear treatment contrasts for a binary outcome
+## Nonlinear treatment contrasts for a binary outcome {#terms}
 
 In the example above, the fourth covariate has a quadratic effect on the conditional mean of the continuous outcome under all three treatments. This effect cancels from differences in conditional means. After dichotomizing the outcome at zero, however, the probability of exceeding zero depends on how close the mean is to zero. Thus the risk difference between two treatments can vary with the fourth covariate.
 
@@ -398,3 +339,5 @@ ggplot(curves, aes(marker, colour = comparison)) +
 ```
 
 For logistic and Poisson losses the same calculation gives contributions to a contrast on the linear predictor scale. The corresponding differences in probabilities or mean counts are obtained from `treatment.effects()` after including any common offset.
+
+For an analysis with [balancing weights](balancing_weights.html#score) the same terms can be used to assess covariate balance before and after weighting. For a prespecified pair of treatments, [`subgroup.compare()`](treatment_rule_evaluation.html#subgroup-compare) estimates the same contrast in each subgroup. The arguments `treatment` and `comparator` determine the order of subtraction independently of the reference used to report fitted scores.

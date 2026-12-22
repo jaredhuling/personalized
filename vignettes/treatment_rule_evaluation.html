@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Jared Huling" />
+
+
+<title>Evaluation of treatment rules and comparisons of subgroup effects</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; }
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.at { color: #7d9029; }
+code span.bn { color: #40a070; }
+code span.bu { color: #008000; }
+code span.cf { color: #007020; font-weight: bold; }
+code span.ch { color: #4070a0; }
+code span.cn { color: #880000; }
+code span.co { color: #60a0b0; font-style: italic; }
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.do { color: #ba2121; font-style: italic; }
+code span.dt { color: #902000; }
+code span.dv { color: #40a070; }
+code span.er { color: #ff0000; font-weight: bold; }
+code span.ex { }
+code span.fl { color: #40a070; }
+code span.fu { color: #06287e; }
+code span.im { color: #008000; font-weight: bold; }
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.kw { color: #007020; font-weight: bold; }
+code span.op { color: #666666; }
+code span.ot { color: #007020; }
+code span.pp { color: #bc7a00; }
+code span.sc { color: #4070a0; }
+code span.ss { color: #bb6688; }
+code span.st { color: #4070a0; }
+code span.va { color: #19177c; }
+code span.vs { color: #4070a0; }
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap;
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; }
+code > span.dt { color: #902000; }
+code > span.dv { color: #40a070; }
+code > span.bn { color: #d14; }
+code > span.fl { color: #d14; }
+code > span.ch { color: #d14; }
+code > span.st { color: #d14; }
+code > span.co { color: #888888; font-style: italic; }
+code > span.ot { color: #007020; }
+code > span.al { color: #ff0000; font-weight: bold; }
+code > span.fu { color: #900; font-weight: bold; }
+code > span.er { color: #a61717; background-color: #e3d2d2; }
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Evaluation of treatment rules and
+comparisons of subgroup effects</h1>
+<h4 class="author">Jared Huling</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#example" id="toc-example">Training and evaluation
+samples</a></li>
+<li><a href="#subgroups" id="toc-subgroups">Effects within
+recommendation groups</a></li>
+<li><a href="#value" id="toc-value">Value of a treatment rule</a>
+<ul>
+<li><a href="#value-subgroup" id="toc-value-subgroup">Augmented
+comparisons within a subgroup</a></li>
+</ul></li>
+<li><a href="#subgroup-compare" id="toc-subgroup-compare">Differences in
+treatment effects across subgroups</a></li>
+<li><a href="#policy-compare" id="toc-policy-compare">Treatment rules
+with a common reference</a></li>
+<li><a href="#value-balance" id="toc-value-balance">Evaluation with
+balancing weights</a>
+<ul>
+<li><a href="#policy-balance" id="toc-policy-balance">Covariate balance
+within recommendation groups</a></li>
+</ul></li>
+<li><a href="#policy-inference" id="toc-policy-inference">Inference for
+the value of a fixed rule</a>
+<ul>
+<li><a href="#estimated-assignment-probabilities-and-outcome-means" id="toc-estimated-assignment-probabilities-and-outcome-means">Estimated
+assignment probabilities and outcome means</a></li>
+<li><a href="#balancing-weights-and-the-choice-of-target" id="toc-balancing-weights-and-the-choice-of-target">Balancing weights
+and the choice of target</a></li>
+<li><a href="#variance-of-the-augmented-estimator-with-balancing-weights" id="toc-variance-of-the-augmented-estimator-with-balancing-weights">Variance
+of the augmented estimator with balancing weights</a></li>
+</ul></li>
+<li><a href="#internal-validation" id="toc-internal-validation">Internal
+validation</a>
+<ul>
+<li><a href="#value-crossfit" id="toc-value-crossfit">Value of
+cross-fitted rules</a></li>
+<li><a href="#validation" id="toc-validation">Repeated sample splitting
+and bootstrap bias correction</a></li>
+</ul></li>
+</ul>
+</div>
+
+<p>Suppose that a treatment rule recommends treatment 1 to two thirds of
+the patients in a trial. Among patients recommended treatment 1, the
+mean benefit of treatment 1 over treatment 0 is 2. For the remaining
+patients the rule recommends treatment 0. Relative to assigning
+treatment 0 to all patients, the mean improvement from using the rule is
+therefore
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>/</mi><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">2(2/3)=4/3</annotation></semantics></math>.
+The two rules agree for the remaining third of the patients,
+irrespective of how much they benefit from treatment 0.</p>
+<p>We consider four comparisons in the same trial. The population over
+which we average and the order of subtraction differ across
+comparisons.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Estimand</th>
+<th align="left">Function</th>
+<th align="left">Comparison in the trial</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><a href="#subgroups">Advantage of the recommended
+treatment</a></td>
+<td align="left"><code>subgroup.effects()</code></td>
+<td align="left">Recommended treatment versus the alternative within
+each recommendation group</td>
+</tr>
+<tr class="even">
+<td align="left"><a href="#value">Value of a rule</a></td>
+<td align="left"><code>policy.value()</code></td>
+<td align="left">Mean outcome under the rule, optionally relative to
+another rule</td>
+</tr>
+<tr class="odd">
+<td align="left"><a href="#subgroup-compare">Difference in treatment
+effects</a></td>
+<td align="left"><code>subgroup.compare()</code></td>
+<td align="left">Treatment 1 minus 0 in each of two overlapping
+subgroups, followed by a difference of these effects</td>
+</tr>
+<tr class="even">
+<td align="left"><a href="#policy-compare">Differences in
+values</a></td>
+<td align="left"><code>policy.compare()</code></td>
+<td align="left">Several rules relative to assigning treatment 0 to all
+patients</td>
+</tr>
+</tbody>
+</table>
+<div id="example" class="section level1">
+<h1>Training and evaluation samples</h1>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+be a baseline measurement,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+the treatment received and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
+a continuous outcome for which larger values are preferable. Write
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\mu_a(x)=E\{Y(a)\mid X=x\}</annotation></semantics></math>
+for the conditional mean under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
+We use the <a href="methods.html#example">trial population</a> in which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+takes the values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>,
+0 and 1 with equal probability. The conditional means are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>5</mn><mo>−</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">\mu_0(x)=5-x</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>6</mn><mo>+</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">\mu_1(x)=6+x</annotation></semantics></math>.
+The mean difference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mn>2</mn><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta(x)=1+2x</annotation></semantics></math>
+is positive at 0 and 1. Each patient receives treatment 1 with
+probability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">1/2</annotation></semantics></math>,
+independently of the covariate and potential outcomes.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(personalized)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>trial <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>    x <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="sc">-</span><span class="dv">1</span><span class="sc">:</span><span class="dv">1</span>, n, <span class="at">replace =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>    a <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n, <span class="dv">1</span>, <span class="fl">0.5</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>    y <span class="ot">&lt;-</span> <span class="dv">5</span> <span class="sc">-</span> x <span class="sc">+</span> a <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="dv">2</span><span class="sc">*</span>x) <span class="sc">+</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">x =</span> <span class="fu">cbind</span>(<span class="at">x =</span> x), <span class="at">a =</span> a, <span class="at">y =</span> y)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>}</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">73</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>train <span class="ot">&lt;-</span> <span class="fu">trial</span>(<span class="dv">1800</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">with</span>(train, <span class="fu">fit.subgroup</span>(x, y, a,</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>                                <span class="at">propensity.func =</span> <span class="cf">function</span>(x, trt) <span class="fl">0.5</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>                                <span class="at">method =</span> <span class="st">&quot;weighting&quot;</span>, <span class="at">loss =</span> <span class="st">&quot;squared&quot;</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>                                <span class="at">model =</span> <span class="st">&quot;linear&quot;</span>, <span class="at">penalty =</span> <span class="st">&quot;lasso&quot;</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">74</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>test <span class="ot">&lt;-</span> <span class="fu">trial</span>(<span class="dv">3000</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>score <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit, test<span class="sc">$</span>x)</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>rule <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit, test<span class="sc">$</span>x, <span class="at">type =</span> <span class="st">&quot;trt.group&quot;</span>)</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="fu">table</span>(<span class="at">x =</span> test<span class="sc">$</span>x[, <span class="dv">1</span>], <span class="at">recommended =</span> rule)</span></code></pre></div>
+<pre><code>##     recommended
+## x       0    1
+##   -1  996    0
+##   0     0 1009
+##   1     0  995</code></pre>
+<p>We use the training sample to select and estimate the rule, including
+its cutoff. All comparisons below pertain to this fixed rule or to
+subgroups and alternative rules specified before examining the
+evaluation sample. When only one sample is available, we can use <a href="#internal-validation">internal validation</a> to assess the
+procedure for estimating a rule.</p>
+</div>
+<div id="subgroups" class="section level1">
+<h1>Effects within recommendation groups</h1>
+<p>The rows of <code>avg.outcomes</code> correspond to treatment
+received and the columns to treatment recommended. Within each column we
+subtract the mean for the alternative treatment from the mean for the
+recommended treatment. Thus the order of subtraction reverses across the
+two columns.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>eff <span class="ot">&lt;-</span> <span class="fu">subgroup.effects</span>(score, test<span class="sc">$</span>y, test<span class="sc">$</span>a, <span class="at">pi.x =</span> <span class="fl">0.5</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                        <span class="at">cutpoint =</span> fit<span class="sc">$</span>threshold)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">round</span>(eff<span class="sc">$</span>avg.outcomes, <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>##            Recommended 0 Recommended 1
+## Received 0           5.9          4.45
+## Received 1           5.0          6.48</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">unname</span>(eff<span class="sc">$</span>subgroup.effects), <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>## [1] 0.90 2.04</code></pre>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">round</span>(eff<span class="sc">$</span>overall.subgroup.effect, <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>## [1] 1.66</code></pre>
+<p>The two estimates correspond to the advantages of 1 and 2 in the <a href="#example">population example</a>. The overall contrast compares
+patients who received their recommended treatment with patients who
+received the other treatment. Its population counterpart is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>1</mn><mo>+</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>3</mn><mo>=</mo><mn>5</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">(1+1+3)/3=5/3</annotation></semantics></math>.
+This comparison differs from the gain of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">4/3</annotation></semantics></math>
+over assigning everyone to treatment 0 because the two rules agree at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">x=-1</annotation></semantics></math>
+in the latter comparison.</p>
+<p>With three or more treatments the comparator in each column is the
+pooled group of patients who received any of the alternatives. For a
+specific pair of treatments we can use <code>subgroup.compare()</code>.
+See <a href="methods.html#subgroups">subgroup means</a> for the
+weighting of the alternatives and <a href="methods.html#rmst">restricted
+mean survival</a> for censored outcomes. The value estimators below
+require fully observed outcomes.</p>
+</div>
+<div id="value" class="section level1">
+<h1>Value of a treatment rule</h1>
+<p>For a rule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+the value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>μ</mi><mrow><mi>d</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">V(d)=E\{\mu_{d(X)}(X)\}</annotation></semantics></math>
+is the mean outcome if each patient received the recommended treatment.
+Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>=</mo><mi>a</mi><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p_a(x)=P(A=a\mid X=x)</annotation></semantics></math>
+denote the assignment probability. In an independent randomized sample,
+<code>policy.value()</code> estimates the population mean
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">V(d)</annotation></semantics></math>
+for a fixed rule or the difference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>V</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">V(d)-V(d_0)</annotation></semantics></math>
+for a prespecified comparison rule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mn>0</mn></msub><annotation encoding="application/x-tex">d_0</annotation></semantics></math>.
+We average the contributions</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>u</mi><mrow><mi>d</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mfrac><mrow><mi>I</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><mi>d</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><mrow><msub><mi>p</mi><msub><mi>A</mi><mi>i</mi></msub></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo stretchy="false" form="prefix">{</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>u</mi><msub><mi>A</mi><mi>i</mi></msub></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">Z_i(d)=u_{d(X_i)}(X_i)+
+\frac{I\{A_i=d(X_i)\}}{p_{A_i}(X_i)}\{Y_i-u_{A_i}(X_i)\}.</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_a(x)</annotation></semantics></math>
+is a prediction of the mean outcome under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+obtained independently of the evaluation outcomes. With no predictions
+we set
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u_a=0</annotation></semantics></math>.
+With known randomization probabilities the conditional expectation of
+the second term is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mrow><mi>d</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>u</mi><mrow><mi>d</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu_{d(x)}(x)-u_{d(x)}(x)</annotation></semantics></math>.
+Thus both choices yield the same expectation and accurate predictions
+can reduce variance. This use of an outcome regression in evaluation is
+separate from <a href="methods.html#augmentation">augmentation when
+fitting a score</a>. See <a href="https://arxiv.org/abs/1103.4601">Dudík, Langford and Li (2011,
+equation 1)</a>.</p>
+<p>We first estimate the mean outcome under the fitted rule, then
+compare the rule with assigning everyone to treatment 0.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>value <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(test<span class="sc">$</span>y, test<span class="sc">$</span>a, rule, <span class="at">pi.x =</span> <span class="fl">0.5</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>gain <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(test<span class="sc">$</span>y, test<span class="sc">$</span>a, rule, <span class="at">pi.x =</span> <span class="fl">0.5</span>, <span class="at">comparator =</span> <span class="dv">0</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">value =</span> value<span class="sc">$</span>estimate, <span class="at">gain =</span> gain<span class="sc">$</span>estimate), <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>## value  gain
+##  6.34  1.54</code></pre>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">round</span>(gain<span class="sc">$</span>conf.int, <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>## lower upper
+##  1.21  1.87</code></pre>
+<p>The corresponding population quantities are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>19</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">19/3</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">4/3</annotation></semantics></math>.
+For a comparison we use the sample standard deviation of the paired
+differences
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Z_i(d)-Z_i(d_0)</annotation></semantics></math>
+divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mi>n</mi></msqrt><annotation encoding="application/x-tex">\sqrt n</annotation></semantics></math>
+as the standard error, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+is the evaluation sample size. The normal interval is conditional on the
+fitted rules. It requires independent, identically distributed
+evaluation observations and finite nonzero variance. Few agreements with
+a rule can make the approximation poor. For estimated assignment
+probabilities see <a href="#policy-inference">inference for a fixed
+rule</a>.</p>
+<div id="value-subgroup" class="section level2">
+<h2>Augmented comparisons within a subgroup</h2>
+<p>For a prespecified subgroup with membership indicator
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S=S(X)</annotation></semantics></math>,
+the estimand for a comparison of two fixed rules is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>μ</mi><mrow><mi>d</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>μ</mi><mrow><msub><mi>d</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>S</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">E\{\mu_{d(X)}(X)-\mu_{d_0(X)}(X)\mid S=1\}.</annotation></semantics></math></p>
+<p>We estimate this quantity by averaging
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Z_i(d)-Z_i(d_0)</annotation></semantics></math>
+over the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>S</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>S</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_S=\sum_i S_i</annotation></semantics></math>
+subgroup members. For an independent randomized sample the standard
+error is the sample standard deviation of the paired differences in the
+subgroup divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><msub><mi>n</mi><mi>S</mi></msub></msqrt><annotation encoding="application/x-tex">\sqrt{n_S}</annotation></semantics></math>.</p>
+<p>In the <a href="#example">trial example</a> we restrict the
+comparison to patients with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">X\geq 0</annotation></semantics></math>.
+The estimated rule recommends treatment 1 at both
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">X=0</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">X=1</annotation></semantics></math>.
+Relative to assigning treatment 0 to every patient, the mean improvement
+in this subgroup is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">(1+3)/2=2</annotation></semantics></math>.
+The corresponding mean improvement in the full population is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">4/3</annotation></semantics></math>.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">318</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>outcome.model <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;gaussian&quot;</span>, <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>                                                <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(outcome.model, train<span class="sc">$</span>x, train<span class="sc">$</span>a, train<span class="sc">$</span>y)</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>subgroup.gain <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(test<span class="sc">$</span>y, test<span class="sc">$</span>a, <span class="at">rule =</span> fit, <span class="at">newx =</span> test<span class="sc">$</span>x,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>                              <span class="at">pi.x =</span> <span class="fl">0.5</span>, <span class="at">outcome.mean =</span> reg, <span class="at">comparator =</span> <span class="dv">0</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>                              <span class="at">subgroup =</span> test<span class="sc">$</span>x[, <span class="dv">1</span>] <span class="sc">&gt;=</span> <span class="dv">0</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(subgroup.gain<span class="sc">$</span>values, <span class="at">difference =</span> subgroup.gain<span class="sc">$</span>estimate), <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>##       rule comparator difference
+##       6.50       4.47       2.03</code></pre>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">round</span>(subgroup.gain<span class="sc">$</span>conf.int, <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>## lower upper
+##  1.94  2.13</code></pre>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>subgroup.gain<span class="sc">$</span>n</span></code></pre></div>
+<pre><code>## [1] 2004</code></pre>
+<p>Both the rule and the outcome regression were estimated in the
+training sample. The assignment probabilities pertain to the evaluation
+sample. When <code>fit.subgroup()</code> retains an outcome regression,
+omitting <code>outcome.mean</code> in <code>policy.value()</code> uses
+its treatment-specific predictions on the outcome scale. Specifying
+<code>outcome.mean = NULL</code> gives the unaugmented estimate. The two
+rules in a comparison use the same outcome regression.</p>
+</div>
+</div>
+<div id="subgroup-compare" class="section level1">
+<h1>Differences in treatment effects across subgroups</h1>
+<p>In the <a href="#example">trial example</a>, the conditional mean
+difference between treatments 1 and 0 is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mn>2</mn><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta(x)=1+2x</annotation></semantics></math>.
+Consider the subgroups of patients with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>≤</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">X\leq 0</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">X\geq 0</annotation></semantics></math>.
+The means of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(X)</annotation></semantics></math>
+in these subgroups are 0 and 2, respectively. The difference in
+treatment effects is therefore 2. Patients with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">X=0</annotation></semantics></math>
+belong to both subgroups.</p>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>g</mi></mrow></msub><annotation encoding="application/x-tex">S_{ig}</annotation></semantics></math>
+indicate membership of patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+in subgroup
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>,
+and let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>g</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>S</mi><mrow><mi>i</mi><mi>g</mi></mrow></msub></mrow><annotation encoding="application/x-tex">n_g=\sum_i S_{ig}</annotation></semantics></math>.
+The estimand for subgroup
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mi>g</mi></msub><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><msub><mi>S</mi><mi>g</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\Delta_g=E\{Y(1)-Y(0)\mid S_g=1\}</annotation></semantics></math>.
+In <code>subgroup.compare()</code> we use the same treatment contrast in
+each subgroup. For comparison with a reference subgroup
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>,
+the estimand is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mi>g</mi></msub><mo>−</mo><msub><mi mathvariant="normal">Δ</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">\Delta_g-\Delta_r</annotation></semantics></math>.
+With more than two treatments we specify the two levels of interest
+using <code>treatment</code> and <code>comparator</code>.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>groups <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">lower =</span> test<span class="sc">$</span>x[, <span class="dv">1</span>] <span class="sc">&lt;=</span> <span class="dv">0</span>, <span class="at">upper =</span> test<span class="sc">$</span>x[, <span class="dv">1</span>] <span class="sc">&gt;=</span> <span class="dv">0</span>,</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>               <span class="at">overall =</span> <span class="fu">rep</span>(<span class="cn">TRUE</span>, <span class="fu">nrow</span>(test<span class="sc">$</span>x)))</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">subgroup.compare</span>(test<span class="sc">$</span>y, test<span class="sc">$</span>a, groups, <span class="at">treatment =</span> <span class="dv">1</span>, <span class="at">comparator =</span> <span class="dv">0</span>,</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>                           <span class="at">reference =</span> <span class="st">&quot;lower&quot;</span>, <span class="at">pi.x =</span> <span class="fl">0.5</span>,</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>                           <span class="at">outcome.mean =</span> reg, <span class="at">newx =</span> test<span class="sc">$</span>x)</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>result<span class="sc">$</span>effects</span></code></pre></div>
+<pre><code>##   subgroup    n target.mass  estimate  std.error       lower     upper
+## 1    lower 2005   0.6683333 0.1016064 0.04955104 0.004488171 0.1987247
+## 2    upper 2004   0.6680000 2.0342638 0.04824482 1.939705684 2.1288219
+## 3  overall 3000   1.0000000 1.0603663 0.04622133 0.969774148 1.1509584
+##   interval.unavailable
+## 1                 &lt;NA&gt;
+## 2                 &lt;NA&gt;
+## 3                 &lt;NA&gt;</code></pre>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>result<span class="sc">$</span>overlap</span></code></pre></div>
+<pre><code>##         lower upper overall
+## lower    2005  1009    2005
+## upper    1009  2004    2004
+## overall  2005  2004    3000</code></pre>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>result<span class="sc">$</span>comparisons</span></code></pre></div>
+<pre><code>##   subgroup reference  estimate std.error     lower    upper
+## 1    upper     lower 1.9326574 0.0582607 1.8020717 2.063243
+## 2  overall     lower 0.9587599 0.0361948 0.8776327 1.039887
+##   interval.unavailable
+## 1                 &lt;NA&gt;
+## 2                 &lt;NA&gt;</code></pre>
+<p>The first comparison estimates the difference between the effects in
+the upper and lower subgroups. The second compares the effect in the
+full population with that in the lower subgroup. Its population value is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>0</mn><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">1-0=1</annotation></semantics></math>.
+The intervals in <code>result$effects</code> are pointwise. The <a href="#policy-compare">Bonferroni adjustment</a> in
+<code>result$comparisons</code> applies to the two differences from the
+reference. The subgroups, treatment contrast and reference are specified
+independently of the evaluation data.</p>
+<p>With assignment probabilities, let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>i</mi></msub><mo>=</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">D_i=Z_i(1)-Z_i(0)</annotation></semantics></math>
+be the difference in <a href="#value">contributions</a> for the two
+treatments. The estimate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi mathvariant="normal">Δ</mi><mo accent="true">̂</mo></mover><mi>g</mi></msub><annotation encoding="application/x-tex">\widehat\Delta_g</annotation></semantics></math>
+is the mean of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+in subgroup
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>.
+The covariance estimate for two subgroup effects is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>C</mi><mo accent="true">̂</mo></mover><mrow><mi>g</mi><mi>h</mi></mrow></msub><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>S</mi><mrow><mi>i</mi><mi>g</mi></mrow></msub><msub><mi>S</mi><mrow><mi>i</mi><mi>h</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>D</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi mathvariant="normal">Δ</mi><mo accent="true">̂</mo></mover><mi>g</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>D</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi mathvariant="normal">Δ</mi><mo accent="true">̂</mo></mover><mi>h</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><msqrt><mrow><msub><mi>n</mi><mi>g</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>n</mi><mi>g</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><msub><mi>n</mi><mi>h</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>n</mi><mi>h</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\widehat C_{gh}=
+\frac{\sum_i S_{ig} S_{ih}(D_i-\widehat\Delta_g)(D_i-\widehat\Delta_h)}
+{\sqrt{n_g(n_g-1)n_h(n_h-1)}}.
+</annotation></semantics></math></p>
+<p>Only patients in both subgroups contribute to the numerator. For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mi>h</mi></mrow><annotation encoding="application/x-tex">g=h</annotation></semantics></math>,
+the expression reduces to the sample variance of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>i</mi></msub><annotation encoding="application/x-tex">D_i</annotation></semantics></math>
+in subgroup
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>g</mi></msub><annotation encoding="application/x-tex">n_g</annotation></semantics></math>.
+The variance estimate for the difference is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>C</mi><mo accent="true">̂</mo></mover><mrow><mi>g</mi><mi>g</mi></mrow></msub><mo>+</mo><msub><mover><mi>C</mi><mo accent="true">̂</mo></mover><mrow><mi>r</mi><mi>r</mi></mrow></msub><mo>−</mo><mn>2</mn><msub><mover><mi>C</mi><mo accent="true">̂</mo></mover><mrow><mi>g</mi><mi>r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\widehat C_{gg}+\widehat C_{rr}-2\widehat C_{gr}</annotation></semantics></math>.
+The matrices <code>result$effect.vcov</code> and
+<code>result$vcov</code> give the covariances of the subgroup effects
+and of the differences, respectively. For binary outcomes, see the
+subgroup influence function in <a href="https://doi.org/10.1111/biom.13800">Wei et al. (2023, equation
+8)</a>.</p>
+<p>When using <a href="#value-balance">balancing weights</a>, we
+estimate the weights once in the evaluation sample and normalize them
+within each subgroup and treatment. The covariance estimate uses
+cross-products of the <a href="#policy-inference">weighted residual
+contributions</a> for patients in both subgroups. Population inference
+also includes the corresponding cross-products of the centered,
+target-weighted mean differences. Balance and the conditions for
+inference must hold within each subgroup.</p>
+</div>
+<div id="policy-compare" class="section level1">
+<h1>Treatment rules with a common reference</h1>
+<p>Suppose we wish to compare both the fitted rule and assignment of
+treatment 1 to all patients with assignment of treatment 0 to all
+patients. The mean improvements in the <a href="#example">trial
+population</a> are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">4/3</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>,
+respectively. We use the same fitted outcome regression and the same
+evaluation patients for both comparisons.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>rules <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">control =</span> <span class="dv">0</span>, <span class="at">fitted =</span> fit, <span class="at">treat.all =</span> <span class="dv">1</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>gains <span class="ot">&lt;-</span> <span class="fu">policy.compare</span>(test<span class="sc">$</span>y, test<span class="sc">$</span>a, rules, <span class="at">reference =</span> <span class="st">&quot;control&quot;</span>,</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>                        <span class="at">pi.x =</span> <span class="fl">0.5</span>, <span class="at">outcome.mean =</span> reg, <span class="at">newx =</span> test<span class="sc">$</span>x)</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>gains<span class="sc">$</span>comparisons</span></code></pre></div>
+<pre><code>##        rule reference estimate  std.error     lower    upper
+## 1    fitted   control 1.358888 0.03666694 1.2767028 1.441074
+## 2 treat.all   control 1.060366 0.04622133 0.9567657 1.163967
+##   interval.unavailable
+## 1                 &lt;NA&gt;
+## 2                 &lt;NA&gt;</code></pre>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>gains<span class="sc">$</span>vcov</span></code></pre></div>
+<pre><code>##                fitted   treat.all
+## fitted    0.001344464 0.001479729
+## treat.all 0.001479729 0.002136412</code></pre>
+<p>For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+prespecified comparisons with a common reference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mn>0</mn></msub><annotation encoding="application/x-tex">d_0</annotation></semantics></math>,
+let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">D_{ij}=Z_i(d_j)-Z_i(d_0)</annotation></semantics></math>
+denote patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>’s
+contribution to the estimated difference for rule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>j</mi></msub><annotation encoding="application/x-tex">d_j</annotation></semantics></math>.
+The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(j,k)</annotation></semantics></math>
+entry of <code>gains$vcov</code> is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mrow><mi>n</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mo stretchy="false" form="prefix">(</mo><msub><mi>D</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover><mi>D</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>D</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>−</mo><msub><mover><mi>D</mi><mo accent="true">‾</mo></mover><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac{1}{n(n-1)}\sum_{i=1}^n (D_{ij}-\bar D_j)(D_{ik}-\bar D_k),</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>D</mi><mo accent="true">‾</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\bar D_j</annotation></semantics></math>
+is the sample mean of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">D_{ij}</annotation></semantics></math>.
+The two estimates can be correlated since they use the same patients and
+the same reference. For a prespecified subgroup, the sample means, sum
+and sample size refer to subgroup members.</p>
+<p>By default, the <a href="https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm">Bonferroni
+intervals</a> use the standard normal quantile
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>J</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><annotation encoding="application/x-tex">z_{1-\alpha/(2J)}</annotation></semantics></math>.
+For two comparisons and a family confidence level of 95%, each interval
+has a nominal confidence level of 97.5%. Specifying
+<code>adjust = &quot;none&quot;</code> gives pointwise intervals. The <a href="#policy-inference">conditions for inference</a> apply to each
+comparison. The rules and the reference are fixed before evaluation.</p>
+<p>In <code>policy.compare()</code>, the argument
+<code>outcome.mean</code> specifies a common outcome regression for all
+rules. Omitting this argument gives unaugmented estimates. With
+balancing weights, the same weights enter all comparisons. The
+covariance calculation then uses the <a href="#policy-inference">variance components for balancing weights</a>,
+with cross-products in place of squares.</p>
+</div>
+<div id="value-balance" class="section level1">
+<h1>Evaluation with balancing weights</h1>
+<p><a href="balancing_weights.html">Balancing weights</a> are defined
+jointly for the observations in the evaluation sample. For example, the
+weights in each treatment arm may be chosen to match the means of a set
+of covariates in a common target population. In this case we distinguish
+the weights
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mi>i</mi></msub><annotation encoding="application/x-tex">b_i</annotation></semantics></math>
+defining the target population (<code>target.weights</code>) from the
+balancing weights
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>i</mi></msub><annotation encoding="application/x-tex">w_i</annotation></semantics></math>
+for patients receiving their observed treatments (<code>weights</code>).
+Equal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mi>i</mi></msub><annotation encoding="application/x-tex">b_i</annotation></semantics></math>
+give the empirical distribution of the evaluation covariates.</p>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>=</mo><msub><mi>S</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub><mi>/</mi><msub><mo>∑</mo><mi>j</mi></msub><msub><mi>S</mi><mi>j</mi></msub><msub><mi>b</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">q_i=S_i b_i/\sum_j S_j b_j</annotation></semantics></math>
+denote the target mass for patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+in the subgroup and let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><mi>d</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">d_i=d(X_i)</annotation></semantics></math>.
+Write
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>a</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>q</mi><mi>i</mi></msub><mi>I</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Q_a=\sum_i q_i I(d_i=a)</annotation></semantics></math>
+for the target fraction recommended treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>a</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>:</mo><msub><mi>S</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn><mo>,</mo><msub><mi>A</mi><mi>i</mi></msub><mo>=</mo><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><mi>a</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">G_a=\{i:S_i=1, A_i=d_i=a\}</annotation></semantics></math>
+for the subgroup members who received that recommendation. The estimator
+in <code>policy.value()</code> is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mi>S</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>q</mi><mi>i</mi></msub><msub><mi>u</mi><msub><mi>d</mi><mi>i</mi></msub></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><munder><mo>∑</mo><mrow><mi>a</mi><mo>:</mo><msub><mi>Q</mi><mi>a</mi></msub><mo>&gt;</mo><mn>0</mn></mrow></munder><msub><mi>Q</mi><mi>a</mi></msub><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>G</mi><mi>a</mi></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>G</mi><mi>a</mi></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\widehat V_S(d)=
+\sum_i q_i u_{d_i}(X_i)
++\sum_{a:Q_a&gt;0}Q_a
+\frac{\sum_{i\in G_a}w_i\{Y_i-u_a(X_i)\}}
+     {\sum_{i\in G_a} w_i}.</annotation></semantics></math></p>
+<p>The first term averages the predicted outcomes under the rule over
+the target population. For each recommendation, we estimate the mean
+residual among patients who received the recommended treatment. We then
+average the mean residuals using the target fractions. With
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u_a=0</annotation></semantics></math>
+this gives a weighted mean of the treatment-specific means among
+patients who received the recommended treatment. Multiplying the weights
+in any treatment arm by a positive constant leaves the estimate
+unchanged.</p>
+<p>The estimator uses the weighted residual formulation in <a href="https://proceedings.neurips.cc/paper/2018/hash/6616758da438b02b8d360ad83a5b3d77-Abstract.html">Kallus
+(2018, Section 2.1)</a> with a separate normalization for each
+recommendation. We use the balancing weights directly, without
+estimating assignment probabilities.</p>
+<p>For illustration, we retain the conditional means in the trial
+example and allow treatment assignment to depend on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>.
+We sample patients with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">X=-1,0,1</annotation></semantics></math>
+in proportions 0.5, 0.3 and 0.2. The target population assigns equal
+mass to the three values. Within each treatment we assign each patient
+weight equal to the reciprocal of the number of patients with the same
+value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+receiving that treatment.</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">591</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>x.obs <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">x =</span> <span class="fu">sample</span>(<span class="sc">-</span><span class="dv">1</span><span class="sc">:</span><span class="dv">1</span>, <span class="dv">1500</span>, <span class="at">replace =</span> <span class="cn">TRUE</span>, <span class="at">prob =</span> <span class="fu">c</span>(.<span class="dv">5</span>, .<span class="dv">3</span>, .<span class="dv">2</span>)))</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>z <span class="ot">&lt;-</span> x.obs[, <span class="dv">1</span>]</span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a>a.obs <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(<span class="fu">length</span>(z), <span class="dv">1</span>, <span class="fl">0.5</span> <span class="sc">+</span> <span class="fl">0.2</span> <span class="sc">*</span> z)</span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>y.obs <span class="ot">&lt;-</span> <span class="dv">5</span> <span class="sc">-</span> z <span class="sc">+</span> a.obs <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="dv">2</span><span class="sc">*</span>z) <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="fu">length</span>(z))</span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a></span>
+<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a>balance <span class="ot">&lt;-</span> <span class="cf">function</span>(x, trt) {</span>
+<span id="cb29-8"><a href="#cb29-8" tabindex="-1"></a>    <span class="dv">1</span> <span class="sc">/</span> <span class="fu">ave</span>(<span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(x)), x[, <span class="dv">1</span>], trt, <span class="at">FUN =</span> sum)</span>
+<span id="cb29-9"><a href="#cb29-9" tabindex="-1"></a>}</span>
+<span id="cb29-10"><a href="#cb29-10" tabindex="-1"></a>target <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">ave</span>(<span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">length</span>(z)), z, <span class="at">FUN =</span> sum)</span>
+<span id="cb29-11"><a href="#cb29-11" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">595</span>)</span>
+<span id="cb29-12"><a href="#cb29-12" tabindex="-1"></a>balanced <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(y.obs, a.obs, <span class="at">rule =</span> fit, <span class="at">newx =</span> x.obs,</span>
+<span id="cb29-13"><a href="#cb29-13" tabindex="-1"></a>                         <span class="at">weights =</span> balance, <span class="at">target.weights =</span> target,</span>
+<span id="cb29-14"><a href="#cb29-14" tabindex="-1"></a>                         <span class="at">outcome.mean =</span> outcome.model, <span class="at">comparator =</span> <span class="dv">0</span>)</span>
+<span id="cb29-15"><a href="#cb29-15" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(balanced<span class="sc">$</span>values, <span class="at">difference =</span> balanced<span class="sc">$</span>estimate), <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>##       rule comparator difference
+##       6.29       4.99       1.30</code></pre>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>balanced<span class="sc">$</span>diagnostics</span></code></pre></div>
+<pre><code>##         rule treatment recommended agreements target.share weight.sum
+## 1       rule         0         752        541    0.3333333          1
+## 2       rule         1         748        428    0.6666667          2
+## 3 comparator         0        1500        861    1.0000000          3
+## 4 comparator         1           0          0    0.0000000          0
+##   effective.n
+## 1    541.0000
+## 2    427.4019
+## 3    561.6785
+## 4      0.0000</code></pre>
+<p>The function <code>balance()</code> receives all evaluation
+covariates and treatment assignments once. Only the outcome regression
+is cross-fitted. The rule was estimated in the independent training
+sample. For the fitted rule the target shares are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">1/3</annotation></semantics></math>
+for treatment 0 and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">2/3</annotation></semantics></math>
+for treatment 1. The estimated improvement over treatment 0 is 1.3. The
+true improvement is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">4/3</annotation></semantics></math>
+in the target population and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.3</mn><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>0.2</mn><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">0.3(1)+0.2(3)=0.9</annotation></semantics></math>
+in the population from which the evaluation observations were
+sampled.</p>
+<p>Each recommendation with positive target mass requires positive total
+weight among patients who received the recommended treatment. The
+component <code>diagnostics</code> reports the number of agreements,
+total weight and effective sample size for each recommendation. In this
+example we balance the full distribution of the discrete covariate
+within each treatment. In general, balance of a set of means in the full
+sample need not imply balance within a subgroup or recommendation group.
+Residual imbalance can introduce bias when the outcome model is
+misspecified. For intervals with balancing weights see <a href="#policy-inference">inference for a fixed rule</a>.</p>
+<div id="policy-balance" class="section level2">
+<h2>Covariate balance within recommendation groups</h2>
+<p>For the rule estimated in the trial, the patients recommended
+treatment 1 have
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">X=0</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">X=1</annotation></semantics></math>.
+We would like the weighted proportion with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">X=1</annotation></semantics></math>
+among those who received treatment 1 in this group to be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">1/2</annotation></semantics></math>.
+Comparing them with all patients in the target population would give a
+target proportion of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">1/3</annotation></semantics></math>.
+The latter comparison pertains to the rule that assigns treatment 1 to
+everyone.</p>
+<p>For each treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>,
+<code>policy.value()</code> constructs a comparison between the
+following two groups.</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Group in <code>cobalt</code></th>
+<th align="left">Patients in the subgroup</th>
+<th align="left">Before weighting</th>
+<th align="left">After weighting</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">All patients for whom the rule recommends
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math></td>
+<td align="left">Target weights
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mi>i</mi></msub><annotation encoding="application/x-tex">b_i</annotation></semantics></math></td>
+<td align="left">Target weights
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mi>i</mi></msub><annotation encoding="application/x-tex">b_i</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">Patients for whom the rule recommends
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+and who received
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math></td>
+<td align="left">Equal weights</td>
+<td align="left">Analysis weights
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>i</mi></msub><annotation encoding="application/x-tex">w_i</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>Patients in group 1 also contribute to group 0. These groups describe
+the two covariate distributions in the comparison. We use <a href="https://ngreifer.github.io/cobalt/reference/bal.tab.formula.html"><code>cobalt::bal.tab()</code></a>
+to compute the balance measures. For a covariate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h(X)</annotation></semantics></math>,
+the difference in weighted means for recommendation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>G</mi><mi>a</mi></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub><mi>h</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>G</mi><mi>a</mi></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mo>−</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>:</mo><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><mi>a</mi></mrow></munder><msub><mi>q</mi><mi>i</mi></msub><mi>h</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><msub><mi>Q</mi><mi>a</mi></msub></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{\sum_{i\in G_a} w_i h(X_i)}{\sum_{i\in G_a} w_i}
+-\frac{\sum_{i:d_i=a} q_i h(X_i)}{Q_a}.</annotation></semantics></math></p>
+<p>By default we use the target standard deviation to standardize
+differences for continuous covariates and report differences in
+proportions for binary covariates. The <code>continuous = &quot;raw&quot;</code>
+option gives differences on the original scale. The <a href="https://ngreifer.github.io/cobalt/articles/faq.html"><code>cobalt</code>
+documentation</a> describes the standardization conventions.</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;cobalt&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a>    comparison <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(y.obs, a.obs, <span class="at">rule =</span> fit, <span class="at">newx =</span> x.obs,</span>
+<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a>                               <span class="at">weights =</span> balance, <span class="at">target.weights =</span> target,</span>
+<span id="cb33-4"><a href="#cb33-4" tabindex="-1"></a>                               <span class="at">comparator =</span> <span class="dv">0</span>, <span class="at">outcome.mean =</span> <span class="cn">NULL</span>,</span>
+<span id="cb33-5"><a href="#cb33-5" tabindex="-1"></a>                               <span class="at">balance =</span> <span class="fu">list</span>(<span class="at">stats =</span> <span class="fu">c</span>(<span class="st">&quot;m&quot;</span>, <span class="st">&quot;ks&quot;</span>)))</span>
+<span id="cb33-6"><a href="#cb33-6" tabindex="-1"></a>    tab <span class="ot">&lt;-</span> comparison<span class="sc">$</span>balance<span class="sc">$</span>rule[[<span class="st">&quot;1&quot;</span>]]</span>
+<span id="cb33-7"><a href="#cb33-7" tabindex="-1"></a>    tab<span class="sc">$</span>Balance</span>
+<span id="cb33-8"><a href="#cb33-8" tabindex="-1"></a>}</span></code></pre></div>
+<pre><code>##     Type M.0.Un SD.0.Un    M.1.Un SD.1.Un     Diff.Un      KS.Un M.0.Adj
+## x Binary    0.5      NA 0.4813084      NA -0.01869159 0.01869159     0.5
+##   SD.0.Adj M.1.Adj SD.1.Adj      Diff.Adj       KS.Adj
+## x       NA     0.5       NA -5.440093e-15 5.440093e-15</code></pre>
+<p>Here <code>M.0.Un</code> and <code>M.0.Adj</code> both equal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">1/2</annotation></semantics></math>.
+The weighted proportion <code>M.1.Adj</code> also equals
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">1/2</annotation></semantics></math>.
+The columns <code>KS.Un</code> and <code>KS.Adj</code> give the
+Kolmogorov-Smirnov distances before and after weighting. Outcome
+predictions have no role in these comparisons.</p>
+<p>Setting <code>balance = TRUE</code> requests the default statistics.
+The treatment labels index the tables in <code>balance$rule</code> and
+<code>balance$comparator</code>. For example,
+<code>comparison$balance$comparator[[&quot;0&quot;]]</code> compares the patients
+who received treatment 0 with the entire target population. With several
+covariates we can display the differences using
+<code>cobalt::love.plot(tab, stars = &quot;raw&quot;)</code>.</p>
+<p>For each recommendation, the weighted standard deviations require at
+least two patients with positive target weights in group 0 and at least
+two with positive analysis weights in group 1. If either condition
+fails, <code>policy.value()</code> returns <code>NULL</code> for that
+table. The target share and the numbers of recommendations and
+agreements remain available in <code>diagnostics</code>. With balancing
+weights, zero agreement weight for a group with positive target mass
+precludes estimation of the value.</p>
+</div>
+</div>
+<div id="policy-inference" class="section level1">
+<h1>Inference for the value of a fixed rule</h1>
+<p>We consider a rule specified in advance or estimated in an
+independent sample. The same restriction applies to any comparison rule,
+subgroup definition and cutoff. We assume independent, identically
+distributed evaluation observations, the <a href="methods.html#conditional">identification conditions</a>, adequate
+overlap and finite, positive asymptotic variance. The intervals from
+<code>policy.value()</code> are pointwise and conditional on the fitted
+rules. For confidence level
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">1-\alpha</annotation></semantics></math>
+we add and subtract
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mi>/</mi><mn>2</mn></mrow></msub><annotation encoding="application/x-tex">z_{1-\alpha/2}</annotation></semantics></math>
+times the estimated standard error, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>p</mi></msub><annotation encoding="application/x-tex">z_p</annotation></semantics></math>
+denotes the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+quantile of the standard normal distribution.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Evaluation design</th>
+<th align="left"><code>inference</code></th>
+<th align="left">Quantity of interest</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Known assignment probabilities, with optional
+independently estimated outcome means</td>
+<td align="left"><code>&quot;auto&quot;</code></td>
+<td align="left">Population value or difference in values</td>
+</tr>
+<tr class="even">
+<td align="left">Known or estimated assignment probabilities with
+cross-fitted outcome means</td>
+<td align="left"><code>&quot;population&quot;</code></td>
+<td align="left">Population value or difference in values</td>
+</tr>
+<tr class="odd">
+<td align="left">Balancing weights and outcome means</td>
+<td align="left"><code>&quot;conditional&quot;</code></td>
+<td align="left">Mean under the rule for the observed target
+distribution of covariates, or a difference in such means</td>
+</tr>
+<tr class="even">
+<td align="left">Balancing weights and outcome means, with fixed target
+weight function</td>
+<td align="left"><code>&quot;population&quot;</code></td>
+<td align="left">Value or difference in values in the population defined
+by that function</td>
+</tr>
+</tbody>
+</table>
+<p>The default <code>&quot;auto&quot;</code> treats numeric assignment
+probabilities as known and supplied outcome predictions as estimated
+independently. It omits intervals for balancing weights or nuisance
+models estimated by <code>policy.value()</code>. The function cannot
+determine how externally supplied predictions were obtained. We use
+<code>conf.level = NULL</code> for point estimates alone.</p>
+<div id="estimated-assignment-probabilities-and-outcome-means" class="section level2">
+<h2>Estimated assignment probabilities and outcome means</h2>
+<p>In the <a href="#value-balance">observational sample</a> the gain
+from using the trial rule relative to treatment 0 is 0.9 in the study
+population. We estimate this gain using cross-fitted assignment
+probabilities and outcome means. For each patient, we use the same
+training observations for both models.</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">594</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" tabindex="-1"></a>assignment <span class="ot">&lt;-</span> <span class="fu">create.propensity.function</span>(<span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
+<span id="cb35-3"><a href="#cb35-3" tabindex="-1"></a>                                         <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
+<span id="cb35-4"><a href="#cb35-4" tabindex="-1"></a>obs.gain <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(y.obs, a.obs, <span class="at">rule =</span> fit, <span class="at">newx =</span> x.obs,</span>
+<span id="cb35-5"><a href="#cb35-5" tabindex="-1"></a>                         <span class="at">pi.x =</span> assignment, <span class="at">outcome.mean =</span> outcome.model,</span>
+<span id="cb35-6"><a href="#cb35-6" tabindex="-1"></a>                         <span class="at">comparator =</span> <span class="dv">0</span>, <span class="at">inference =</span> <span class="st">&quot;population&quot;</span>)</span>
+<span id="cb35-7"><a href="#cb35-7" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">gain =</span> obs.gain<span class="sc">$</span>estimate, obs.gain<span class="sc">$</span>conf.int), <span class="dv">3</span>)</span></code></pre></div>
+<pre><code>##  gain lower upper
+## 0.873 0.779 0.966</code></pre>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><annotation encoding="application/x-tex">\widehat p_a</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>a</mi></msub><annotation encoding="application/x-tex">u_a</annotation></semantics></math>
+be the assignment probability and outcome mean estimated on the other
+folds. We substitute these estimates in the <a href="#value">contribution
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Z_i(d)</annotation></semantics></math></a>.
+For a single rule the standard error is the sample standard deviation of
+these contributions divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><msub><mi>n</mi><mi>S</mi></msub></msqrt><annotation encoding="application/x-tex">\sqrt{n_S}</annotation></semantics></math>.
+For two rules we use the paired differences. See <a href="https://arxiv.org/pdf/2002.08536#page=7">Narita, Yasui and Yata
+(2021, Section 3.2)</a> for evaluation with cross-fitted nuisance
+estimates and <a href="https://doi.org/10.1111/ectj.12097">Chernozhukov
+et al. (2018)</a> for the general approach.</p>
+<p>For a fixed rule, the conditional bias of the estimated contribution
+at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
+given the training observations, is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>p</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo stretchy="false" form="prefix">{</mo><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>μ</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>a</mi><mo>=</mo><mi>d</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{\widehat p_a(x)-p_a(x)}{\widehat p_a(x)}
+\{u_a(x)-\mu_a(x)\},\qquad a=d(x).</annotation></semantics></math></p>
+<p>For example, sufficient rate conditions with a fixed number of folds
+of comparable sizes, bounded conditional outcome variances and
+assignment probabilities bounded away from zero, including their
+estimates, are consistency of both nuisance estimates in mean square
+and</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">∥</mo><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo>−</mo><msub><mi>p</mi><mi>a</mi></msub><msub><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="postfix">∥</mo><msub><mi>u</mi><mi>a</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>a</mi></msub><msub><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msub><mo>=</mo><msub><mi>o</mi><mi>p</mi></msub><mo stretchy="false" form="prefix">(</mo><msubsup><mi>n</mi><mi>S</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\|\widehat p_a-p_a\|_2\,\|u_a-\mu_a\|_2=o_p(n_S^{-1/2})</annotation></semantics></math></p>
+<p>for each treatment and fold. Here the norm is the root mean squared
+error over the subgroup covariate distribution. With known probabilities
+the bias term vanishes. Cross-fitting alone does not ensure the required
+rates.</p>
+</div>
+<div id="balancing-weights-and-the-choice-of-target" class="section level2">
+<h2>Balancing weights and the choice of target</h2>
+<p>In the earlier example we computed the target weights from the
+observed frequencies of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+to give the three covariate values equal mass. For this target we can
+condition on the evaluation covariates and treatment assignments. We
+estimate the mean of the conditional treatment effects over the observed
+target distribution. We use the same random seed as in the <a href="#value-balance">point estimate</a> to retain the folds for fitting
+and tuning the outcome regression. Thus the point estimate is unchanged
+when we request a conditional interval.</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">595</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" tabindex="-1"></a>equal.gain <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(y.obs, a.obs, <span class="at">rule =</span> fit, <span class="at">newx =</span> x.obs,</span>
+<span id="cb37-3"><a href="#cb37-3" tabindex="-1"></a>                           <span class="at">weights =</span> balance, <span class="at">target.weights =</span> target,</span>
+<span id="cb37-4"><a href="#cb37-4" tabindex="-1"></a>                           <span class="at">outcome.mean =</span> outcome.model, <span class="at">comparator =</span> <span class="dv">0</span>,</span>
+<span id="cb37-5"><a href="#cb37-5" tabindex="-1"></a>                           <span class="at">inference =</span> <span class="st">&quot;conditional&quot;</span>)</span>
+<span id="cb37-6"><a href="#cb37-6" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">gain =</span> equal.gain<span class="sc">$</span>estimate, equal.gain<span class="sc">$</span>conf.int), <span class="dv">3</span>)</span></code></pre></div>
+<pre><code>##  gain lower upper
+## 1.304 1.203 1.406</code></pre>
+<p>For the study population we give each patient equal target mass.
+Within each treatment we weight patients with covariate value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+by the number of patients with that value divided by the number
+receiving the treatment at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
+In repeated samples the proportions at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>,
+0 and 1 now vary. The population interval accounts for this additional
+source of variation.</p>
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a>study.weights <span class="ot">&lt;-</span> <span class="cf">function</span>(x, trt) {</span>
+<span id="cb39-2"><a href="#cb39-2" tabindex="-1"></a>    n.x <span class="ot">&lt;-</span> <span class="fu">ave</span>(<span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(x)), x[, <span class="dv">1</span>], <span class="at">FUN =</span> sum)</span>
+<span id="cb39-3"><a href="#cb39-3" tabindex="-1"></a>    n.x <span class="sc">*</span> <span class="fu">balance</span>(x, trt)</span>
+<span id="cb39-4"><a href="#cb39-4" tabindex="-1"></a>}</span>
+<span id="cb39-5"><a href="#cb39-5" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">595</span>)</span>
+<span id="cb39-6"><a href="#cb39-6" tabindex="-1"></a>study.gain <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(y.obs, a.obs, <span class="at">rule =</span> fit, <span class="at">newx =</span> x.obs,</span>
+<span id="cb39-7"><a href="#cb39-7" tabindex="-1"></a>                           <span class="at">weights =</span> study.weights, <span class="at">outcome.mean =</span> outcome.model,</span>
+<span id="cb39-8"><a href="#cb39-8" tabindex="-1"></a>                           <span class="at">comparator =</span> <span class="dv">0</span>, <span class="at">inference =</span> <span class="st">&quot;population&quot;</span>)</span>
+<span id="cb39-9"><a href="#cb39-9" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">gain =</span> study.gain<span class="sc">$</span>estimate, study.gain<span class="sc">$</span>conf.int), <span class="dv">3</span>)</span></code></pre></div>
+<pre><code>##  gain lower upper
+## 0.879 0.786 0.972</code></pre>
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="fu">round</span>(study.gain<span class="sc">$</span>variance.components, <span class="dv">5</span>)</span></code></pre></div>
+<pre><code>##   residual covariates
+##    0.00138    0.00086</code></pre>
+<p>The two population gains are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">4/3</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.9</mn><annotation encoding="application/x-tex">0.9</annotation></semantics></math>,
+respectively. The change in the point estimate reflects the different
+weights assigned to the three values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>.
+For a population with covariate density proportional to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">b(x)</annotation></semantics></math>
+times the study density, we supply the values of a prespecified function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+in <code>target.weights</code> and balancing weights for that
+population. This formula assumes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+is fixed. If we estimate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+from the evaluation sample, changes in the estimated function can affect
+the variance. We omit the population interval when the weight function
+returns the target weights.</p>
+</div>
+<div id="variance-of-the-augmented-estimator-with-balancing-weights" class="section level2">
+<h2>Variance of the augmented estimator with balancing weights</h2>
+<p>For a single rule, let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>i</mi></msub><mo>=</mo><msub><mi>u</mi><msub><mi>d</mi><mi>i</mi></msub></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m_i=u_{d_i}(X_i)</annotation></semantics></math>
+and let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math>
+be the coefficient of the observed residual in the <a href="#value-balance">augmented estimator</a>. Thus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>=</mo><msub><mi>Q</mi><mi>a</mi></msub><msub><mi>w</mi><mi>i</mi></msub><mi>/</mi><msub><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><msub><mi>G</mi><mi>a</mi></msub></mrow></msub><msub><mi>w</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r_i=Q_a w_i/\sum_{j\in G_a}w_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>∈</mo><msub><mi>G</mi><mi>a</mi></msub></mrow><annotation encoding="application/x-tex">i\in G_a</annotation></semantics></math>
+and zero otherwise. For two rules we take the difference in their
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>i</mi></msub><annotation encoding="application/x-tex">m_i</annotation></semantics></math>
+and the difference in their
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math>
+before computing either variance component. This accounts for patients
+who contribute to both estimates.</p>
+<p>Write
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>θ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\widehat\theta</annotation></semantics></math>
+for the estimated value or difference in values and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub><mo>=</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>u</mi><msub><mi>A</mi><mi>i</mi></msub></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e_i=Y_i-u_{A_i}(X_i)</annotation></semantics></math>.
+The variance estimates are</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>r</mi><mi>i</mi><mn>2</mn></msubsup><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>=</mo><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></msub><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>q</mi><mi>i</mi><mn>2</mn></msubsup><mo stretchy="false" form="prefix">(</mo><msub><mi>m</mi><mi>i</mi></msub><mo>−</mo><mover><mi>θ</mi><mo accent="true">̂</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\widehat V_{\mathrm{conditional}}=\sum_i r_i^2 e_i^2,\qquad
+\widehat V_{\mathrm{population}}=\widehat V_{\mathrm{conditional}}
++\sum_i q_i^2(m_i-\widehat\theta)^2.</annotation></semantics></math></p>
+<p>The first term estimates the variability in the observed outcomes
+given the covariates and assignments. The second estimates the
+variability due to sampling the covariates for a fixed target weight
+function. <a href="https://arxiv.org/pdf/1604.07125#page=14">Athey,
+Imbens and Wager (2018, Corollary 6)</a> use squared weighted residuals
+for a treatment comparison under a particular balancing procedure. With
+user-supplied weights the following conditions require separate
+consideration.</p>
+<p>For a single rule let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>a</mi></mrow></msub><mo>=</mo><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>μ</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\delta_{ia}=u_a(X_i)-\mu_a(X_i)</annotation></semantics></math>.
+The error due to imbalance in the outcome prediction errors is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>q</mi><mi>i</mi></msub><msub><mi>δ</mi><mrow><mi>i</mi><mo>,</mo><msub><mi>d</mi><mi>i</mi></msub></mrow></msub><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>r</mi><mi>i</mi></msub><msub><mi>δ</mi><mrow><mi>i</mi><mo>,</mo><msub><mi>A</mi><mi>i</mi></msub></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">\sum_i q_i\delta_{i,d_i}-\sum_i r_i\delta_{i,A_i}.</annotation></semantics></math></p>
+<p>We require this term to be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>o</mi><mi>p</mi></msub><mo stretchy="false" form="prefix">(</mo><msubsup><mi>n</mi><mi>S</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">o_p(n_S^{-1/2})</annotation></semantics></math>
+for each rule. We also require consistency of the outcome predictions in
+mean square under the squared residual weights and, for the population
+interval, under the squared target weights. For example, the former
+requires
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>S</mi></msub><msub><mo>∑</mo><mi>i</mi></msub><msubsup><mi>r</mi><mi>i</mi><mn>2</mn></msubsup><msubsup><mi>δ</mi><mrow><mi>i</mi><mo>,</mo><msub><mi>A</mi><mi>i</mi></msub></mrow><mn>2</mn></msubsup><mo>=</mo><msub><mi>o</mi><mi>p</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">n_S\sum_i r_i^2\delta_{i,A_i}^2=o_p(1)</annotation></semantics></math>.
+Prediction errors may vary across folds even among patients with
+identical covariates.</p>
+<p>Sufficient conditions for the residual term include bounded
+conditional fourth moments,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><msub><mi>n</mi><mi>S</mi></msub></msqrt><msub><mrow><mi>max</mi><mo>⁡</mo></mrow><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo><msub><mi>r</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo><mo>=</mo><msub><mi>o</mi><mi>p</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sqrt{n_S}\max_i|r_i|=o_p(1)</annotation></semantics></math>
+and convergence of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>S</mi></msub><msub><mo>∑</mo><mi>i</mi></msub><msubsup><mi>r</mi><mi>i</mi><mn>2</mn></msubsup><mrow><mi>Var</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>X</mi><mi>i</mi></msub><mo>,</mo><msub><mi>A</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">n_S\sum_i r_i^2\operatorname{Var}(Y_i\mid X_i,A_i)</annotation></semantics></math>
+to a finite positive constant. For population inference we also assume a
+bounded, nonnegative target weight function with positive mean in the
+subgroup. The function omits the interval if only one patient
+contributes positive agreement weight for a recommendation with positive
+target mass. A small effective sample size or marked imbalance within a
+recommendation group can indicate poor performance of the interval.
+Agreement of selected covariate means alone cannot establish the
+required bound on prediction error imbalance.</p>
+</div>
+</div>
+<div id="internal-validation" class="section level1">
+<h1>Internal validation</h1>
+<div id="value-crossfit" class="section level2">
+<h2>Value of cross-fitted rules</h2>
+<p>In <code>crossfit.subgroup()</code> the rule used for patient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is estimated without the fold containing that patient. The training
+samples differ across folds. We average the contributions for the
+omitted observations, giving each rule weight proportional to the number
+of patients in its evaluation fold. With a subgroup restriction these
+counts refer to subgroup members. <a href="https://doi.org/10.1515/ijb-2020-0128">Montoya et al. (2023,
+Section 2.2)</a> distinguish this target from the value of the rule
+estimated on all the observations.</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">592</span>)</span>
+<span id="cb43-2"><a href="#cb43-2" tabindex="-1"></a>cv.rule <span class="ot">&lt;-</span> <span class="fu">crossfit.subgroup</span>(fit, <span class="at">nfolds =</span> <span class="dv">3</span>)</span>
+<span id="cb43-3"><a href="#cb43-3" tabindex="-1"></a>cv.gain <span class="ot">&lt;-</span> <span class="fu">policy.value</span>(train<span class="sc">$</span>y, train<span class="sc">$</span>a, cv.rule, <span class="at">pi.x =</span> <span class="fl">0.5</span>,</span>
+<span id="cb43-4"><a href="#cb43-4" tabindex="-1"></a>                        <span class="at">outcome.mean =</span> outcome.model, <span class="at">comparator =</span> <span class="dv">0</span>,</span>
+<span id="cb43-5"><a href="#cb43-5" tabindex="-1"></a>                        <span class="at">newx =</span> train<span class="sc">$</span>x)</span>
+<span id="cb43-6"><a href="#cb43-6" tabindex="-1"></a><span class="fu">round</span>(cv.gain<span class="sc">$</span>estimate, <span class="dv">2</span>)</span></code></pre></div>
+<pre><code>## [1] 1.34</code></pre>
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" tabindex="-1"></a>cv.gain<span class="sc">$</span>interval.unavailable</span></code></pre></div>
+<pre><code>## [1] &quot;cross-fitted rule&quot;</code></pre>
+<p>Passing the complete <code>crossfit.subgroup()</code> result
+preserves the fold assignments for estimating treatment probabilities
+and outcome means. The training samples overlap across folds.
+Consequently, the standard error for a fixed rule evaluated on
+independent observations does not apply. When the recommendations are
+supplied as a vector, <code>policy.value()</code> cannot determine which
+observations were used to estimate the rule. For recommendations
+estimated using the evaluation sample, <code>conf.level = NULL</code>
+omits the interval.</p>
+</div>
+<div id="validation" class="section level2">
+<h2>Repeated sample splitting and bootstrap bias correction</h2>
+<p>When we use the same outcomes to identify subgroups and estimate
+treatment effects within them, the estimated benefit can be optimistic.
+The component <code>fit$subgroup.trt.effects</code> uses the training
+sample. With <code>crossfit.subgroup(fit)</code> we obtain a score and
+recommendation for each patient from a rule fitted without that
+patient’s fold. Within each training sample we estimate the nuisance
+functions, select the tuning parameters for the benefit score and
+estimate the cutoff. Cross-fitting the <a href="methods.html#augmentation-model">nuisance functions</a> alone
+leaves the patient’s outcome in the estimation of the benefit score.</p>
+<p>The function <code>validate.subgroup()</code> assesses subgroup
+estimates after refitting the rule.</p>
+<ul>
+<li>With <code>method = &quot;training_test_replication&quot;</code> we repeatedly
+fit the rule in a training sample and estimate subgroup effects in the
+remaining observations. The rule can change from split to split, and
+each fit uses fewer observations than the full sample fit.</li>
+<li>With <code>method = &quot;boot_bias_correction&quot;</code> we fit the rule in
+each bootstrap sample. We estimate optimism by subtracting the estimate
+in the original sample from that in the bootstrap sample for the same
+refitted rule. We subtract the average optimism from the original
+estimate. See <a href="https://pubmed.ncbi.nlm.nih.gov/8668867/">Harrell, Lee and Mark
+(1996)</a> and <a href="https://doi.org/10.18637/jss.v098.i05">Huling
+and Yu (2021)</a>.</li>
+</ul>
+<p>The training sample determines the cutoff in each replication. With
+propensity scores we retain the original analysis weights for the
+evaluation observations. With balancing weights,
+<code>validate.subgroup()</code> requires a weight function. For
+repeated sample splitting we compute the weights separately in the
+training and test samples. For bootstrap correction we recompute the
+weights in each bootstrap sample and retain the original weights for the
+original sample. Likewise, <code>crossfit.subgroup()</code> calls the
+weight function once per outer training sample. It returns predictions
+of the score and recommendation for the omitted patients. Evaluation
+with balancing weights in <code>policy.value()</code> requires a fixed
+rule.</p>
+<p>The component <code>valid.replicates</code> gives the number of
+usable estimates for each subgroup effect. The standard deviations
+across replications describe variation with resampling. They do not
+provide confidence intervals for the value of the fitted rule.</p>
+<p>In the trial each replication uses a new training sample to estimate
+a rule. We report the numbers of usable estimates since, for example, a
+rule may recommend the same treatment to all patients in a test sample.
+We use a small number of replications here to illustrate the
+calculation.</p>
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">315</span>)</span>
+<span id="cb47-2"><a href="#cb47-2" tabindex="-1"></a>split.fit <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(fit, <span class="at">method =</span> <span class="st">&quot;training_test_replication&quot;</span>,</span>
+<span id="cb47-3"><a href="#cb47-3" tabindex="-1"></a>                               <span class="at">train.fraction =</span> <span class="fl">0.75</span>, <span class="at">B =</span> <span class="dv">10</span>)</span>
+<span id="cb47-4"><a href="#cb47-4" tabindex="-1"></a>boot.fit <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(fit, <span class="at">method =</span> <span class="st">&quot;boot_bias_correction&quot;</span>, <span class="at">B =</span> <span class="dv">10</span>)</span>
+<span id="cb47-5"><a href="#cb47-5" tabindex="-1"></a>split.fit<span class="sc">$</span>valid.replicates</span></code></pre></div>
+<pre><code>## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
+##                                         10
+## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##                                         10</code></pre>
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" tabindex="-1"></a>boot.fit<span class="sc">$</span>valid.replicates</span></code></pre></div>
+<pre><code>## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
+##                                         10
+## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
+##                                         10</code></pre>
+<p><a href="methods.html#index">Methods for subgroup identification and
+treatment selection</a></p>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+
+</body>
+</html>

@@ -18,13 +18,14 @@
 #' a generalized additive model (\code{"gam"}), boosted trees
 #' (\code{"xgboost"}) or a user-specified fitting function.
 #' @param learner.args Named list of controls for \code{"gam"} or
-#' \code{"xgboost"}, e.g., \code{list(k = 4)} or
-#' \code{list(nrounds = 50, max_depth = 2)}. See
+#' \code{"xgboost"}, e.g., \code{list(k = 4, linear = 1)} or
+#' \code{list(nrounds = c(25, 50, 100), nfolds = 3)}. See
 #' \code{\link{fit.nuisance}} for the available controls and the
 #' interface for user-specified models.
 #' @param foldid.crossfit Optional fold label for each observation. These labels
 #' determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
-#' The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.
+#' For tuning within each training sample, use \code{cv.glmnet.args$foldid}
+#' for penalized regression or \code{learner.args$foldid} for XGBoost.
 #' @param crossfit If \code{TRUE}, fit the model without each fold in turn
 #' and predict for the omitted observations.
 #' @param nfolds.crossfit Number of folds for cross-fitting, at least two.
@@ -165,13 +166,14 @@ augmentation_values <- function(fun, x, y, trt, pi.x, match.id, newx = NULL, by.
 #' a generalized additive model (\code{"gam"}), boosted trees
 #' (\code{"xgboost"}) or a user-specified fitting function.
 #' @param learner.args Named list of controls for \code{"gam"} or
-#' \code{"xgboost"}, e.g., \code{list(k = 4)} or
-#' \code{list(nrounds = 50, max_depth = 2)}. See
+#' \code{"xgboost"}, e.g., \code{list(k = 4, linear = 1)} or
+#' \code{list(nrounds = c(25, 50, 100), nfolds = 3)}. See
 #' \code{\link{fit.nuisance}} for the available controls and the
 #' interface for user-specified models.
 #' @param foldid.crossfit Optional fold label for each observation. These labels
 #' determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
-#' The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.
+#' For tuning within each training sample, use \code{cv.glmnet.args$foldid}
+#' for penalized regression or \code{learner.args$foldid} for XGBoost.
 #' @param crossfit If \code{TRUE}, fit the model without each fold in turn
 #' and predict for the omitted observations.
 #' @param nfolds.crossfit Number of folds for cross-fitting, at least two.

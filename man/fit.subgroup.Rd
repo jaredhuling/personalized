@@ -430,6 +430,12 @@ See \link{personalized_methods} for a guide to the available methods
 and \code{vignette("methods", package = "personalized")} for their
 mathematical details and interpretation.
 }
+\section{Worked example}{
+
+Estimation and evaluation in a randomized trial.
+\code{vignette("usage_of_the_personalized_package", package = "personalized")}.
+}
+
 \examples{
 library(personalized)
 

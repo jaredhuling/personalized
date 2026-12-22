@@ -66,6 +66,7 @@ Chen PY and Tsiatis AA (2001), for background on differences in
 restricted mean lifetimes. \doi{10.1111/j.0006-341X.2001.01030.x}.
 }
 \seealso{
-\code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models which generate
-benefit scores.
+\code{\link{fit.subgroup}} for estimation of benefit scores and
+\code{\link{subgroup.compare}} for differences in a fixed treatment
+contrast across prespecified subgroups.
 }

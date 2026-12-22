@@ -130,6 +130,12 @@ cross-products of the weighted residuals for each pair of contrasts.
 Population inference also includes cross-products of the centered,
 target-weighted differences in predicted outcomes.
 }
+\section{Worked example}{
+
+Comparisons of several rules in a common evaluation sample.
+\code{vignette("treatment_rule_evaluation", package = "personalized")}.
+}
+
 \examples{
 a <- rep(0:1, 6)
 x <- rep(-1:1, each = 4)
@@ -148,5 +154,6 @@ Bonferroni's method.
 \url{https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm}.
 }
 \seealso{
-\code{\link{policy.value}}, \code{\link{fit.nuisance}}
+\code{\link{policy.value}}, \code{\link{fit.nuisance}} and
+\code{\link{subgroup.compare}} for comparisons across subgroups.
 }

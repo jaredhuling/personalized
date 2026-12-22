@@ -138,7 +138,12 @@ nuisance_model <- function(object, spec, x, trt, y, match.id, train) {
     }
     if (is.character(spec$learner)) {
         group <- match(a, object$trts)
-        return(fit_nuisance_models(spec, object$family, z, group, if (outcome) response))
+        if (!is.null(spec$args$foldid)) {
+            if (length(spec$args$foldid) != nrow(x)) stop("XGBoost foldid must cover the input sample")
+            spec$args$foldid <- spec$args$foldid[train]
+        }
+        return(fit_nuisance_models(spec, object$family, z, group, if (outcome) response,
+                                   id, object$trts))
     }
     if (is.function(spec$learner)) {
         inputs <- list(x = z, trt = a)
@@ -244,6 +249,8 @@ nuisance_training <- function(spec, x, trt, y, match.id) {
     if (!spec$crossfit) {
         object$model <- nuisance_model(object, spec, x, trt, y, match.id, seq_len(n))
         object$training <- nuisance_predict(object, x)
+        if (inherits(object$model, "nuisance_models") && !is.null(object$model$tuning))
+            object$tuning <- list(full = object$model$tuning)
         return(object)
     }
     if (is.null(match.id)) match.id <- spec$groups
@@ -257,6 +264,8 @@ nuisance_training <- function(spec, x, trt, y, match.id) {
         train <- setdiff(seq_len(n), test)
         object$model <- nuisance_model(object, spec, x, trt, y, match.id, train)
         object$training[test, ] <- nuisance_predict(object, x[test, , drop = FALSE])
+        if (inherits(object$model, "nuisance_models") && !is.null(object$model$tuning))
+            object$tuning$folds[[j]] <- object$model$tuning
     }
     object$model <- NULL
     object
@@ -266,6 +275,8 @@ complete_nuisance <- function(object, fun, x, trt, y, match.id) {
     if (!is.null(object) && is.null(object$model)) {
         object$model <- nuisance_model(object, attr(fun, "nuisance"), x, trt, y,
                                        match.id, seq_len(nrow(x)))
+        if (inherits(object$model, "nuisance_models") && !is.null(object$model$tuning))
+            object$tuning$full <- object$model$tuning
     }
     object
 }
@@ -295,7 +306,8 @@ nuisance_values <- function(spec, x, trt, y, match.id, newx) {
 #' outcome model. For binary factors we code the second level
 #' as 1. Propensity score models use only \code{x} and \code{trt}.
 #' @param match.id Optional identifier for each matched set. Members of each
-#' set remain together during cross-fitting and tuning with the default learner.
+#' set remain together during cross-fitting and during tuning of penalized
+#' regression and XGBoost models.
 #' @param object A fitted nuisance model.
 #' @param newx Matrix of new covariates in training order. Omit to obtain
 #' the predictions used for estimation on the training sample.
@@ -338,15 +350,36 @@ nuisance_values <- function(spec, x, trt, y, match.id, newx) {
 #' minimum 3) and \code{select} (default \code{TRUE}) for an additional
 #' penalty on the null space of each smooth. Within each training sample,
 #' a covariate with fewer than \code{k} distinct values enters linearly.
-#' Constant covariates are omitted.
+#' To include specific covariates as linear terms, supply their names or
+#' column indices in \code{learner.args$linear}. For example,
+#' \code{list(linear = c("age", "dose"))} specifies linear associations
+#' for age and dose. Constant covariates are omitted.
 #'
-#' For \code{"xgboost"}, \code{\link[xgboost]{xgb.train}} fits trees with
-#' a fixed number of boosting iterations. The controls and defaults are
+#' For \code{"xgboost"}, \code{\link[xgboost]{xgb.train}} fits boosted trees.
+#' The controls and defaults are
 #' \code{nrounds = 100}, \code{max_depth = 3}, \code{eta = 0.05},
 #' \code{min_child_weight = 1}, \code{subsample = 1},
 #' \code{colsample_bytree = 1}, \code{lambda = 1}, \code{alpha = 0}
 #' and \code{nthread = 1}. These settings apply to the nuisance model
 #' alone. The outcome family or number of treatments determines the loss.
+#'
+#' A single \code{nrounds} fixes the number of boosting iterations.
+#' A vector of distinct positive integers specifies the candidates for
+#' cross-validation, e.g., \code{list(nrounds = c(25, 50, 100), nfolds = 3)}.
+#' The default is five tuning folds, limited by the number of independent
+#' units. Alternatively, supply \code{foldid} in \code{learner.args} with
+#' one entry per observation. Within each training sample we use only the
+#' corresponding entries. Each model requires at least two tuning folds.
+#' Each inner training sample must contain all classes for classification
+#' and at least one positive count for Poisson regression.
+#'
+#' We minimize the average validation loss over observations, using squared
+#' error for Gaussian outcomes and negative log likelihood for the other
+#' families, omitting terms independent of the prediction. Ties favor
+#' fewer iterations. We select the number of iterations separately for
+#' each treatment-specific outcome regression and refit each model to
+#' its training sample. The omitted cross-fitting fold has no role in
+#' this selection.
 #'
 #' Both learners use dense matrices. If all patients receiving a treatment
 #' in a training sample have the same outcome, its observed value estimates
@@ -367,7 +400,12 @@ nuisance_values <- function(spec, x, trt, y, match.id, newx) {
 #' with the treatment levels \code{trts}, \code{role}, \code{family},
 #' \code{scale}, cross-fitting assignments \code{foldid} (or \code{NULL}),
 #' training predictions \code{training} on the specified scale and the
-#' full training fit \code{model}. \code{predict()} returns a matrix with
+#' full training fit \code{model}. With XGBoost tuning, \code{tuning$full}
+#' gives the model label, candidate counts, validation losses and selected
+#' counts for the full training fit. With cross-fitting,
+#' \code{tuning$folds[[j]]} gives the corresponding results with fold
+#' \code{j} excluded. Constant outcomes require no tuning.
+#' \code{predict()} returns a matrix with
 #' one row per patient and one named column per treatment.
 #' @references Chernozhukov et al. (2018), Section 3, for cross-fitting.
 #' \doi{10.1111/ectj.12097}.
@@ -381,6 +419,9 @@ nuisance_values <- function(spec, x, trt, y, match.id, newx) {
 #'
 #' Chen T and Guestrin C (2016). XGBoost: A scalable tree boosting system.
 #' \doi{10.1145/2939672.2939785}.
+#' @section Worked example:
+#' Cross-fitting, tuning and prediction for new patients.
+#' \code{vignette("efficiency_augmentation_personalized", package = "personalized")}.
 #' @seealso \code{\link{fit.subgroup}}, \code{\link{crossfit.subgroup}},
 #' \code{\link{treatment.effects}} and
 #' \code{\link{policy.value}}.

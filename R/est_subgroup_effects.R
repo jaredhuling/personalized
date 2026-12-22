@@ -29,8 +29,9 @@
 #' @param larger.outcome.better Set to \code{FALSE} if smaller outcomes are preferable.
 #' @param reference.trt Reference treatment for the scores. The default is
 #' the first observed factor level or the smallest sorted value.
-#' @seealso \code{\link[personalized]{fit.subgroup}} for function which fits subgroup identification models which generate
-#' benefit scores.
+#' @seealso \code{\link{fit.subgroup}} for estimation of benefit scores and
+#' \code{\link{subgroup.compare}} for differences in a fixed treatment
+#' contrast across prespecified subgroups.
 #' @importFrom stats median weighted.mean poisson
 #' @param weights Optional analysis weights, overriding inverse probabilities.
 #' @param tau Common restricted mean survival horizon. The default is the minimum

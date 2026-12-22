@@ -1,97 +1,89 @@
-## ----loadpkg, message=FALSE, warning=FALSE, echo=FALSE------------------------
+## ----options, message=FALSE---------------------------------------------------
 library(personalized)
+trees <- score.options(n.trts = 2, model = "xgboost")
+trees[c("loss", "id", "correction")]
 
-## ----sim_data_1, message = FALSE, warning = FALSE-----------------------------
-library(personalized)
 
-set.seed(1)
-n.obs  <- 500
-n.vars <- 10
-x <- matrix(rnorm(n.obs * n.vars, sd = 1), n.obs, n.vars)
+## ----data---------------------------------------------------------------------
+trial <- function(n) {
+    x <- cbind(first = rnorm(n), second = rnorm(n))
+    a <- rbinom(n, 1, 0.5)
+    delta <- 0.5 + 2*x[, 1]*x[, 2]
+    y <- 3 + rowSums(x) + (a - 0.5)*delta + rnorm(n)
+    list(x = x, y = y, a = a, delta = delta)
+}
+set.seed(431)
+train <- trial(1200)
+test <- trial(2000)
+assignment <- create.propensity.function(probabilities = 0.5)
+outcome <- create.augmentation.function("gaussian", nfolds.crossfit = 3,
+                                         cv.glmnet.args = list(nfolds = 3))
 
-# simulate non-randomized treatment
-xbetat   <- 0.5 + 0.25 * x[,1] - 0.25 * x[,5]
-trt.prob <- exp(xbetat) / (1 + exp(xbetat))
-trt      <- rbinom(n.obs, 1, prob = trt.prob)
 
-# simulate delta (CATE) as a complex function of the covariates
-delta <- 2*(0.25 + x[,1] * x[,2] - x[,3] ^ {-2} * (x[,3] > 0.35) + 
-                (x[,1] < x[,3]) - (x[,1] < x[,2]))
+## ----linear-------------------------------------------------------------------
+linear <- fit.subgroup(train$x, train$y, train$a, propensity.func = assignment,
+                       augment.func = outcome, loss = "squared",
+                       model = "linear", penalty = "lasso", nfolds = 3)
 
-# simulate main effects g(X)
-xbeta <- x[,1] + x[,2] + x[,4] - 0.2 * x[,4]^2 + x[,5] + 0.2 * x[,9] ^ 2
-xbeta <- xbeta + delta * (2 * trt - 1) * 0.5
 
-# simulate continuous outcomes
-y <- drop(xbeta) + rnorm(n.obs)
+## ----boosted------------------------------------------------------------------
+params <- list(max_depth = 3, eta = 0.05, nthread = 1)
+boosted <- fit.subgroup(train$x, train$y, train$a, propensity.func = assignment,
+                        augment.func = outcome, loss = "squared",
+                        model = "xgboost", params = params, nfold = 3,
+                        nrounds = 200, early_stopping_rounds = 15, verbose = 0)
+boosted$best.iter
 
-## -----------------------------------------------------------------------------
-# arguments can be passed to cv.glmnet via `cv.glmnet.args`.
-# normally we would set the number of crossfit folds and internal folds to be larger, 
-# but have reduced it to make computation time shorter
-prop.func <- create.propensity.function(crossfit = TRUE,
-                                        nfolds.crossfit = 4,
-                                        cv.glmnet.args = list(type.measure = "auc", nfolds = 3))
 
-## -----------------------------------------------------------------------------
-aug.func <- create.augmentation.function(family = "gaussian",
-                                         crossfit = TRUE,
-                                         nfolds.crossfit = 4,
-                                         cv.glmnet.args = list(type.measure = "mse", nfolds = 3))
+## ----contrasts, fig.alt="The true treatment effect decreases with the first marker when the second equals minus one and increases when the second equals one."----
+grid <- expand.grid(first = seq(-1.8, 1.8, length.out = 101), second = c(-1, 1))
+contrast <- function(fit) treatment.effects(fit, newx = as.matrix(grid))$delta
+curves <- rbind(data.frame(grid, model = "Linear", effect = contrast(linear)),
+                data.frame(grid, model = "Boosted trees", effect = contrast(boosted)))
+ggplot(curves, aes(first, effect)) +
+    geom_hline(yintercept = 0, colour = "grey70") +
+    geom_line(aes(colour = model), linewidth = 0.9) +
+    geom_line(data = grid, aes(y = 0.5 + 2*first*second), linetype = 2) +
+    facet_wrap(~ second, labeller = label_both) +
+    scale_colour_manual(values = c("Boosted trees" = "#0072B2", Linear = "#C54D00")) +
+    labs(x = "First marker", y = "Mean difference", colour = NULL) +
+    theme_bw() + theme(legend.position = "bottom")
 
-## -----------------------------------------------------------------------------
-subgrp.model.linear <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             augment.func = aug.func,
-                             loss   = "sq_loss_lasso",
-                             nfolds = 3)    # option for cv.glmnet (for ITR estimation)
 
-summary(subgrp.model.linear)
+## ----error--------------------------------------------------------------------
+performance <- function(fit) {
+    difference <- treatment.effects(fit, newx = test$x)$delta
+    rule <- predict(fit, test$x, type = "trt.group")
+    wrong <- rule != as.integer(test$delta > 0)
+    c(rmse = sqrt(mean((difference - test$delta)^2)),
+      error = mean(wrong), loss = mean(abs(test$delta)*wrong))
+}
+round(rbind(linear = performance(linear), trees = performance(boosted)), 3)
 
-## -----------------------------------------------------------------------------
 
-## xgboost tuning parameters to use:
-param <- list(max_depth = 5, eta = 0.01, nthread = 1, 
-              booster = "gbtree", subsample = 0.623, colsample_bytree = 1)
+## ----comparison---------------------------------------------------------------
+reg <- fit.nuisance(outcome, train$x, train$a, train$y)
+rules <- list(treat.all = 1, linear = linear, trees = boosted)
+comparison <- policy.compare(test$y, test$a, rules, reference = "treat.all",
+                             newx = test$x, pi.x = 0.5, outcome.mean = reg)
+comparison$comparisons
 
-subgrp.model.xgb <- fit.subgroup(x = x, y = y,
-                        trt = trt,
-                        propensity.func = prop.func,
-                        augment.func = aug.func,
-                        ## specify xgboost via the 'loss' argument
-                        loss   = "sq_loss_xgboost",
-                        nfold = 3,
-                        params = param, verbose = 0,
-                        nrounds = 5000, early_stopping_rounds = 50)
 
-subgrp.model.xgb
+## ----logistic-trees-----------------------------------------------------------
+set.seed(413)
+event <- as.integer(train$y > 3)
+binary <- fit.subgroup(train$x, event, train$a, propensity.func = assignment,
+                       loss = "logistic", model = "xgboost", augment.func = TRUE,
+                       params = params, nfold = 3, nrounds = 50,
+                       early_stopping_rounds = 5, verbose = 0)
+head(treatment.effects(binary, newx = test$x)$delta)
 
-## ----eval=FALSE---------------------------------------------------------------
-#  valmod.lin <- validate.subgroup(subgrp.model.linear, B = 100,
-#                              method = "training_test",
-#                              train.fraction = 0.75)
-#  valmod.lin
 
-## ----eval=FALSE---------------------------------------------------------------
-#  valmod.xgb <- validate.subgroup(subgrp.model.xgb, B = 100,
-#                                  method = "training_test",
-#                                  train.fraction = 0.75)
-#  valmod.xgb
-
-## ---- fig.height=10-----------------------------------------------------------
-
-## RMSE (note: this is still on the in-sample data so
-## out-of-sample RMSE is preferred to evaluate methods)
-
-sqrt(mean((delta - treatment.effects(subgrp.model.linear)$delta) ^ 2))
-sqrt(mean((delta - treatment.effects(subgrp.model.xgb)$delta) ^ 2))
-
-par(mfrow = c(2,1))
-plot(delta ~ treatment.effects(subgrp.model.linear)$delta,
-     ylab = "True CATE", xlab = "Estimated Linear CATE")
-abline(a=0,b=1,col="blue")
-plot(delta ~ treatment.effects(subgrp.model.xgb)$delta,
-     ylab = "True CATE", xlab = "CATE via xgboost") 
-abline(a=0,b=1,col="blue")
-
+## ----count-trees--------------------------------------------------------------
+log.mean <- 0.25 + (2*train$a - 1)*tanh(train$x[, 1]*train$x[, 2])
+count <- rpois(length(log.mean), exp(log.mean))
+poisson <- fit.subgroup(train$x, count, train$a, propensity.func = assignment,
+                        loss = "poisson", model = "xgboost", augment.func = TRUE,
+                        params = params, nfold = 3, nrounds = 50,
+                        early_stopping_rounds = 5, verbose = 0)
+head(treatment.effects(poisson, newx = test$x)$delta)

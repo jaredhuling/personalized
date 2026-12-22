@@ -56,6 +56,12 @@ The predictions correspond to different rules across folds. Supplying
 the complete object to \code{\link{policy.value}} gives a point estimate
 based on the predictions for the omitted observations.
 }
+\section{Worked example}{
+
+Value of rules estimated on complementary folds.
+\code{vignette("treatment_rule_evaluation", package = "personalized")}.
+}
+
 \examples{
 set.seed(16)
 x <- matrix(rnorm(360), 120, 3)

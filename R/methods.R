@@ -114,8 +114,11 @@
 #' @section Interpretation and evaluation:
 #' Use \code{\link{predict.subgroup_fitted}} to obtain recommendations and
 #' \code{\link{treatment.effects}} to convert scores to contrasts when
-#' available. \code{\link{subgroup.effects}} compares treatments within
-#' subgroups. \code{\link{summarize.subgroups}} describes the patients in each
+#' available. \code{\link{subgroup.effects}} compares outcomes by treatment
+#' within each recommendation group. \code{\link{subgroup.compare}} estimates
+#' differences in the same treatment effect across prespecified subgroups,
+#' including overlapping subgroups.
+#' \code{\link{summarize.subgroups}} describes the patients in each
 #' subgroup. \code{\link{validate.subgroup}} assesses the fitting procedure by
 #' resampling. \code{\link{policy.value}} estimates the mean outcome under a
 #' fixed rule or compares two rules in a specified target population.

@@ -123,6 +123,12 @@ the current sample. In \code{\link{validate.subgroup}} the training and
 test samples each have their own weights. Cross-fitting the outcome
 regression leaves the weights fixed.
 }
+\section{Worked example}{
+
+Choice of constraints and assessment of weight dispersion.
+\code{vignette("balancing_weights", package = "personalized")}.
+}
+
 \examples{
 if (requireNamespace("WeightIt", quietly = TRUE)) {
     x <- cbind(z = c(0, 0, 1, 0, 1, 1))

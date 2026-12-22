@@ -1,187 +1,149 @@
 ---
-title: "Estimation of Flexible ITRs with xgboost"
+title: "Boosted trees for estimation of benefit scores"
 author: "Jared Huling"
-date: "`r Sys.Date()`"
-output: 
-    rmarkdown::html_vignette:
-        fig_width: 7
-        fig_height: 5
-        toc: true
-        toc_depth: 3
-        number_sections: true
-        self_contained: true
-preamble: >
-    \usepackage{amsmath,amssymb,amsfonts,bm,bbm,amsthm}
-    \usepackage{longtable}
-    \usepackage{booktabs}
-    \usepackage{bbm, bm}
-    \def\bsx {\boldsymbol x}
-    \def\bsX {\boldsymbol X}
-    \def\bsT {\boldsymbol T}
-    \def\bsbeta {\boldsymbol \beta}
-    \def\bsgamma {\boldsymbol \gamma}
-    \def\bsW {\boldsymbol W}
-    \def\bsy {\boldsymbol y}
-    \def\bsY {\boldsymbol Y}
-    \def\bsM {\boldsymbol M}
-    \def\bfx {\mathbf x}
-    \def\bfX {\mathbf X}
-    \def\bfT {\mathbf T}
-    \def\bfW {\mathbf W}
-    \def\bfy {\mathbf y}
-    \def\bfY {\mathbf Y}
-    \def\bfM {\mathbf M}
-    \def\bfU {\mathbf U}
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    math_method: mathml
+    self_contained: true
+    fig_width: 6.5
+    fig_height: 4
 vignette: >
-  %\VignetteIndexEntry{Estimation of Flexible ITRs with xgboost}
+  %\VignetteIndexEntry{Boosted trees for estimation of benefit scores}
   %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
-# Simulation of heterogeneous treatment effects
+Suppose the effect of treatment increases with one marker for patients with high values of a second marker and decreases with it for the remaining patients. A linear score with only main terms in the markers may then have little association with the treatment effect. With a tree, a split on the first marker can depend on the value of the second.
 
-We simulate a study with two treatments in which the conditional average treatment effect (CATE) depends nonlinearly on the covariates. The model includes an interaction between the first two covariates and a threshold effect of the third.
+We use [XGBoost (Chen and Guestrin, 2016)](https://doi.org/10.1145/2939672.2939785) to estimate a benefit score for two treatments. The loss determines the relation of the score to the treatment contrast. The following choices are available with both weighting and A-learning.
 
-```{r loadpkg, message=FALSE, warning=FALSE, echo=FALSE}
+```{r options, message=FALSE}
 library(personalized)
+trees <- score.options(n.trts = 2, model = "xgboost")
+trees[c("loss", "id", "correction")]
 ```
 
-The propensity score $\pi(x)=P(T=1\mid X=x)$ depends on the first and fifth covariates. We assume that larger outcomes are preferable.
+Here `model = "xgboost"` specifies the form of the benefit score. A [boosted tree nuisance model](efficiency_augmentation_personalized.html#learners) can be used for the propensity score or the outcome regression independently of this choice.
 
-```{r sim_data_1, message = FALSE, warning = FALSE}
-library(personalized)
+# Treatment effects involving two markers
 
-set.seed(1)
-n.obs  <- 500
-n.vars <- 10
-x <- matrix(rnorm(n.obs * n.vars, sd = 1), n.obs, n.vars)
+Let $X_1$ and $X_2$ be independent standard normal markers and $A$ a randomized treatment with $P(A=1)=1/2$. The conditional mean under treatment $a$ is
 
-# simulate non-randomized treatment
-xbetat   <- 0.5 + 0.25 * x[,1] - 0.25 * x[,5]
-trt.prob <- exp(xbetat) / (1 + exp(xbetat))
-trt      <- rbinom(n.obs, 1, prob = trt.prob)
+$$\mu_a(x)=3+x_1+x_2+(2a-1)(0.25+x_1 x_2).$$
 
-# simulate delta (CATE) as a complex function of the covariates
-delta <- 2*(0.25 + x[,1] * x[,2] - x[,3] ^ {-2} * (x[,3] > 0.35) + 
-                (x[,1] < x[,3]) - (x[,1] < x[,2]))
+The conditional mean difference is $\Delta(x)=0.5+2x_1x_2$. For a given value $x_2$, the slope of the treatment effect as a function of the first marker is $2x_2$. Averaging over the second marker gives a treatment effect of 0.5 at *every* value of the first marker. The same holds with the roles of the markers reversed.
 
-# simulate main effects g(X)
-xbeta <- x[,1] + x[,2] + x[,4] - 0.2 * x[,4]^2 + x[,5] + 0.2 * x[,9] ^ 2
-xbeta <- xbeta + delta * (2 * trt - 1) * 0.5
-
-# simulate continuous outcomes
-y <- drop(xbeta) + rnorm(n.obs)
-```
-
-
-# Propensity score and outcome models
-
-We use cross-fitting to estimate the propensity score and the common prediction for outcome augmentation. Each model uses four folds for cross-fitting and three folds to select the penalty within each training sample. See `vignette("efficiency_augmentation_personalized", package = "personalized")` for details.
-
-```{r}
-prop.func <- create.propensity.function(crossfit = TRUE,
-                                        nfolds.crossfit = 4,
-                                        cv.glmnet.args = list(type.measure = "auc", nfolds = 3))
-```
-
-```{r}
-aug.func <- create.augmentation.function(family = "gaussian",
-                                         crossfit = TRUE,
-                                         nfolds.crossfit = 4,
-                                         cv.glmnet.args = list(type.measure = "mse", nfolds = 3))
-```
-
-
-## Linear benefit score
-
-```{r}
-subgrp.model.linear <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             augment.func = aug.func,
-                             loss   = "sq_loss_lasso",
-                             nfolds = 3)    # option for cv.glmnet (for ITR estimation)
-
-summary(subgrp.model.linear)
+```{r data}
+trial <- function(n) {
+    x <- cbind(first = rnorm(n), second = rnorm(n))
+    a <- rbinom(n, 1, 0.5)
+    delta <- 0.5 + 2*x[, 1]*x[, 2]
+    y <- 3 + rowSums(x) + (a - 0.5)*delta + rnorm(n)
+    list(x = x, y = y, a = a, delta = delta)
+}
+set.seed(431)
+train <- trial(1200)
+test <- trial(2000)
+assignment <- create.propensity.function(probabilities = 0.5)
+outcome <- create.augmentation.function("gaussian", nfolds.crossfit = 3,
+                                         cv.glmnet.args = list(nfolds = 3))
 ```
 
 # Estimation of the benefit score with XGBoost {#using-xgboost-for-estimation-of-itrs}
 
-We fit the benefit score by gradient boosting using [XGBoost (Chen and Guestrin, 2016)](https://doi.org/10.1145/2939672.2939785). With squared error and weighting, twice the fitted score estimates the conditional average treatment effect. We use `treatment.effects()` to obtain this estimate for each of the two fits. See `?method_xgboost` and `vignette("methods", package = "personalized")` for the loss functions and their derivatives.
+We use weighting and squared error loss for both fits. The population score is $\Delta(x)/2$. We first restrict the score to a linear combination of the two markers and an intercept.
 
-We specify a single set of tree parameters via `params`. The package supplies the objective and evaluation metric. Cross-validation chooses the number of boosting iterations up to `nrounds` (default 500), using `nfold` folds (default 5). By default we stop after 50 iterations without improvement in the validation criterion. Here we use three folds and allow up to 5,000 iterations.
-```{r}
-
-param <- list(max_depth = 5, eta = 0.01, nthread = 1, 
-              booster = "gbtree", subsample = 0.623, colsample_bytree = 1)
-
-subgrp.model.xgb <- fit.subgroup(x = x, y = y,
-                        trt = trt,
-                        propensity.func = prop.func,
-                        augment.func = aug.func,
-                        ## specify xgboost via the 'loss' argument
-                        loss   = "sq_loss_xgboost",
-                        nfold = 3,
-                        params = param, verbose = 0,
-                        nrounds = 5000, early_stopping_rounds = 50)
-
-subgrp.model.xgb
+```{r linear}
+linear <- fit.subgroup(train$x, train$y, train$a, propensity.func = assignment,
+                       augment.func = outcome, loss = "squared",
+                       model = "linear", penalty = "lasso", nfolds = 3)
 ```
 
-# Comparison of linear and boosted tree models
+For the boosted score we allow splits on both markers within a tree. We fix the maximum depth at three and the learning rate at 0.05. For this choice of tree parameters, we use three-fold cross-validation to select the number of iterations, up to a maximum of 200. The argument `early_stopping_rounds` limits the number of successive iterations without improvement in the validation criterion.
 
-The following code uses 100 random splits, with 75% of the observations assigned to each training sample. We omit these refits when compiling the vignette to limit computation time.
-
-```{r eval=FALSE}
-valmod.lin <- validate.subgroup(subgrp.model.linear, B = 100,
-                            method = "training_test_replication",
-                            train.fraction = 0.75)
-valmod.lin
+```{r boosted}
+params <- list(max_depth = 3, eta = 0.05, nthread = 1)
+boosted <- fit.subgroup(train$x, train$y, train$a, propensity.func = assignment,
+                        augment.func = outcome, loss = "squared",
+                        model = "xgboost", params = params, nfold = 3,
+                        nrounds = 200, early_stopping_rounds = 15, verbose = 0)
+boosted$best.iter
 ```
 
-We use the same training fraction and number of replications for the boosted tree model.
+For a known interaction we could include the product of the two markers as a column of the linear design matrix. The comparison here illustrates the consequences of omitting this interaction from the linear model.
 
+## Conditional mean differences
 
-```{r eval=FALSE}
-valmod.xgb <- validate.subgroup(subgrp.model.xgb, B = 100,
-                                method = "training_test_replication",
-                                train.fraction = 0.75)
-valmod.xgb
+We hold the second marker fixed at $-1$ or 1 and vary the first marker. The solid curves are estimated from the training data. The dashed line in each panel is the true mean difference.
+
+```{r contrasts, fig.alt="The true treatment effect decreases with the first marker when the second equals minus one and increases when the second equals one."}
+grid <- expand.grid(first = seq(-1.8, 1.8, length.out = 101), second = c(-1, 1))
+contrast <- function(fit) treatment.effects(fit, newx = as.matrix(grid))$delta
+curves <- rbind(data.frame(grid, model = "Linear", effect = contrast(linear)),
+                data.frame(grid, model = "Boosted trees", effect = contrast(boosted)))
+ggplot(curves, aes(first, effect)) +
+    geom_hline(yintercept = 0, colour = "grey70") +
+    geom_line(aes(colour = model), linewidth = 0.9) +
+    geom_line(data = grid, aes(y = 0.5 + 2*first*second), linetype = 2) +
+    facet_wrap(~ second, labeller = label_both) +
+    scale_colour_manual(values = c("Boosted trees" = "#0072B2", Linear = "#C54D00")) +
+    labs(x = "First marker", y = "Mean difference", colour = NULL) +
+    theme_bw() + theme(legend.position = "bottom")
 ```
 
+# Comparison in an independent randomized sample {#comparison}
 
+Since the conditional means are known in this example, we can compare the estimated differences with the true differences at the covariate values in the evaluation sample. We also calculate the proportion of patients for whom the fitted rule recommends the inferior treatment and the mean loss in outcome relative to the optimal rule. A recommendation error at $x$ costs $|\Delta(x)|$ units of the outcome.
 
-Since the conditional average treatment effect is known in the simulation, we can compare it directly with each estimate. The root mean squared errors and plots summarize the fit to the training observations. An assessment of prediction error requires separate test data.
-
-```{r, fig.height=10}
-
-sqrt(mean((delta - treatment.effects(subgrp.model.linear)$delta) ^ 2))
-sqrt(mean((delta - treatment.effects(subgrp.model.xgb)$delta) ^ 2))
-
-par(mfrow = c(2,1))
-plot(delta ~ treatment.effects(subgrp.model.linear)$delta,
-     ylab = "True CATE", xlab = "Estimated Linear CATE")
-abline(a=0,b=1,col="blue")
-plot(delta ~ treatment.effects(subgrp.model.xgb)$delta,
-     ylab = "True CATE", xlab = "CATE via xgboost") 
-abline(a=0,b=1,col="blue")
+```{r error}
+performance <- function(fit) {
+    difference <- treatment.effects(fit, newx = test$x)$delta
+    rule <- predict(fit, test$x, type = "trt.group")
+    wrong <- rule != as.integer(test$delta > 0)
+    c(rmse = sqrt(mean((difference - test$delta)^2)),
+      error = mean(wrong), loss = mean(abs(test$delta)*wrong))
+}
+round(rbind(linear = performance(linear), trees = performance(boosted)), 3)
 ```
 
-## Binary and count responses
+In an application, only the outcome under the treatment received is observed. We can use the known assignment probabilities in the evaluation trial to estimate the gain in mean outcome under each rule relative to assigning treatment 1 to all patients. We use a single outcome regression estimated in the training sample for both comparisons.
 
-For the binary outcome, we define an event as an observed response above the sample median. We fit the benefit score using weighting and logistic loss.
+```{r comparison}
+reg <- fit.nuisance(outcome, train$x, train$a, train$y)
+rules <- list(treat.all = 1, linear = linear, trees = boosted)
+comparison <- policy.compare(test$y, test$a, rules, reference = "treat.all",
+                             newx = test$x, pi.x = 0.5, outcome.mean = reg)
+comparison$comparisons
+```
+
+Positive estimates favor the fitted rule. Here the linear rule recommends treatment 1 to every evaluation patient. The contribution to the estimated gain is then zero for every patient. The entry `degenerate scores` indicates that the estimated variance is zero and a normal interval is unavailable. To estimate the difference between the two fitted rules directly, we can specify one as the comparator in [`policy.value()`](treatment_rule_evaluation.html#value).
+
+# Binary and count outcomes
+
+For a binary outcome we estimate a risk difference. We define the event as an improvement exceeding 3. With `augment.func = TRUE` and logistic loss, the default [linear correction](methods.html#logistic-augmented) under weighting is $c=(u_0+u_1-1)/2$, where $u_a$ denotes the estimated probability under treatment $a$. We replace $Y$ by $Y-c$ in the first derivative of the loss. The second derivative is unchanged. The observation weights enter both derivatives and the validation criterion.
 
 ```{r logistic-trees}
 set.seed(413)
-event <- as.integer(y > median(y))
-binary <- fit.subgroup(x, event, trt, propensity.func = prop.func,
-                       loss = "logistic_loss_xgboost",
-                       augment.func = TRUE,
-                       params = list(max_depth = 2, eta = .05, nthread = 1),
-                       nfold = 3, nrounds = 25, early_stopping_rounds = 5)
-binary$best.iter
-head(treatment.effects(binary)$delta)
+event <- as.integer(train$y > 3)
+binary <- fit.subgroup(train$x, event, train$a, propensity.func = assignment,
+                       loss = "logistic", model = "xgboost", augment.func = TRUE,
+                       params = params, nfold = 3, nrounds = 50,
+                       early_stopping_rounds = 5, verbose = 0)
+head(treatment.effects(binary, newx = test$x)$delta)
 ```
 
-With `augment.func = TRUE` we estimate the probability of the event under each treatment. For weighting the correction is $c=(u_0+u_1-1)/2$, where $u_a$ denotes the fitted probability under treatment $a$. We replace $Y$ by $Y-c$ in the first derivative of the logistic loss. The second derivative is unchanged. We re-estimate the outcome regression in each training sample and use the original outcomes in the validation criterion for selecting the number of trees. The inverse probability weights enter both derivatives and the validation criterion.
+For a count outcome, suppose the conditional log mean under treatment $a$ is $0.25+(2a-1)\tanh(x_1x_2)$. The Poisson loss allows us to estimate a difference in expected counts. With weighting and the [pilot correction](methods.html#poisson-augmented), a fitted score of $f$ corresponds to a mean difference of $\exp(f)-\exp(-f)$.
 
-For a count outcome, `poisson_loss_xgboost` with `augment.func = TRUE` uses the corresponding correction based on the estimated mean counts. Both losses can also be used with A-learning. A function returning a single link prediction per patient specifies an offset for either loss. See `?linear_augmentation`. To assess the performance of the resulting rule, we refit the outcome model and the treatment rule on each training sample.
+```{r count-trees}
+log.mean <- 0.25 + (2*train$a - 1)*tanh(train$x[, 1]*train$x[, 2])
+count <- rpois(length(log.mean), exp(log.mean))
+poisson <- fit.subgroup(train$x, count, train$a, propensity.func = assignment,
+                        loss = "poisson", model = "xgboost", augment.func = TRUE,
+                        params = params, nfold = 3, nrounds = 50,
+                        early_stopping_rounds = 5, verbose = 0)
+head(treatment.effects(poisson, newx = test$x)$delta)
+```
+
+For both losses we re-estimate the outcome regression within each training fold and use the original outcomes in the validation criterion. No correction is required to transform the fitted score for a new patient. With a [common offset](efficiency_augmentation_personalized.html#choosing-an-augmentation-scale), the transformation also depends on the estimated offset for that patient.

@@ -12,9 +12,8 @@
 
 <meta name="author" content="Jared Huling" />
 
-<meta name="date" content="2026-12-21" />
 
-<title>Utilities for Improving Estimation Efficiency via Augmentation and for Propensity Score Estimation</title>
+<title>Propensity score estimation and outcome augmentation</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -339,86 +338,156 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">Utilities for Improving Estimation
-Efficiency via Augmentation and for Propensity Score Estimation</h1>
+<h1 class="title toc-ignore">Propensity score estimation and outcome
+augmentation</h1>
 <h4 class="author">Jared Huling</h4>
-<h4 class="date">2026-12-21</h4>
 
 
 <div id="TOC">
 <ul>
-<li><a href="#efficiency-augmentation" id="toc-efficiency-augmentation"><span class="toc-section-number">1</span> Efficiency augmentation</a></li>
-<li><a href="#propensity-score-estimation" id="toc-propensity-score-estimation"><span class="toc-section-number">2</span> Propensity score estimation</a></li>
-<li><a href="#outcome-regression" id="toc-outcome-regression"><span class="toc-section-number">3</span> Outcome regression</a></li>
-<li><a href="#comparison-of-estimates-with-and-without-augmentation" id="toc-comparison-of-estimates-with-and-without-augmentation"><span class="toc-section-number">4</span> Comparison of estimates with and
-without augmentation</a>
+<li><a href="#continuous-outcomes-in-an-observational-study" id="toc-continuous-outcomes-in-an-observational-study">Continuous
+outcomes in an observational study</a>
 <ul>
-<li><a href="#choosing-an-augmentation-scale" id="toc-choosing-an-augmentation-scale"><span class="toc-section-number">4.1</span> Choice of augmentation
-scale</a></li>
-<li><a href="#linear-augmentation-for-binary-outcomes" id="toc-linear-augmentation-for-binary-outcomes"><span class="toc-section-number">4.2</span> Linear augmentation for binary
-outcomes</a></li>
-<li><a href="#linear-augmentation-for-count-outcomes" id="toc-linear-augmentation-for-count-outcomes"><span class="toc-section-number">4.3</span> Linear augmentation for count
-outcomes</a></li>
-</ul></li>
-<li><a href="#nuisance" id="toc-nuisance"><span class="toc-section-number">5</span> Estimation of the propensity score
-and treatment-specific means</a>
-<ul>
-<li><a href="#estimation-of-the-risk-difference-for-new-patients" id="toc-estimation-of-the-risk-difference-for-new-patients"><span class="toc-section-number">5.1</span> Estimation of the risk difference
-for new patients</a></li>
-<li><a href="#cross-fitted-and-full-sample-predictions" id="toc-cross-fitted-and-full-sample-predictions"><span class="toc-section-number">5.2</span> Cross-fitted and full sample
-predictions</a></li>
-<li><a href="#additive-models-and-boosted-trees" id="toc-additive-models-and-boosted-trees"><span class="toc-section-number">5.3</span> Additive models and boosted
-trees</a></li>
-<li><a href="#user-specified-outcome-regression" id="toc-user-specified-outcome-regression"><span class="toc-section-number">5.4</span> User-specified outcome
+<li><a href="#propensity-score-estimation" id="toc-propensity-score-estimation">Propensity score
+estimation</a></li>
+<li><a href="#outcome-regression" id="toc-outcome-regression">Outcome
 regression</a></li>
-<li><a href="#known-and-estimated-treatment-probabilities" id="toc-known-and-estimated-treatment-probabilities"><span class="toc-section-number">5.5</span> Known and estimated treatment
-probabilities</a></li>
-<li><a href="#rule-crossfit" id="toc-rule-crossfit"><span class="toc-section-number">5.6</span> Cross-fitting the treatment
-rule</a></li>
-<li><a href="#balancing-weights-and-outcome-augmentation" id="toc-balancing-weights-and-outcome-augmentation"><span class="toc-section-number">5.7</span> Balancing weights and outcome
-augmentation</a></li>
+<li><a href="#fitted-scores-with-and-without-augmentation" id="toc-fitted-scores-with-and-without-augmentation">Fitted scores with
+and without augmentation</a></li>
+</ul></li>
+<li><a href="#binary-and-count-outcomes" id="toc-binary-and-count-outcomes">Binary and count outcomes</a>
+<ul>
+<li><a href="#choosing-an-augmentation-scale" id="toc-choosing-an-augmentation-scale">Choice of augmentation
+scale</a></li>
+<li><a href="#linear-augmentation-for-binary-outcomes" id="toc-linear-augmentation-for-binary-outcomes">Linear augmentation for
+binary outcomes</a></li>
+<li><a href="#linear-augmentation-for-count-outcomes" id="toc-linear-augmentation-for-count-outcomes">Linear augmentation for
+count outcomes</a></li>
+</ul></li>
+<li><a href="#nuisance" id="toc-nuisance">Estimation of the propensity
+score and treatment-specific means</a>
+<ul>
+<li><a href="#estimation-of-the-risk-difference-for-new-patients" id="toc-estimation-of-the-risk-difference-for-new-patients">Estimation
+of the risk difference for new patients</a></li>
+<li><a href="#cross-fitted-and-full-sample-predictions" id="toc-cross-fitted-and-full-sample-predictions">Cross-fitted and full
+sample predictions</a></li>
+<li><a href="#learners" id="toc-learners">Additive models and boosted
+trees</a></li>
+<li><a href="#user-specified-outcome-regression" id="toc-user-specified-outcome-regression">User-specified outcome
+regression</a></li>
+<li><a href="#known-and-estimated-treatment-probabilities" id="toc-known-and-estimated-treatment-probabilities">Known and estimated
+treatment probabilities</a></li>
+</ul></li>
+<li><a href="#rule-crossfit" id="toc-rule-crossfit">Cross-fitting the
+treatment rule</a>
+<ul>
+<li><a href="#balancing-weights-and-outcome-augmentation" id="toc-balancing-weights-and-outcome-augmentation">Balancing weights
+and outcome augmentation</a></li>
 </ul></li>
 </ul>
 </div>
 
-<div id="efficiency-augmentation" class="section level1" number="1">
-<h1><span class="header-section-number">1</span> Efficiency
-augmentation</h1>
-<p>We simulate an observational study with two treatments and no
-unmeasured confounding. See
-<code>vignette(&quot;methods&quot;, package = &quot;personalized&quot;)</code> for the
-estimating equations and the choice of augmentation scale for each
-loss.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(personalized)</span></code></pre></div>
-<p>Treatment assignment depends on the covariates through the propensity
-score
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x)=P(T=1\mid X=x)</annotation></semantics></math>.
-We assume that larger outcomes are preferable.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(personalized)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>n.obs  <span class="ot">&lt;-</span> <span class="dv">500</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>n.vars <span class="ot">&lt;-</span> <span class="dv">10</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(n.obs <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), n.obs, n.vars)</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co"># simulate non-randomized treatment</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>xbetat   <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">9</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">1</span>]</span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>trt.prob <span class="ot">&lt;-</span> <span class="fu">exp</span>(xbetat) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="fu">exp</span>(xbetat))</span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>trt      <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n.obs, <span class="dv">1</span>, <span class="at">prob =</span> trt.prob)</span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co"># The coefficient of the signed treatment is half the mean difference</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>delta <span class="ot">&lt;-</span> (<span class="fl">0.5</span> <span class="sc">+</span> x[,<span class="dv">2</span>] <span class="sc">-</span> <span class="fl">0.5</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">-</span> <span class="dv">1</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">1</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">*</span> x[,<span class="dv">4</span>] )</span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co"># simulate main effects g(X)</span></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">3</span> <span class="sc">*</span> x[,<span class="dv">4</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">2</span>]<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">5</span>] <span class="sc">^</span> <span class="dv">2</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> xbeta <span class="sc">+</span> delta <span class="sc">*</span> (<span class="dv">2</span> <span class="sc">*</span> trt <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co"># simulate continuous outcomes</span></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">drop</span>(xbeta) <span class="sc">+</span> <span class="fu">rnorm</span>(n.obs, <span class="at">sd =</span> <span class="dv">3</span>)</span></code></pre></div>
-</div>
-<div id="propensity-score-estimation" class="section level1" number="2">
-<h1><span class="header-section-number">2</span> Propensity score
-estimation</h1>
+<p>In an observational study we may need both a model for treatment
+assignment and a model for the outcome. The propensity score
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p(x)=P(A=1\mid X=x)</annotation></semantics></math>
+accounts for differences in treatment assignment with the covariates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>.
+An estimate of the conditional mean outcome
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu_a(x)</annotation></semantics></math>
+under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+can be used to improve the efficiency of estimation of the benefit
+score. We refer to these two models as nuisance models since the primary
+quantity of interest is the treatment contrast.</p>
+<p>The choice of augmentation depends on the loss and the scale of the
+outcome predictions. For a continuous outcome with squared error loss we
+can subtract a common prognostic function from the outcome. For a binary
+outcome we can either include a common log odds offset or use the two
+estimated probabilities to correct the logistic loss. These choices
+differ in the information required to estimate treatment effects for new
+patients.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Use of the outcome regression in
+<code>fit.subgroup()</code></th>
+<th align="left">Specification in
+<code>create.augmentation.function()</code></th>
+<th align="left">Information from the outcome model needed for
+prediction of a mean difference</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><a href="#outcome-regression">Subtraction of a
+prognostic function</a> with squared error loss</td>
+<td align="left"><code>scale = &quot;response&quot;</code>, equivalent to
+<code>&quot;link&quot;</code> for a Gaussian model</td>
+<td align="left">None</td>
+</tr>
+<tr class="even">
+<td align="left"><a href="#choosing-an-augmentation-scale">Offset</a>
+with logistic or Poisson loss</td>
+<td align="left"><code>scale = &quot;link&quot;</code>, the default</td>
+<td align="left">Fitted log odds or log means for the new patients</td>
+</tr>
+<tr class="odd">
+<td align="left">Linear correction for <a href="#linear-augmentation-for-binary-outcomes">logistic</a> or <a href="#linear-augmentation-for-count-outcomes">Poisson</a> loss</td>
+<td align="left"><code>scale = &quot;arm.means&quot;</code></td>
+<td align="left">None</td>
+</tr>
+</tbody>
+</table>
+<p>For a supported logistic or Poisson fit,
+<code>augment.func = TRUE</code> requests the linear correction with the
+default outcome learner. The <code>correction</code> column of
+<code>score.options()</code> indicates which fits support this option.
+In A-learning, prediction of a mean difference under either of these
+losses also requires the probability of treatment assignment. See <a href="methods.html#augmentation">outcome augmentation</a> for the
+population estimating equations.</p>
+<div id="continuous-outcomes-in-an-observational-study" class="section level1">
+<h1>Continuous outcomes in an observational study</h1>
+<p>Treatment assignment depends on the first and ninth covariates. We
+assume no unmeasured confounding and that larger outcomes are
+preferable. The conditional mean under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>a</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">g(x)+(2a-1)f(x)</annotation></semantics></math>.
+The difference between treatments 1 and 0 is therefore
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">2f(x)</annotation></semantics></math>.
+In this example the first and fourth covariates enter both the
+prognostic function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+and the benefit score
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(personalized)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>n.obs  <span class="ot">&lt;-</span> <span class="dv">500</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>n.vars <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(n.obs <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), n.obs, n.vars)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co"># simulate non-randomized treatment</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>xbetat   <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">9</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">1</span>]</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>trt.prob <span class="ot">&lt;-</span> <span class="fu">plogis</span>(xbetat)</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>trt      <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n.obs, <span class="dv">1</span>, <span class="at">prob =</span> trt.prob)</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co"># The coefficient of the signed treatment is half the mean difference</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>delta <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">+</span> x[,<span class="dv">2</span>] <span class="sc">-</span> <span class="fl">0.5</span><span class="sc">*</span>x[,<span class="dv">3</span>] <span class="sc">-</span> x[,<span class="dv">1</span>] <span class="sc">+</span> x[,<span class="dv">1</span>]<span class="sc">*</span>x[,<span class="dv">4</span>]</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co"># simulate main effects g(X)</span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">1</span>] <span class="sc">+</span> <span class="dv">3</span> <span class="sc">*</span> x[,<span class="dv">4</span>] <span class="sc">-</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">2</span>]<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x[,<span class="dv">3</span>] <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> x[,<span class="dv">5</span>] <span class="sc">^</span> <span class="dv">2</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>xbeta <span class="ot">&lt;-</span> xbeta <span class="sc">+</span> delta <span class="sc">*</span> (<span class="dv">2</span> <span class="sc">*</span> trt <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co"># simulate continuous outcomes</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">drop</span>(xbeta) <span class="sc">+</span> <span class="fu">rnorm</span>(n.obs, <span class="at">sd =</span> <span class="dv">3</span>)</span></code></pre></div>
+<div id="propensity-score-estimation" class="section level2">
+<h2>Propensity score estimation</h2>
 <p>We use <code>create.propensity.function()</code> to fit a penalized
 logistic regression for the treatment assignment. With cross-fitting,
 each patient’s treatment probability is estimated from a model fitted to
@@ -426,67 +495,30 @@ the other folds. This avoids using a patient’s treatment assignment to
 predict that same assignment. Regularization can still introduce bias.
 See <a href="https://doi.org/10.1111/ectj.12097">Chernozhukov et
 al. (2018)</a> for cross-fitting.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># arguments can be passed to cv.glmnet via `cv.glmnet.args`</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>prop.func <span class="ot">&lt;-</span> <span class="fu">create.propensity.function</span>(<span class="at">crossfit =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>                                        <span class="at">nfolds.crossfit =</span> <span class="dv">4</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                                        <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">type.measure =</span> <span class="st">&quot;auc&quot;</span>, <span class="at">nfolds =</span> <span class="dv">3</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>prop.func <span class="ot">&lt;-</span> <span class="fu">create.propensity.function</span>(<span class="at">crossfit =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                                        <span class="at">nfolds.crossfit =</span> <span class="dv">4</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                                        <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span></code></pre></div>
+<p>We examine the estimated assignment probabilities by treatment
+received. Near either endpoint of the unit interval, patients who
+received the less common treatment can have large inverse probability
+weights.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">check.overlap</span>(x, trt, prop.func)</span></code></pre></div>
+<p><img role="img" aria-label="Estimated treatment probabilities by treatment received in the observational sample." src="data:image/png;base64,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2q6yju3ra6VE61ygncK/VevJpp13lra6fJX2V1muy1bqcgdp2/TZvFG+1G3Huhs/QJfZbG2vw7top9/Fuu8Waz+mFdp+urdKub4v0fJu0229Uut5aGmJzNc+GAdoW83WvkhrtOytCvJlkHofodvn7prHMj0ezdY+Xr+7c1cp121ym+7ry7QvVetgvYPW7xD98YKhPXtIqebTszBfvrR9Ut320Xbvp525T9S+Yb/ZsYMcqNuM9Q+5t24Li3Q/baPr6a75715UIDO139d52j57af0P1H5Vl+g++aEeh7bpvjRt5+7aWXmxfEs7HO+vy7j9oXtPWafbe2/t1N3+9tBO4O14UKjbYRedt7+OW6X9yA7V7Wh3XXfPbt1kZ61rV53WQ9dZpOX3uneXAbv2kWrdD2q1jHuuWC5bdx8ghbr9eFpn6dVLNnboJAM0755qWql1H6brCN+PZs2cqftamayraCff0GmHVLaTnXQb8eeZq/1adtJ96kTtIN7GWf331R8Q6KTb5+6abzet6xbdzko6dJCBrVu5dQ3V6R11XTV6/GilP2Sw6557Sis9xvp5hr9u0uPgzrp9rdS23bBrPzlUjWzft/17idbrBD2u9dH12DKi24Adf/bSbaSb1u0ALa/9KIKVqZvaDNAO9HddvUpa63Z1YIdK+UanDtut047567V+++u2GO8Yk6/rs/4/D9J9uZPmbR3TH6T7RtevbOzz2344YZhuh520PTZbH/j62XNq1y7uODTEjHR8Xy3THrq9hNfZH643N83n0A7tpVS9/PHxXs3gfe1j9CR16qPbms1r/ePupevY9av38ZZP5TT7cZ14vwefFr+EpNsVKccFbrnlFhk7dqy8/vrrOS6RW9V//PHH5brrrpPPtNN8O4CTckPg7bfflvPOO0/GjBkjPXv2zI1KU0uZP3++HH300XLffffJoYceikiOC3DEz/ENgOojgAACCCCAAALNLUAA2tzirA8BBBBAAAEEEMhxgYy7BzTH2ytrq99a71XZQ+8b3E3vVSLljkCZ3j+1u95nu6feE0bKHQG7N6x3796y9957iw2TckPA7jfspveu7rvvvmLHfFJuC3APaG63P7VHAAEEEEAAAQSaXYBL8M1OzgoRQAABBBBAAIHcFijM7epT+5YQmKndfHz55ZcyePBg7e2oY9wi2LyW+vXrF3c+Jqa/QJB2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n//c1ck6BveT/fTtLbfcIt/61rfkyiuvlA8++MCfFNfLfkTCHN577z35zne+437xZtu2bW7Zf/7zn3LGGWc445EjR7q6hTJlAAEEEAgTIAANw2AQAQQyT2DMmDHieZ707NnTFd6CTwvaLBi0X9axX9z68Y9/7IKsvn37yn777ecCr29+85tuOVvI8jj33HPlqaeeEgto7Syk/Q69BXSW7HK/3UNp+dlPhr777rsyaNAg8YPQzz//XG677Tb5/ve/L7vssou7LeDqq692Qaktb4HZpZdeKocccoiceeaZLj+7TG7Jgrf777/frct+ltLO8tpPEw4dOtTdv/nYY4/J888/7+a1/yxQ/f3vfx+qb2iCDthvau+zzz4uCLzuuuvEAmMLcO1+UguQd911Vze7BbRW/0ceecRd7regctiwYeLfBhDPy87WWnntZ3Tt16osqLX7cS+++GL55S9/KWZ80EEHuZ/TPO2008KLxzACCCDwtYAeuEkIIIBA2gvoWUmvsrLS09+Vdn/2/rDDDvP0ErZ3wAEHeBpouTpoYOXpgzeh95MnT/b0iOe98MILoTr645577jk37sQTT/Q0SPM0uArN06dPH09/09q916DO07OnoWk2YOMuuugiN04DTLeOqVOnhubRINjTey/dexvW37b3NNh072fPnu3pWVhv8+bNngZ/blm9x9VN0/tcPQ1uQ/n84Ac/8PSe0NB7PXvq6h0aETGwdu1aT89QevoTiC7fNm3aeHpW0tMHkkJz3n777Z4Gym7d/kir67333uv5NrG81q9f7/LVs6b+op6eZfY0CPUef/zx0DgNyt1848ePD41jAAEEEPAFuAf061icIQQQSHMBDdjknXfecaW034vXINGd7bN7QO29n/bdd9/Q+ylTprgzdd/4xjf8ye4saNeuXd1lZLssbsnOSNpDO36yS+12WdrODtrl/aqqKncW1Z9u67OzrH4qKyuTPffc038r3bt3Fw3m3Hs7q2pnHO0MpF2C14BX7LK4rW/r1q2hZaIN2JlZDV5l6dKlYmdIH330Ubn++uujzerG2dlODSTl73//u6uf3TN73333iZnYJf0BAwaImdjZWLv/1E933XWXG7Rl7cxmLC//zG14zwPmoB8qbn3+rRCWmZ19tmn6RcFfDa8IIICAE/j6aAsIAgggkOYCO++8s7z66quNlrJDhw6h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" alt="Estimated treatment probabilities by treatment received in the observational sample." /></p>
 <p>We pass <code>prop.func</code> to <code>fit.subgroup()</code> and use
 three folds to select the penalty for the benefit score model.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>subgrp.model <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(<span class="at">x =</span> x, <span class="at">y =</span> y,</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>                             <span class="at">trt =</span> trt,</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                             <span class="at">propensity.func =</span> prop.func,</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                             <span class="at">loss   =</span> <span class="st">&quot;sq_loss_lasso&quot;</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)    <span class="co"># option for cv.glmnet (for ITR estimation)</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                             <span class="at">loss =</span> <span class="st">&quot;squared&quot;</span>, <span class="at">model =</span> <span class="st">&quot;linear&quot;</span>, <span class="at">penalty =</span> <span class="st">&quot;lasso&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)</span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="fu">summary</span>(subgrp.model)</span></code></pre></div>
-<pre><code>## Target population  population
-## family:    gaussian
-## loss:      sq_loss_lasso
-## method:    weighting
-## cutpoint:  0
-## propensity
-## function:  propensity.func
-##
-## benefit score: f(x),
-## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-##
-## Average Outcomes:
-##                Recommended 0     Recommended 1
-## Received 0  8.2176 (n = 136) -12.7821 (n = 69)
-## Received 1 -1.7832 (n = 143) -0.4186 (n = 152)
-##
-## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
-##                          10.0008 (n = 279)
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
-##                          12.3635 (n = 221)
-##
-## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.
-##
-## ---------------------------------------------------
-##
-## Benefit score quantiles (f(X) for 1 vs 0):
-##       0%      25%      50%      75%     100%
-## -14.3195  -3.7348  -0.6998   2.0439  13.0446
-##
-## ---------------------------------------------------
-##
-## Summary of individual treatment effects:
-## E[Y|T=1, X] - E[Y|T=0, X]
-##
-##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-## -28.639  -7.470  -1.400  -1.717   4.088  26.089
-## Benefit score coefficients
-## 4 of 10 predictors selected
-##              1-vs-0
-## (Intercept) -0.6510
-## V1          -1.0653
-## V2           0.8340
-## V3          -0.4833
-## V8           0.1437</code></pre>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>subgrp.model<span class="sc">$</span>weight.diagnostics</span></code></pre></div>
+<pre><code>##   treatment   n    total      max      ess
+## 1         0 205 488.7069 3.608935 201.1405
+## 2         1 295 493.0385 2.067600 293.0142</code></pre>
 </div>
-<div id="outcome-regression" class="section level1" number="3">
-<h1><span class="header-section-number">3</span> Outcome regression</h1>
+<div id="outcome-regression" class="section level2">
+<h2>Outcome regression</h2>
 <p>With squared error loss, subtracting a common prediction from the
 outcome can improve precision when the covariates explain substantial
 variation in the outcome. We use cross-fitting to obtain a prediction
@@ -503,139 +535,37 @@ resulting function to <code>fit.subgroup()</code> via
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                             <span class="at">trt =</span> trt,</span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>                             <span class="at">propensity.func =</span> prop.func,</span>
 <span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>                             <span class="at">augment.func =</span> aug.func,</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>                             <span class="at">loss   =</span> <span class="st">&quot;sq_loss_lasso&quot;</span>,</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)    <span class="co"># option for cv.glmnet (for ITR estimation)</span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="fu">summary</span>(subgrp.model.aug)</span></code></pre></div>
-<pre><code>## Target population  population
-## family:    gaussian
-## loss:      sq_loss_lasso
-## method:    weighting
-## cutpoint:  0
-## augmentation
-## function: augment.func
-## propensity
-## function:  propensity.func
-##
-## benefit score: f(x),
-## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-##
-## Average Outcomes:
-##                Recommended 0     Recommended 1
-## Received 0 10.4127 (n = 106)  -8.3894 (n = 99)
-## Received 1 -2.1823 (n = 121) -0.4057 (n = 174)
-##
-## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
-##                          12.5949 (n = 227)
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
-##                           7.9838 (n = 273)
-##
-## These in-sample estimates can be optimistic. Use validate.subgroup() for resampling diagnostics.
-##
-## ---------------------------------------------------
-##
-## Benefit score quantiles (f(X) for 1 vs 0):
-##       0%      25%      50%      75%     100%
-## -13.9973  -2.6032   0.5832   3.5631  14.0150
-##
-## ---------------------------------------------------
-##
-## Summary of individual treatment effects:
-## E[Y|T=1, X] - E[Y|T=0, X]
-##
-##     Min.  1st Qu.   Median     Mean  3rd Qu.     Max.
-## -27.9947  -5.2064   1.1665   0.9905   7.1262  28.0301
-## Benefit score coefficients
-## 6 of 10 predictors selected
-##              1-vs-0
-## (Intercept)  0.7159
-## V1          -1.0153
-## V2           1.0204
-## V3          -0.4591
-## V5          -0.0724
-## V6          -0.0921
-## V8           0.0428</code></pre>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>                             <span class="at">loss =</span> <span class="st">&quot;squared&quot;</span>, <span class="at">model =</span> <span class="st">&quot;linear&quot;</span>, <span class="at">penalty =</span> <span class="st">&quot;lasso&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>                             <span class="at">nfolds =</span> <span class="dv">3</span>)</span></code></pre></div>
 </div>
-<div id="comparison-of-estimates-with-and-without-augmentation" class="section level1" number="4">
-<h1><span class="header-section-number">4</span> Comparison of estimates
-with and without augmentation</h1>
-<p>We first estimate subgroup effects by repeated training and test
-splits without augmentation.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>valmod <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(subgrp.model, <span class="at">B =</span> <span class="dv">3</span>,</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>                            <span class="at">method =</span> <span class="st">&quot;training_test_replication&quot;</span>,</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>                            <span class="at">train.fraction =</span> <span class="fl">0.75</span>)</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>valmod</span></code></pre></div>
-<pre><code>## Target population  population
-## family:  gaussian
-## loss:    sq_loss_lasso
-## method:  weighting
-##
-## validation method:  training_test_replication
-## cutpoint:           0
-## replications:       3
-##
-## benefit score: f(x),
-## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-##
-## Average Test Set Outcomes:
-##                                            Recommended 0
-## Received 0  8.3373 (resampling SD = 2.3137, n = 32.6667)
-## Received 1 -2.2969 (resampling SD = 3.2302, n = 40.3333)
-##                                             Recommended 1
-## Received 0 -12.5341 (resampling SD = 2.1801, n = 19.3333)
-## Received 1  -0.9753 (resampling SD = 1.9133, n = 32.6667)
-##
-## Treatment effects conditional on subgroups:
-## Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
-##    10.6342 (resampling SD = 5.309, n = 73)
-## Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
-##   11.5588 (resampling SD = 4.0857, n = 52)
-##
-## Est of
-## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:
-## 10.7886 (resampling SD = 2.3773)</code></pre>
-<p>We repeat the analysis using the augmented estimator. Since the same
-patients may be included in several test sets, we report the standard
-deviation across replications as a measure of how much the estimates
-vary with the split. With only three replications, this measure itself
-can be quite variable.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>valmod.aug <span class="ot">&lt;-</span> <span class="fu">validate.subgroup</span>(subgrp.model.aug, <span class="at">B =</span> <span class="dv">3</span>,</span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>                                <span class="at">method =</span> <span class="st">&quot;training_test_replication&quot;</span>,</span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>                                <span class="at">train.fraction =</span> <span class="fl">0.75</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>valmod.aug</span></code></pre></div>
-<pre><code>## Target population  population
-## family:  gaussian
-## loss:    sq_loss_lasso
-## method:  weighting
-##
-## validation method:  training_test_replication
-## cutpoint:           0
-## replications:       3
-##
-## benefit score: f(x),
-## Trt recom = 1*I(f(x)&gt;c)+0*I(f(x)&lt;=c) where c is &#39;cutpoint&#39;
-##
-## Average Test Set Outcomes:
-##                                            Recommended 0
-## Received 0 10.6824 (resampling SD = 2.2742, n = 24.3333)
-## Received 1 -1.6676 (resampling SD = 1.6438, n = 34.3333)
-##                                           Recommended 1
-## Received 0      -8.6281 (resampling SD = 2.899, n = 24)
-## Received 1 1.2882 (resampling SD = 2.3494, n = 42.3333)
-##
-## Treatment effects conditional on subgroups:
-##    Est of E[Y|T=0,Recom=0]-E[Y|T=/=0,Recom=0]
-## 12.3501 (resampling SD = 3.5057, n = 58.6667)
-##    Est of E[Y|T=1,Recom=1]-E[Y|T=/=1,Recom=1]
-##   9.9163 (resampling SD = 3.685, n = 66.3333)
-##
-## Est of
-## E[Y|Trt received = Trt recom] - E[Y|Trt received =/= Trt recom]:
-## 10.4963 (resampling SD = 3.2102)</code></pre>
-<div id="choosing-an-augmentation-scale" class="section level2" number="4.1">
-<h2><span class="header-section-number">4.1</span> Choice of
-augmentation scale</h2>
+<div id="fitted-scores-with-and-without-augmentation" class="section level2">
+<h2>Fitted scores with and without augmentation</h2>
+<p>The interaction of the first and fourth covariates in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math>
+is absent from both linear models. Even if we estimated the common
+prognostic function without error, the linear score could still be a
+poor approximation to the treatment effect for some patients.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">truth =</span> <span class="dv">2</span><span class="sc">*</span>delta,</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                 <span class="at">unaugmented =</span> <span class="fu">treatment.effects</span>(subgrp.model)<span class="sc">$</span>delta,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>                 <span class="at">augmented =</span> <span class="fu">treatment.effects</span>(subgrp.model.aug)<span class="sc">$</span>delta), <span class="dv">2</span>))</span></code></pre></div>
+<pre><code>##       truth unaugmented augmented
+## [1,]  -7.77        0.18      4.53
+## [2,]  -8.28       -7.28     -2.79
+## [3,] -11.91       -0.46      0.80
+## [4,] -36.16      -13.93     -9.16
+## [5,]   7.96        1.90      6.16
+## [6,]  23.16       17.41     18.96</code></pre>
+<p>These are predictions for the training patients. To assess the value
+of the fitted rules we can compare both with the same <a href="treatment_rule_evaluation.html#policy-compare">reference rule in
+an independent sample</a>. For internal validation,
+<code>crossfit.subgroup()</code> refits the entire rule, including the
+nuisance models, on the other folds.</p>
+</div>
+</div>
+<div id="binary-and-count-outcomes" class="section level1">
+<h1>Binary and count outcomes</h1>
+<div id="choosing-an-augmentation-scale" class="section level2">
+<h2>Choice of augmentation scale</h2>
 <p>We define the event as a positive value of the continuous outcome
 simulated above. The treatment effect of interest is the difference in
 event probabilities under treatments 1 and 0. With squared error loss
@@ -643,13 +573,13 @@ the augmentation term is a common prediction on the probability scale.
 For the logistic lasso fit below we use an offset on the logit scale. We
 include treatment-covariate interactions in the outcome model to allow
 the fitted associations with the covariates to differ by treatment.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">101</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>event <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(y <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>                                   <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>binary.fit <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, event, trt, <span class="at">propensity.func =</span> prop.func,</span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>                           <span class="at">loss =</span> <span class="st">&quot;logistic_loss_lasso&quot;</span>, <span class="at">augment.func =</span> g, <span class="at">nfolds =</span> <span class="dv">3</span>)</span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">treatment.effects</span>(binary.fit)<span class="sc">$</span>delta)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">101</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>event <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(y <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>                                   <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>binary.fit <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, event, trt, <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>                           <span class="at">loss =</span> <span class="st">&quot;logistic_loss_lasso&quot;</span>, <span class="at">augment.func =</span> g, <span class="at">nfolds =</span> <span class="dv">3</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">treatment.effects</span>(binary.fit)<span class="sc">$</span>delta)</span></code></pre></div>
 <pre><code>## [1]  0.07045431 -0.14367035 -0.18716830 -0.34003491  0.15460427  0.25786732</code></pre>
 <p>Denote the offset by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">g(x)</annotation></semantics></math>,
@@ -688,9 +618,8 @@ binary or count outcomes, we therefore specify
 evaluated at the observed treatment can remove the treatment effect of
 interest.</p>
 </div>
-<div id="linear-augmentation-for-binary-outcomes" class="section level2" number="4.2">
-<h2><span class="header-section-number">4.2</span> Linear augmentation
-for binary outcomes</h2>
+<div id="linear-augmentation-for-binary-outcomes" class="section level2">
+<h2>Linear augmentation for binary outcomes</h2>
 <p>A common offset changes the treatment score corresponding to a given
 risk difference. Alternatively, we can use the same two fitted response
 probabilities to modify the estimating equation while retaining the
@@ -740,13 +669,13 @@ penalized logistic regression. The lasso penalty on the slopes of the
 benefit score allows for variable selection. We use cross-validation to
 select this penalty, re-estimating the outcome regression in each
 training sample.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">317</span>)</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>adjusted <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, event, trt, <span class="at">propensity.func =</span> prop.func,</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>                         <span class="at">loss =</span> <span class="st">&quot;logistic_loss_lasso&quot;</span>, <span class="at">augment.func =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>                         <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">nlambda =</span> <span class="dv">12</span>)</span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fu">predict</span>(adjusted<span class="sc">$</span>nuisance<span class="sc">$</span>outcome)</span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">cbind</span>(u, <span class="at">correction =</span> adjusted<span class="sc">$</span>linear.correction,</span>
-<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>           <span class="at">risk.difference =</span> <span class="fu">treatment.effects</span>(adjusted)<span class="sc">$</span>delta))</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">317</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>adjusted <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, event, trt, <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>                         <span class="at">loss =</span> <span class="st">&quot;logistic_loss_lasso&quot;</span>, <span class="at">augment.func =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>                         <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">nlambda =</span> <span class="dv">12</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fu">predict</span>(adjusted<span class="sc">$</span>nuisance<span class="sc">$</span>outcome)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">cbind</span>(u, <span class="at">correction =</span> adjusted<span class="sc">$</span>linear.correction,</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>           <span class="at">risk.difference =</span> <span class="fu">treatment.effects</span>(adjusted)<span class="sc">$</span>delta))</span></code></pre></div>
 <pre><code>##                0         1  correction risk.difference
 ## [1,] 0.811667196 0.9442116  0.37793942       0.2633201
 ## [2,] 0.756566202 0.3868219  0.07169404      -0.1352573
@@ -763,9 +692,8 @@ weighting. In an observational study the two corrections will generally
 differ. For A-learning and for more than two treatments, see
 <code>?linear_augmentation</code>.</p>
 </div>
-<div id="linear-augmentation-for-count-outcomes" class="section level2" number="4.3">
-<h2><span class="header-section-number">4.3</span> Linear augmentation
-for count outcomes</h2>
+<div id="linear-augmentation-for-count-outcomes" class="section level2">
+<h2>Linear augmentation for count outcomes</h2>
 <p>For a count outcome, the treatment effect of interest in this example
 is the difference in the expected number of hospitalizations over one
 year under the two treatments. Denote the estimated mean count under
@@ -816,18 +744,18 @@ For example, under weighting we obtain
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mfrac><mrow><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><msub><mi>u</mi><mn>0</mn></msub></mrow><mn>2</mn></mfrac><mo>−</mo><msqrt><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mn>1</mn></msub><mo>−</mo><msub><mi>u</mi><mn>0</mn></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><mn>4</mn></mfrac></mrow></msqrt><mi>.</mi></mrow><annotation encoding="application/x-tex">
 c=\frac{u_1+u_0}{2}-\sqrt{1+\frac{(u_1-u_0)^2}{4}}.
 </annotation></semantics></math></p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">391</span>)</span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>rate <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fl">0.3</span> <span class="sc">+</span> <span class="fl">0.1</span> <span class="sc">*</span> x[, <span class="dv">1</span>] <span class="sc">+</span> trt <span class="sc">*</span> (<span class="fl">0.1</span> <span class="sc">-</span> <span class="fl">0.15</span> <span class="sc">*</span> x[, <span class="dv">2</span>]))</span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>count <span class="ot">&lt;-</span> <span class="fu">rpois</span>(<span class="fu">nrow</span>(x), rate)</span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>arm.means <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;poisson&quot;</span>, <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>,</span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>                                          <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>                                          <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>count.fit <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, count, trt, <span class="at">propensity.func =</span> prop.func,</span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>                          <span class="at">loss =</span> <span class="st">&quot;poisson_loss_lasso&quot;</span>, <span class="at">augment.func =</span> arm.means,</span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>                          <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">nlambda =</span> <span class="dv">12</span>, <span class="at">larger.outcome.better =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="fu">head</span>(count.fit<span class="sc">$</span>linear.correction)</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">391</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>rate <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fl">0.3</span> <span class="sc">+</span> <span class="fl">0.1</span> <span class="sc">*</span> x[, <span class="dv">1</span>] <span class="sc">+</span> trt <span class="sc">*</span> (<span class="fl">0.1</span> <span class="sc">-</span> <span class="fl">0.15</span> <span class="sc">*</span> x[, <span class="dv">2</span>]))</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>count <span class="ot">&lt;-</span> <span class="fu">rpois</span>(<span class="fu">nrow</span>(x), rate)</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>arm.means <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;poisson&quot;</span>, <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>                                          <span class="at">nfolds.crossfit =</span> <span class="dv">3</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>                                          <span class="at">cv.glmnet.args =</span> <span class="fu">list</span>(<span class="at">nfolds =</span> <span class="dv">3</span>))</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>count.fit <span class="ot">&lt;-</span> <span class="fu">fit.subgroup</span>(x, count, trt, <span class="at">propensity.func =</span> prop.func,</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>                          <span class="at">loss =</span> <span class="st">&quot;poisson_loss_lasso&quot;</span>, <span class="at">augment.func =</span> arm.means,</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>                          <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">nlambda =</span> <span class="dv">12</span>, <span class="at">larger.outcome.better =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="fu">head</span>(count.fit<span class="sc">$</span>linear.correction)</span></code></pre></div>
 <pre><code>## [1]  0.15912623  0.50902953  0.40405949  1.09864344  0.40705484 -0.06724929</code></pre>
-<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">treatment.effects</span>(count.fit, <span class="at">newx =</span> x[<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, ])<span class="sc">$</span>delta)</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">treatment.effects</span>(count.fit, <span class="at">newx =</span> x[<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, ])<span class="sc">$</span>delta)</span></code></pre></div>
 <pre><code>## [1]  0.01854746  0.18643433  0.64383978  0.07198203 -0.36393545 -0.59436621</code></pre>
 <p>Since fewer hospitalizations are preferable, a positive estimated
 difference favors treatment 0. For weighting we estimate the difference
@@ -851,9 +779,8 @@ imply that the resulting penalized estimator will give more precise
 estimates of treatment effects in a particular analysis.</p>
 </div>
 </div>
-<div id="nuisance" class="section level1" number="5">
-<h1><span class="header-section-number">5</span> Estimation of the
-propensity score and treatment-specific means</h1>
+<div id="nuisance" class="section level1">
+<h1>Estimation of the propensity score and treatment-specific means</h1>
 <p>In the <a href="#choosing-an-augmentation-scale">binary outcome
 example</a> the estimand is the conditional risk difference
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>μ</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(x)=\mu_1(x)-\mu_0(x)</annotation></semantics></math>,
@@ -867,9 +794,8 @@ We use the estimated propensity score to weight the observations and the
 estimated event probabilities to form the offset. We refer to the
 propensity score model and the outcome regression as <em>nuisance
 models</em> since both enter the estimation of the benefit score.</p>
-<div id="estimation-of-the-risk-difference-for-new-patients" class="section level2" number="5.1">
-<h2><span class="header-section-number">5.1</span> Estimation of the
-risk difference for new patients</h2>
+<div id="estimation-of-the-risk-difference-for-new-patients" class="section level2">
+<h2>Estimation of the risk difference for new patients</h2>
 <p>We estimate
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta(x)</annotation></semantics></math>
 for three additional patients. The first estimate,
@@ -877,17 +803,17 @@ for three additional patients. The first estimate,
 and the common offset. The second, <code>outcome.model</code>, is the
 difference in the two fitted probabilities from the outcome
 regression.</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">190</span>)</span>
-<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>newx <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">3</span> <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">3</span>)</span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>outcome <span class="ot">&lt;-</span> binary.fit<span class="sc">$</span>nuisance<span class="sc">$</span>outcome</span>
-<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>mu <span class="ot">&lt;-</span> <span class="fu">predict</span>(outcome, newx)</span>
-<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>eta <span class="ot">&lt;-</span> <span class="fu">predict</span>(outcome, newx, <span class="at">type =</span> <span class="st">&quot;link&quot;</span>)</span>
-<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">predict</span>(binary.fit, newx)</span>
-<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a>g.new <span class="ot">&lt;-</span> <span class="fu">rowMeans</span>(eta)</span>
-<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a>rd <span class="ot">&lt;-</span> <span class="fu">treatment.effects</span>(binary.fit, newx)<span class="sc">$</span>delta</span>
-<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a></span>
-<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">offset =</span> g.new, <span class="at">score =</span> f, <span class="at">benefit.model =</span> rd,</span>
-<span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a>            <span class="at">outcome.model =</span> mu[, <span class="st">&quot;1&quot;</span>] <span class="sc">-</span> mu[, <span class="st">&quot;0&quot;</span>]), <span class="dv">3</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">190</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>newx <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">3</span> <span class="sc">*</span> n.vars, <span class="at">sd =</span> <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">3</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>outcome <span class="ot">&lt;-</span> binary.fit<span class="sc">$</span>nuisance<span class="sc">$</span>outcome</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>mu <span class="ot">&lt;-</span> <span class="fu">predict</span>(outcome, newx)</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>eta <span class="ot">&lt;-</span> <span class="fu">predict</span>(outcome, newx, <span class="at">type =</span> <span class="st">&quot;link&quot;</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">predict</span>(binary.fit, newx)</span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>g.new <span class="ot">&lt;-</span> <span class="fu">rowMeans</span>(eta)</span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>rd <span class="ot">&lt;-</span> <span class="fu">treatment.effects</span>(binary.fit, newx)<span class="sc">$</span>delta</span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a></span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">offset =</span> g.new, <span class="at">score =</span> f, <span class="at">benefit.model =</span> rd,</span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a>            <span class="at">outcome.model =</span> mu[, <span class="st">&quot;1&quot;</span>] <span class="sc">-</span> mu[, <span class="st">&quot;0&quot;</span>]), <span class="dv">3</span>)</span></code></pre></div>
 <pre><code>##      offset  score benefit.model outcome.model
 ## [1,]  0.699  0.514         0.225         0.248
 ## [2,] -1.097 -0.049        -0.018         0.051
@@ -907,9 +833,8 @@ only the training offsets or probabilities, estimation of the risk
 difference for new patients requires the corresponding values of
 <code>offset</code> or <code>pi.x</code>.</p>
 </div>
-<div id="cross-fitted-and-full-sample-predictions" class="section level2" number="5.2">
-<h2><span class="header-section-number">5.2</span> Cross-fitted and full
-sample predictions</h2>
+<div id="cross-fitted-and-full-sample-predictions" class="section level2">
+<h2>Cross-fitted and full sample predictions</h2>
 <p>The columns <code>omitted</code> and <code>full</code> below give two
 estimates of the probability of the event under treatment 1 for each of
 the first six training observations. For patient
@@ -921,9 +846,9 @@ all patients in fold
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
 from model fitting and tuning. The call <code>predict(outcome, x)</code>
 uses the model fitted to all observations.</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">cbind</span>(<span class="at">fold =</span> outcome<span class="sc">$</span>foldid,</span>
-<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>           <span class="at">omitted =</span> <span class="fu">predict</span>(outcome)[, <span class="st">&quot;1&quot;</span>],</span>
-<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>           <span class="at">full =</span> <span class="fu">predict</span>(outcome, x)[, <span class="st">&quot;1&quot;</span>]))</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">cbind</span>(<span class="at">fold =</span> outcome<span class="sc">$</span>foldid,</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>           <span class="at">omitted =</span> <span class="fu">predict</span>(outcome)[, <span class="st">&quot;1&quot;</span>],</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>           <span class="at">full =</span> <span class="fu">predict</span>(outcome, x)[, <span class="st">&quot;1&quot;</span>]))</span></code></pre></div>
 <pre><code>##      fold   omitted      full
 ## [1,]    3 0.9408130 0.9336414
 ## [2,]    3 0.6058012 0.4418820
@@ -937,9 +862,8 @@ retains a separate model fitted to the full sample for subsequent
 prediction. Specifying <code>keep.nuisance = FALSE</code> omits the
 additional fit.</p>
 </div>
-<div id="additive-models-and-boosted-trees" class="section level2" number="5.3">
-<h2><span class="header-section-number">5.3</span> Additive models and
-boosted trees</h2>
+<div id="learners" class="section level2">
+<h2>Additive models and boosted trees</h2>
 <p>The benefit score, outcome regression and propensity score can have
 different functional forms. For example, a covariate can have a
 nonlinear association with the outcome under both treatments, with
@@ -962,35 +886,62 @@ is a smooth function of covariate
 Within each training sample, covariates with fewer than <code>k</code>
 distinct values enter linearly and constant covariates are omitted. The
 basis dimension <code>k</code> limits the complexity of each smooth. The
-smoothing parameters are estimated separately by treatment.</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">521</span>)</span>
-<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>folds <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
-<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>gam.outcome <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> <span class="st">&quot;gam&quot;</span>,</span>
-<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>    <span class="at">learner.args =</span> <span class="fu">list</span>(<span class="at">k =</span> <span class="dv">4</span>), <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>, <span class="at">foldid.crossfit =</span> folds)</span>
-<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>gam.fit <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(gam.outcome, x, trt, event)</span>
-<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">predict</span>(gam.fit))</span></code></pre></div>
+smoothing parameters are estimated separately by treatment. Here we
+specify linear terms for the first two covariates. With named columns we
+can also supply the covariate names in <code>linear</code>.</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">521</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>folds <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>gam.outcome <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> <span class="st">&quot;gam&quot;</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>    <span class="at">learner.args =</span> <span class="fu">list</span>(<span class="at">k =</span> <span class="dv">4</span>, <span class="at">linear =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>), <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>, <span class="at">foldid.crossfit =</span> folds)</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>gam.fit <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(gam.outcome, x, trt, event)</span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">predict</span>(gam.fit))</span></code></pre></div>
 <pre><code>##                 0         1
-## [1,] 0.9668513817 0.8748520
-## [2,] 0.9584366846 0.6903817
-## [3,] 0.6441636026 0.5547270
-## [4,] 0.9795759968 0.5118867
-## [5,] 0.4645444676 0.6251475
-## [6,] 0.0002206277 0.1677538</code></pre>
+## [1,] 0.9362347842 0.7982667
+## [2,] 0.9242999070 0.6030659
+## [3,] 0.7122826468 0.4937017
+## [4,] 0.9271088775 0.4813892
+## [5,] 0.5452644539 0.6154130
+## [6,] 0.0009637841 0.2821667</code></pre>
 <p>With <a href="https://doi.org/10.1145/2939672.2939785">boosted
 trees</a> the association of one covariate with the outcome can depend
-on the values of other covariates. The number of boosting iterations and
-the maximum tree depth are specified in <code>learner.args</code>. The
-outcome family determines the loss for fitting the trees.</p>
-<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>tree.outcome <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> <span class="st">&quot;xgboost&quot;</span>,</span>
-<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>    <span class="at">learner.args =</span> <span class="fu">list</span>(<span class="at">nrounds =</span> <span class="dv">60</span>, <span class="at">max_depth =</span> <span class="dv">2</span>),</span>
-<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>    <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>, <span class="at">foldid.crossfit =</span> folds)</span>
-<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>tree.fit <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(tree.outcome, x, trt, event)</span>
-<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">gam =</span> <span class="fu">predict</span>(gam.fit, newx)[, <span class="st">&quot;1&quot;</span>],</span>
-<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>            <span class="at">trees =</span> <span class="fu">predict</span>(tree.fit, newx)[, <span class="st">&quot;1&quot;</span>]), <span class="dv">3</span>)</span></code></pre></div>
+on the values of other covariates. A single value of
+<code>nrounds</code> fixes the number of iterations. Here we use
+three-fold cross-validation to select among 20, 40 and 60 iterations,
+with a maximum tree depth of two. Within each treatment group we select
+the number of iterations that minimizes the mean logistic loss among the
+omitted observations.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>tree.outcome <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> <span class="st">&quot;xgboost&quot;</span>,</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>    <span class="at">learner.args =</span> <span class="fu">list</span>(<span class="at">nrounds =</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">40</span>, <span class="dv">60</span>), <span class="at">nfolds =</span> <span class="dv">3</span>, <span class="at">max_depth =</span> <span class="dv">2</span>),</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>    <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>, <span class="at">foldid.crossfit =</span> folds)</span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>tree.fit <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(tree.outcome, x, trt, event)</span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>tree.fit<span class="sc">$</span>tuning<span class="sc">$</span>folds[[<span class="dv">1</span>]]</span></code></pre></div>
+<pre><code>##   model nrounds      loss selected
+## 1     0      20 0.4863761    FALSE
+## 2     0      40 0.4405453    FALSE
+## 3     0      60 0.4223854     TRUE
+## 4     1      20 0.5726436    FALSE
+## 5     1      40 0.5309589    FALSE
+## 6     1      60 0.5108827     TRUE</code></pre>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>tree.fit<span class="sc">$</span>tuning<span class="sc">$</span>full</span></code></pre></div>
+<pre><code>##   model nrounds      loss selected
+## 1     0      20 0.4830016    FALSE
+## 2     0      40 0.4276376    FALSE
+## 3     0      60 0.3998094     TRUE
+## 4     1      20 0.5714256    FALSE
+## 5     1      40 0.5271742    FALSE
+## 6     1      60 0.5098816     TRUE</code></pre>
+<p>The first table gives the validation losses with the first
+cross-fitting fold excluded. Both the choice of the number of iterations
+and the estimation of the trees for patients in this fold use only
+patients in the other two folds. The second table gives the results of
+tuning in the full sample. The corresponding fits supply predictions for
+new patients.</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">gam =</span> <span class="fu">predict</span>(gam.fit, newx)[, <span class="st">&quot;1&quot;</span>],</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>            <span class="at">trees =</span> <span class="fu">predict</span>(tree.fit, newx)[, <span class="st">&quot;1&quot;</span>]), <span class="dv">3</span>)</span></code></pre></div>
 <pre><code>##        gam trees
-## [1,] 0.808 0.745
-## [2,] 0.228 0.394
-## [3,] 0.599 0.204</code></pre>
+## [1,] 0.794 0.745
+## [2,] 0.249 0.394
+## [3,] 0.578 0.204</code></pre>
 <p>Each column above gives estimates of the event probability under
 treatment 1 for the same three new patients. For estimation of a
 logistic benefit score, <code>augment.func = tree.outcome</code> in
@@ -1000,31 +951,30 @@ helper instead gives a common offset based on the fitted logits.
 Separate regressions by treatment can be imprecise when few patients
 receive a treatment or few events occur in a training fold.</p>
 </div>
-<div id="user-specified-outcome-regression" class="section level2" number="5.4">
-<h2><span class="header-section-number">5.4</span> User-specified
-outcome regression</h2>
+<div id="user-specified-outcome-regression" class="section level2">
+<h2>User-specified outcome regression</h2>
 <p>In the following logistic regression we include an interaction of
 treatment with the first covariate and a quadratic term for the second
 covariate. The function <code>fit.logits()</code> fits the model to the
 supplied observations and returns a function of <code>newx</code>. Each
 column of the resulting matrix gives the fitted log odds under the
 treatment indicated by the column name.</p>
-<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>fit.logits <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, trt) {</span>
-<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>    dat <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(y, trt, <span class="at">x1 =</span> x[, <span class="dv">1</span>], <span class="at">x2 =</span> x[, <span class="dv">2</span>])</span>
-<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>    fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> trt <span class="sc">*</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> <span class="fu">I</span>(x2<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> <span class="fu">binomial</span>(), <span class="at">data =</span> dat)</span>
-<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a>    <span class="cf">function</span>(newx) {</span>
-<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>        d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x1 =</span> newx[, <span class="dv">1</span>], <span class="at">x2 =</span> newx[, <span class="dv">2</span>])</span>
-<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a>        <span class="fu">cbind</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">0</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>),</span>
-<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a>              <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">1</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>))</span>
-<span id="cb29-8"><a href="#cb29-8" tabindex="-1"></a>    }</span>
-<span id="cb29-9"><a href="#cb29-9" tabindex="-1"></a>}</span>
-<span id="cb29-10"><a href="#cb29-10" tabindex="-1"></a></span>
-<span id="cb29-11"><a href="#cb29-11" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">113</span>)</span>
-<span id="cb29-12"><a href="#cb29-12" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
-<span id="cb29-13"><a href="#cb29-13" tabindex="-1"></a>custom <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> fit.logits,</span>
-<span id="cb29-14"><a href="#cb29-14" tabindex="-1"></a>                                       <span class="at">foldid.crossfit =</span> fold)</span>
-<span id="cb29-15"><a href="#cb29-15" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(custom, x, trt, event)</span>
-<span id="cb29-16"><a href="#cb29-16" tabindex="-1"></a><span class="fu">predict</span>(reg, newx)</span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>fit.logits <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, trt) {</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a>    dat <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(y, trt, <span class="at">x1 =</span> x[, <span class="dv">1</span>], <span class="at">x2 =</span> x[, <span class="dv">2</span>])</span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a>    fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> trt <span class="sc">*</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> <span class="fu">I</span>(x2<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> <span class="fu">binomial</span>(), <span class="at">data =</span> dat)</span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a>    <span class="cf">function</span>(newx) {</span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a>        d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x1 =</span> newx[, <span class="dv">1</span>], <span class="at">x2 =</span> newx[, <span class="dv">2</span>])</span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a>        <span class="fu">cbind</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">0</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>),</span>
+<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a>              <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">1</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>))</span>
+<span id="cb30-8"><a href="#cb30-8" tabindex="-1"></a>    }</span>
+<span id="cb30-9"><a href="#cb30-9" tabindex="-1"></a>}</span>
+<span id="cb30-10"><a href="#cb30-10" tabindex="-1"></a></span>
+<span id="cb30-11"><a href="#cb30-11" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">113</span>)</span>
+<span id="cb30-12"><a href="#cb30-12" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
+<span id="cb30-13"><a href="#cb30-13" tabindex="-1"></a>custom <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> fit.logits,</span>
+<span id="cb30-14"><a href="#cb30-14" tabindex="-1"></a>                                       <span class="at">foldid.crossfit =</span> fold)</span>
+<span id="cb30-15"><a href="#cb30-15" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(custom, x, trt, event)</span>
+<span id="cb30-16"><a href="#cb30-16" tabindex="-1"></a><span class="fu">predict</span>(reg, newx)</span></code></pre></div>
 <pre><code>##              0         1
 ## [1,] 0.6474913 0.5110890
 ## [2,] 0.1355440 0.4367637
@@ -1038,9 +988,8 @@ of the benefit score. Any variable selection or tuning in
 <code>fit.logits()</code> should use only the observations supplied to
 the function.</p>
 </div>
-<div id="known-and-estimated-treatment-probabilities" class="section level2" number="5.5">
-<h2><span class="header-section-number">5.5</span> Known and estimated
-treatment probabilities</h2>
+<div id="known-and-estimated-treatment-probabilities" class="section level2">
+<h2>Known and estimated treatment probabilities</h2>
 <p>For two treatments,
 <code>create.propensity.function(learner = &quot;gam&quot;)</code> specifies an
 additive logistic regression. With three or more treatments we use <a href="https://doi.org/10.1080/01621459.2016.1180986">multinomial
@@ -1061,9 +1010,9 @@ trial with allocation probabilities of 0.25, 0.25 and 0.50 for
 treatments A, B and C, respectively, the specification is
 <code>create.propensity.function(probabilities = c(A = 0.25, B = 0.25, C = 0.5))</code>.</p>
 </div>
-<div id="rule-crossfit" class="section level2" number="5.6">
-<h2><span class="header-section-number">5.6</span> Cross-fitting the
-treatment rule</h2>
+</div>
+<div id="rule-crossfit" class="section level1">
+<h1>Cross-fitting the treatment rule</h1>
 <p>Cross-fitting the outcome regression excludes patient
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
 from estimation of the offset for that patient. The outcome for patient
@@ -1074,10 +1023,10 @@ patient
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
 from estimation of both nuisance functions, selection of the tuning
 parameters and estimation of the treatment rule.</p>
-<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">919</span>)</span>
-<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a>cv <span class="ot">&lt;-</span> <span class="fu">crossfit.subgroup</span>(binary.fit, <span class="at">foldid =</span> fold)</span>
-<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">data.frame</span>(<span class="at">fold =</span> cv<span class="sc">$</span>foldid, <span class="at">risk.difference =</span> cv<span class="sc">$</span>delta,</span>
-<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a>                <span class="at">treatment =</span> cv<span class="sc">$</span>recommended.trts))</span></code></pre></div>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">919</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>cv <span class="ot">&lt;-</span> <span class="fu">crossfit.subgroup</span>(binary.fit, <span class="at">foldid =</span> fold)</span>
+<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">data.frame</span>(<span class="at">fold =</span> cv<span class="sc">$</span>foldid, <span class="at">risk.difference =</span> cv<span class="sc">$</span>delta,</span>
+<span id="cb32-4"><a href="#cb32-4" tabindex="-1"></a>                <span class="at">treatment =</span> cv<span class="sc">$</span>recommended.trts))</span></code></pre></div>
 <pre><code>##   fold risk.difference treatment
 ## 1    5      0.01189487         1
 ## 2    2     -0.05795228         0
@@ -1114,10 +1063,14 @@ estimation of the benefit score</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>cv.glmnet.args$foldid</code></td>
-<td align="left">Evaluation of the tuning criterion for the nuisance
-model</td>
+<td align="left">Selection of the penalty in a nuisance regression</td>
 </tr>
 <tr class="even">
+<td align="left"><code>learner.args$foldid</code> for XGBoost</td>
+<td align="left">Selection of the number of boosting iterations in a
+nuisance model</td>
+</tr>
+<tr class="odd">
 <td align="left"><code>foldid</code> in <code>fit.subgroup()</code> for
 the lasso</td>
 <td align="left">Evaluation of the tuning criterion for the benefit
@@ -1131,10 +1084,8 @@ Since the estimated rules can differ across folds and the training
 samples overlap, the confidence interval in <code>policy.value()</code>
 for a fixed rule evaluated on independent data does not apply to the
 pooled predictions.</p>
-</div>
-<div id="balancing-weights-and-outcome-augmentation" class="section level2" number="5.7">
-<h2><span class="header-section-number">5.7</span> Balancing weights and
-outcome augmentation</h2>
+<div id="balancing-weights-and-outcome-augmentation" class="section level2">
+<h2>Balancing weights and outcome augmentation</h2>
 <p>With
 <code>fit.subgroup(x, y, trt, weights = balance, augment.func = aug)</code>,
 the function <code>balance(x, trt)</code> computes the weights jointly
@@ -1145,10 +1096,10 @@ in each outer training sample.</p>
 <p>For evaluation of a fixed rule in an independent sample,
 <code>policy.value()</code> uses balancing weights computed from the
 covariates and treatment assignments in the evaluation sample. Here too,
-the weights remain fixed across folds used for outcome regression. The
-sections on balancing weights in
-<code>vignette(&quot;methods&quot;, package = &quot;personalized&quot;)</code> give examples
-of both calculations.</p>
+the weights remain fixed across folds used for outcome regression. See
+<a href="balancing_weights.html#score">estimation with balancing
+weights</a> and <a href="treatment_rule_evaluation.html#value-balance">evaluation with
+balancing weights</a> for examples of the two calculations.</p>
 </div>
 </div>
 

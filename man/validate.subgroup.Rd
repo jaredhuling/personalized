@@ -92,6 +92,12 @@ describe variation across replications. They do not quantify sampling
 uncertainty in the value of the estimated treatment rule. Empty cells
 yield missing estimates.
 }
+\section{Worked example}{
+
+Repeated sample splitting and bootstrap bias correction.
+\code{vignette("treatment_rule_evaluation", package = "personalized")}.
+}
+
 \examples{
 library(personalized)
 

@@ -191,6 +191,9 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #'
 #' Kallus N (2020). Generalized optimal matching methods for causal inference,
 #' Definition 14 and Proposition 15. \url{https://jmlr.org/papers/v21/19-120.html}.
+#' @section Worked example:
+#' Balance relative to a target and between treatments.
+#' \code{vignette("balancing_weights", package = "personalized")}.
 #' @seealso \link{method_weighting}, \code{\link{create.balancing.function}},
 #' \code{\link{plotBalance}}, \code{\link{treatment.weights}},
 #' \code{\link{policy.value}}

@@ -43,6 +43,9 @@
 #' A component is \code{NULL} if unavailable, e.g., for an outcome regression
 #' supplied as a function returning only the common offset or for conditional
 #' mean predictions from a Cox model.
+#' @section Worked example:
+#' Value of rules estimated on complementary folds.
+#' \code{vignette("treatment_rule_evaluation", package = "personalized")}.
 #' @seealso \code{\link{fit.nuisance}}, \code{\link{validate.subgroup}},
 #' \code{\link{treatment.effects}}.
 #' @references Chernozhukov et al. (2018), Section 3, for cross-fitting.

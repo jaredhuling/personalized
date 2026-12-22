@@ -1,457 +1,185 @@
 ---
-title: "Usage of the Personalized Package"
+title: "Estimation and evaluation of a treatment rule"
 author: "Jared Huling"
-date: "`r Sys.Date()`"
-output: 
-    rmarkdown::html_vignette:
-        fig_width: 7
-        fig_height: 5
-        toc: true
-        toc_depth: 3
-        number_sections: true
-        self_contained: true
-preamble: >
-    \usepackage{amsmath,amssymb,amsfonts,bm,bbm,amsthm}
-    \usepackage{longtable}
-    \usepackage{booktabs}
-    \usepackage{bbm, bm}
-    \def\bsx {\boldsymbol x}
-    \def\bsX {\boldsymbol X}
-    \def\bsT {\boldsymbol T}
-    \def\bsbeta {\boldsymbol \beta}
-    \def\bsgamma {\boldsymbol \gamma}
-    \def\bsW {\boldsymbol W}
-    \def\bsy {\boldsymbol y}
-    \def\bsY {\boldsymbol Y}
-    \def\bsM {\boldsymbol M}
-    \def\bfx {\mathbf x}
-    \def\bfX {\mathbf X}
-    \def\bfT {\mathbf T}
-    \def\bfW {\mathbf W}
-    \def\bfy {\mathbf y}
-    \def\bfY {\mathbf Y}
-    \def\bfM {\mathbf M}
-    \def\bfU {\mathbf U}
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    math_method: mathml
+    self_contained: true
+    fig_width: 6.5
+    fig_height: 4
 vignette: >
-  %\VignetteIndexEntry{Usage of the Personalized Package}
+  %\VignetteIndexEntry{Estimation and evaluation of a treatment rule}
   %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
+A marker may be strongly associated with the outcome under both treatments and have little bearing on which treatment is preferable. For treatment selection we are interested in how the *difference* in mean outcomes varies with the marker. In `personalized` we estimate a benefit score whose sign, for two treatments and a cutoff of zero, determines the recommended treatment. We use the framework of [Chen et al. (2017)](https://doi.org/10.1111/biom.12676).
 
+We consider a randomized trial in which the outcome is a measure of improvement and larger values are preferable. We first estimate the benefit score, then use an independent sample to estimate the treatment effects within the resulting subgroups and the mean improvement from using the rule. See [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05) for the subgroup identification framework and [the index of methods](methods.html#index) for the available estimators.
 
-# Introduction to `personalized`
+# Treatment effects in a randomized trial {#quick-usage-reference}
 
-We use `personalized` to estimate which patients are likely to benefit from one treatment relative to another and to compare outcomes within the resulting subgroups. [Chen et al. (2017)](https://doi.org/10.1111/biom.12676) describe the general framework for subgroup identification. [Huling and Yu (2021)](https://doi.org/10.18637/jss.v098.i05) illustrate its use in randomized trials and observational studies.
+Let $Z$ denote a baseline marker and $B$ a measure of disease severity. We simulate a trial with equal allocation to treatments 0 and 1. For a patient with covariates $x=(z,b)$ the conditional mean outcomes are
 
-For two treatments, let $\Delta(x)=E(Y\mid T=1,X=x)-E(Y\mid T=0,X=x)$. When larger outcomes are preferable, the sign of $\Delta(x)$ determines which treatment yields the larger conditional mean. We estimate a benefit score $f(x)$ and recommend treatment 1 when the estimated score is positive.
+$$\mu_0(x)=5+3b-z,\qquad \mu_1(x)=5+3b+z.$$
 
-The interpretation of the magnitude of the score depends on the method. For example, with squared error loss the estimated mean difference is $2\hat f(x)$ under weighting and $\hat f(x)$ under A-learning. With logistic loss the predicted risk difference depends on the common offset as well as the score. Use `treatment.effects()` to obtain the estimated contrasts.
+Severity is strongly prognostic. Its contribution cancels in the conditional average treatment effect $\Delta(x)=\mu_1(x)-\mu_0(x)=2z$. Thus treatment 1 is preferable when $z>0$ and treatment 0 when $z<0$. Since $Z$ has mean zero, the two treatments have the same mean outcome in the trial population.
 
-See `vignette("methods", package = "personalized")` for the index of methods, the interpretation of the scores and the assumptions underlying each comparison. The same methods can be looked up in R using `?personalized_methods` or the name of a loss, e.g., `?sq_loss_lasso`.
-
-# Worked example {#quick-usage-reference}
-
-We simulate an observational study in which treatment assignment depends on the covariates through the propensity score $\pi(x)=P(T=1\mid X=x)$. The outcome is continuous, and larger outcomes are preferable.
-
-```{r sim_data_1, message = FALSE, warning = FALSE}
+```{r trial}
 library(personalized)
 
-set.seed(123)
-n.obs  <- 1000
-n.vars <- 25
-x <- matrix(rnorm(n.obs * n.vars, sd = 3), n.obs, n.vars)
-
-# simulate non-randomized treatment
-xbetat   <- 0.5 + 0.25 * x[,11] - 0.25 * x[,2]
-trt.prob <- exp(xbetat) / (1 + exp(xbetat))
-trt      <- rbinom(n.obs, 1, prob = trt.prob)
-
-# With treatment coded -1 and 1, the mean difference is twice this score
-score <- 0.5 + x[,2] - 0.5 * x[,3] - x[,11] + x[,1] * x[,12]
-
-# simulate main effects g(X)
-xbeta <- x[,1] + x[,11] - 2 * x[,12]^2 + x[,13] + 0.5 * x[,15] ^ 2
-xbeta <- xbeta + score * (2 * trt - 1)
-
-# simulate continuous outcomes
-y <- drop(xbeta) + rnorm(n.obs)
-```
-
-## Propensity score estimation and overlap
-We estimate the propensity score by logistic regression with a lasso penalty. The function `prop.func` takes the covariates and treatment assignments as arguments and returns the estimated probability of receiving treatment 1 for each patient.
-
-```{r create_propensity}
-# create function for fitting propensity score model
-prop.func <- function(x, trt)
-{
- # fit propensity score model
- propens.model <- cv.glmnet(y = trt,
-                            x = x, 
-                            family = "binomial")
- pi.x <- predict(propens.model, s = "lambda.min",
-                 newx = x, type = "response")[,1]
- pi.x
-}
-```
-
-The function `check.overlap()` displays the distribution of estimated propensity scores by treatment received.
-
-```{r plot_overlap}
-check.overlap(x, trt, prop.func)
-```
-
-In this sample, few patients with estimated propensity scores near zero received treatment 1.
-
-## Estimation of the benefit score
-
-We estimate a linear benefit score using weighting and squared error loss. The lasso penalty selects treatment-covariate interactions. The argument `nfolds = 5` specifies five folds for cross-validation in `cv.glmnet()`.
-
-```{r fit_model}
-subgrp.model <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             loss   = "sq_loss_lasso",
-                             nfolds = 5)              # option for cv.glmnet
-
-summary(subgrp.model)
-```
-
-The boxplots show the distribution of the observed outcomes by treatment received within each estimated subgroup.
-```{r plot_model}
-plot(subgrp.model)
-```
-
-The interaction plot displays the estimated mean outcomes by treatment received within each subgroup. For two treatments, crossing lines indicate that the estimated mean differences have opposite signs in the two subgroups.
-```{r plot_model_2}
-plot(subgrp.model, type = "interaction")
-```
-
-## Treatment effects within estimated subgroups
-
-
-Estimating the rule and comparing treatments within the resulting subgroups using the same outcomes can overstate the benefit of the rule. We can use `validate.subgroup()` to repeat the analysis across training and test samples or to estimate the optimism by bootstrapping. Here we use ten training and test splits for illustration.
-```{r validate_model}
-validation <- validate.subgroup(subgrp.model, 
-                                B = 10L,  # specify the number of replications
-                                method = "training_test_replication",
-                                train.fraction = 0.75)
-
-validation
-```
-
-We plot the average of the test sample means across replications.
-```{r plot_validation}
-plot(validation)
-```
-Within each subgroup we compare patients who received the recommended treatment with those who received the other treatment. The interaction plot displays these comparisons for both subgroups.
-```{r plot_validation_2}
-plot(validation, type = "interaction")
-```
-
-The function `plotCompare()` displays the training and validation results together.
-```{r plot_validation_compare}
-plotCompare(subgrp.model, validation, type = "interaction")
-```
-
-Differences between the training and test estimates reflect both the use of the training outcomes to define the subgroups and variation in the fitted rule across samples.
-
-# User guide
-
-## Propensity score models
-
-For two treatments let $\pi(x)=P(T=1\mid X=x)$. We use $\pi(x)$ to construct the weights or to center the treatment indicator.
-
-### Observational studies
-
-For an observational study we can fit a logistic regression model for treatment assignment, $\mathrm{logit}\{\pi(X)\}=\beta_0+X^\top\beta$. A more flexible model may be appropriate if the log odds of treatment vary nonlinearly with the covariates. The helper `create.propensity.function()` provides penalized logistic and multinomial regression with optional cross-fitting.
-
-### Randomized trials
-
-In a randomized trial we can use the assignment probabilities specified by the design. For example, with equal randomization to two treatments, `function(x, trt) 0.5` gives the probability of the second treatment.
-
-## Subgroup identification models
-
-### Arguments to `fit.subgroup()`
-
-#### `x`
-
-The design matrix `x` has one row per patient and one column per covariate. Omit the intercept column.
-
-#### `y`
-
-The response vector `y` contains one outcome per patient. For right-censored outcomes, `Surv(time, status)` gives the observed follow-up time and an indicator of whether the event was observed.
-
-#### `trt`
-
-The vector `trt` gives the treatment received by each patient. The default reference is the first observed factor level or the smallest sorted value. For outcome weighted learning the treatment order determines the labels.
-
-#### `propensity.func`
-
-For two treatments the propensity function can return the probability of the second level. For three or more treatments we can return a matrix with columns named for the treatments or, for population weighting, the probability of the treatment received. By supplying a function we can refit the propensity model during validation. The following example uses logistic regression for two treatments coded 0 and 1.
-
-```{r propens_func_example_glm}
-propensity.func <- function(x, trt)
-{
-    # save data in a data.frame
-    data.fr <- data.frame(trt = trt, x)
-    
-    # fit propensity score model
-    propensity.model <- glm(trt ~ ., family = binomial(), data = data.fr)
-    
-    # create estimated probabilities
-    pi.x <- predict(propensity.model, type = "response")
-    return(pi.x)
+trial <- function(n) {
+    x <- cbind(marker = rnorm(n), severity = rnorm(n))
+    a <- rbinom(n, 1, 0.5)
+    y <- 5 + 3*x[, "severity"] + (2*a - 1)*x[, "marker"] + rnorm(n)
+    list(x = x, y = y, a = a)
 }
 
-propensity.func(x, trt)[101:105]
-trt[101:105]
+set.seed(251)
+train <- trial(800)
+test <- trial(2000)
 ```
 
-In a trial with equal randomization to two treatments, the assignment probability is $1/2$ for each patient.
-```{r propens_func_example_const}
-propensity.func <- function(x, trt) 0.5
+# Estimation of a benefit score {#fit}
+
+## Loss, model and penalty
+
+We use squared error loss for this continuous outcome. The rows of `score.options()` give the available models and penalties for the treatment vector and loss. The column `id` gives the corresponding full name of the loss in `fit.subgroup()`.
+
+```{r options}
+options.sq <- score.options(trt = train$a, loss = "squared")
+options.sq[c("model", "penalty", "screen", "id", "alpha")]
 ```
 
-#### `loss`, `model` and `penalty`
+For a linear score the coefficients of the covariates represent treatment by covariate interactions. We use a lasso penalty to select these interactions. The specifications `loss = "squared", model = "linear", penalty = "lasso"` and `loss = "sq_loss_lasso"` are equivalent. The ridge fit has the same full name with `alpha = 0`.
 
-The default fit uses squared error loss and a linear score with a lasso penalty. We can specify this fit by `loss = "squared", model = "linear", penalty = "lasso"` or by the full name `loss = "sq_loss_lasso"`. For a given set of treatments, `score.options()` lists the available combinations. The [index of methods](methods.html#index) gives the interpretation of each score.
+## Treatment assignment and outcome augmentation
 
-```{r squared-options}
-fits <- score.options(trt = trt, loss = "squared")
-fits[c("model", "penalty", "screen", "id", "alpha")]
+The randomization probability is known by design. For weighting, we use its reciprocal for each patient's observed treatment. We also estimate the component of the outcome common to the two treatments, $5+3b$ in this example. Subtracting an estimate of this component can reduce the variability in the outcome used to estimate the benefit score.
+
+```{r fit}
+assignment <- create.propensity.function(probabilities = 0.5)
+outcome <- create.augmentation.function("gaussian", nfolds.crossfit = 4,
+                                         cv.glmnet.args = list(nfolds = 3))
+fit <- fit.subgroup(train$x, train$y, train$a,
+                    propensity.func = assignment, augment.func = outcome,
+                    method = "weighting", loss = "squared",
+                    model = "linear", penalty = "lasso", nfolds = 5)
 ```
 
-With two treatments, `screen = "lasso"` restricts an additive score to covariates selected by a preliminary linear model. With `select = TRUE` the entire contribution of a smooth can shrink toward zero during fitting. With `select = "all"` the coefficients of binary covariates are also penalized. See [selection of treatment effect modifiers](methods.html#gam).
+For each of four folds we fit the outcome regression using the other three folds. Within each of these training samples we use three-fold cross-validation to choose the penalty for the outcome regression. The five folds specified in `fit.subgroup()` pertain to the penalty for the benefit score. All of these calculations use `train`.
 
-#### `method`
+In an observational study the assignment probability may depend on the covariates. A causal interpretation then requires consistency, no unmeasured confounding given the covariates and adequate overlap in treatment assignment. With a [propensity score model](efficiency_augmentation_personalized.html#propensity-score-estimation) we can examine overlap with `check.overlap()`. With [balancing weights](balancing_weights.html) we can specify the functions of the covariates to balance. Omitting both `propensity.func` and `weights` uses the observed treatment proportions and makes no adjustment for covariate differences in treatment assignment.
 
-Use `method = "weighting"` for two or more treatments or `method = "a_learning"` for two treatments. Outcome weighted learning and overlap weighting require `method = "weighting"`.
+# Prediction for new patients {#prediction}
 
-#### `larger.outcome.better`
+With squared error loss and weighting, the population benefit score is $f(x)=\Delta(x)/2$. Consequently, a score of 1 corresponds to an estimated difference of 2 units of improvement. We consider three patients with the same severity and different marker values. The columns of `newx` are in the order used to fit the model.
 
-The default, `larger.outcome.better = TRUE`, favors the treatment with the larger expected outcome. Set this argument to `FALSE` when smaller outcomes are preferable.
-
-#### `cutpoint`
-
-For two treatments, when larger outcomes are preferable, we recommend the comparison treatment if its score exceeds `cutpoint`. The default cutoff is zero. With `cutpoint = "quant75"`, the cutoff for subsequent predictions is the 75th percentile of the training scores.
-#### `retcall`
-
-By default, `retcall = TRUE` retains the arguments to `fit.subgroup()`, including the data needed to refit the model in `validate.subgroup()`. Setting `retcall = FALSE` reduces storage requirements and precludes validation using the fitted object.
-
-
-#### `...`
-
-The argument `...` passes additional arguments to the fitting procedure. For example, `nfolds` specifies the number of folds in `cv.glmnet()`. For an additive model, `method.gam` specifies the `method` argument of `mgcv::gam()`.
-
-
-### Continuous outcomes
-
-We use a linear model with a lasso penalty to select covariates, then fit an additive model with squared error loss using the selected covariates.
-
-```{r fit_model2}
-subgrp.model2 <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             loss = "squared", model = "gam",
-                             screen = "lasso",
-                             nfolds = 5)              # option for cv.glmnet
-
-summary(subgrp.model2)
+```{r profiles}
+newx <- cbind(marker = c(-1, 0, 1), severity = 0)
+pred <- data.frame(newx,
+                   score = predict(fit, newx),
+                   difference = treatment.effects(fit, newx = newx)$delta,
+                   recommended = predict(fit, newx, type = "trt.group"))
+round(pred, 2)
 ```
 
-The first column below is the mean fitted benefit score in the training sample. The remaining columns give each covariate's contribution to the score. Covariates excluded by the linear fit contribute zero. With squared error and weighting for two treatments, twice the row sum gives the estimated conditional mean difference.
+The true differences are $-2$, 0 and 2. At $z=0$ even a small estimation error can change the recommendation, with no difference in the expected outcome. If treatment 1 is warranted only for an improvement exceeding one unit, the corresponding cutoff on this score is $1/2$.
 
-```{r additive-terms}
-parts <- predict(subgrp.model2, x[1:3, , drop = FALSE], type = "terms")
-round(parts[, colSums(abs(parts)) > 0, drop = FALSE], 3)
-2 * rowSums(parts)
+```{r threshold}
+predict(fit, newx, type = "trt.group", cutpoint = 0.5)
 ```
 
-### Binary outcomes
+With A-learning (`method = "a_learning"`) and squared error loss, the population score is $\Delta(x)$ and the corresponding cutoff is 1. For logistic and Poisson losses a fixed cutoff on the score need not correspond to a common difference on the outcome scale. See [score transformations](methods.html#transformations). In the remainder of the example we retain the original cutoff of zero.
 
-We dichotomize the simulated response at zero and fit a linear benefit score using logistic loss. With `augment.func = TRUE` we use the fitted response probabilities under each treatment to calculate a linear correction to this loss. The correction enters only in fitting the score. See `?linear_augmentation`.
-```{r binary_example}
-# create binary outcomes
-y.binary <- 1 * (xbeta + rnorm(n.obs, sd = 2) > 0 )
+# Evaluation in an independent sample {#evaluation}
 
+## Treatment effects within recommendation groups
+
+We apply the fitted rule to the second sample. We use the assignment probability in this sample to estimate the mean outcome under each treatment within each subgroup.
+
+```{r subgroup}
+score <- predict(fit, test$x)
+rule <- predict(fit, test$x, type = "trt.group")
+table(received = test$a, recommended = rule)
+eff <- subgroup.effects(score, test$y, test$a, pi.x = 0.5,
+                        cutpoint = fit$threshold)
+round(eff$avg.outcomes, 2)
+round(eff$subgroup.effects, 2)
 ```
 
+Rows of `avg.outcomes` correspond to treatment received and columns to treatment recommended. For patients recommended treatment 0, we subtract the mean under 1 from the mean under 0. For patients recommended treatment 1, the order reverses. Thus positive values of both subgroup effects favor the respective recommendations. For a comparison of treatment 1 minus 0 in both subgroups, see [differences in treatment effects across subgroups](treatment_rule_evaluation.html#subgroup-compare).
 
-```{r fit_binary_1}
-subgrp.bin <- fit.subgroup(x = x, y = y.binary,
-                           trt = trt,
-                           propensity.func = prop.func,
-                           loss   = "logistic_loss_lasso",
-                           nfolds = 5)      # option for cv.glmnet
+## Mean improvement under the rule
+
+The value of a rule $d$ is the mean outcome $V(d)=E\{\mu_{d(X)}(X)\}$ if all patients receive the recommended treatment. Relative to treatment 0 for all patients, the gain from the optimal rule is $E\{2Z\,I(Z>0)\}=\sqrt{2/\pi}$, or about 0.80. The gain arises entirely among patients with positive marker values.
+
+```{r value}
+gain <- policy.value(test$y, test$a, rule = fit, newx = test$x,
+                     pi.x = 0.5, comparator = 0)
+round(gain$values, 2)
+round(c(gain = gain$estimate, gain$conf.int), 2)
 ```
 
+The estimated gain is `r round(gain$estimate, 2)` units of improvement. The interval pertains to the rule estimated in `train`. The quantity 0.80 pertains to the optimal rule, which is known here because we specified the conditional means. By default `policy.value()` uses the treatment-specific outcome predictions retained in `fit` for augmentation. Setting `outcome.mean = NULL` yields the unaugmented estimate. For several candidate rules specified before evaluation, `policy.compare()` estimates each gain relative to a [common reference](treatment_rule_evaluation.html#policy-compare).
 
+# Internal validation {#validating-subgroup-identification-models}
 
+When a separate evaluation sample is unavailable, we can refit the rule on repeated training samples and estimate the subgroup effects on the corresponding test samples. For illustration we use ten splits of `train`.
 
-### Count outcomes
-
-For a count outcome, `poisson_loss_lasso` fits a linear score. For two treatments we can also fit additive models or boosted trees. With `augment.func = TRUE` the lasso and boosted trees use a linear correction to the Poisson loss and the additive models use a log offset.
-
-### Time-to-event outcomes
-
-With a right-censored time to event we can use `cox_loss_lasso`. We orient the score so that a higher value favors a lower hazard. See `?method_cox` for its interpretation under proportional hazards.
-```{r tte_example}
-# create time-to-event outcomes
-surv.time <- exp(-20 - xbeta + rnorm(n.obs, sd = 1))
-cens.time <- exp(rnorm(n.obs, sd = 3))
-y.time.to.event  <- pmin(surv.time, cens.time)
-status           <- 1 * (surv.time <= cens.time)
+```{r validation, fig.alt="Mean outcomes by treatment received and recommended in the training sample and over repeated test samples."}
+set.seed(252)
+validation <- validate.subgroup(fit, method = "training_test_replication",
+                                train.fraction = 0.75, B = 10)
+plotCompare(fit, validation, type = "interaction")
 ```
 
-We specify the observed time and event indicator in `Surv()` and fit a penalized Cox model.
+Each test sample comparison pertains to a rule estimated on three quarters of the original observations. Variation across splits reflects both the changing rules and the changing test samples. The [evaluation guide](treatment_rule_evaluation.html#internal-validation) also describes bootstrap bias correction and evaluation of rules fitted on complementary folds.
 
-```{r tte_model_example}
-library(survival)
-set.seed(123)
-subgrp.cox <- fit.subgroup(x = x, y = Surv(y.time.to.event, status),
-                           trt = trt,
-                           propensity.func = prop.func,
-                           method = "weighting",
-                           loss   = "cox_loss_lasso",
-                           nfolds = 5)      # option for cv.glmnet
+We can examine the distribution of the training outcomes within the fitted subgroups with `plot(fit)` or `plot(fit, type = "density")` and compare baseline covariates with `summarize.subgroups(fit)`. Differences in covariates used to define the subgroups are descriptive.
+
+# Other outcomes and models {#outcomes}
+
+| Outcome or comparison | Specification | Interpretation and example |
+|:--|:--|:--|
+| Continuous outcome | `loss = "squared"` | [Linear and additive scores](#additive) or [boosted trees](fitting_itrs_with_xgboost.html) for mean differences |
+| Binary outcome | `loss = "logistic"` | [Risk differences and the role of the offset](efficiency_augmentation_personalized.html#choosing-an-augmentation-scale) |
+| Count outcome | `loss = "poisson"` | [Differences in expected counts](efficiency_augmentation_personalized.html#linear-augmentation-for-count-outcomes) |
+| Right-censored survival time | `loss = "cox_loss_lasso"` | [Hazard contrasts and restricted mean survival](#survival) |
+| Choice among three or more treatments | `score.options(n.trts = 3)` | [Contrasts with a reference, group penalties and additive scores](multicategory_treatments_with_personalized.html) |
+| Treatment selection by classification | Outcome weighted learning | [Decision functions and shifted rewards](methods.html#owl) |
+
+For a response such as an adverse event, `larger.outcome.better = FALSE` favors smaller outcomes. The [methods index](methods.html#index) lists the available choices for each outcome, method of adjustment and number of treatments.
+
+## Additive contributions to the score {#additive}
+
+For a possibly nonlinear relation between the score and a continuous marker, we can fit a smooth function of that marker. With `select = TRUE` the penalty allows the contribution of an entire covariate to be estimated as zero. With two treatments, `screen = "lasso"` restricts the additive model to terms selected in a preliminary linear fit.
+
+```{r additive}
+gam.fit <- fit.subgroup(train$x, train$y, train$a,
+                        propensity.func = assignment, augment.func = outcome,
+                        loss = "squared", model = "gam", select = TRUE)
+parts <- predict(gam.fit, newx, type = "terms")
+round(cbind(parts, score = rowSums(parts)), 3)
 ```
 
-We compare restricted mean survival times within subgroups using a common follow-up horizon. We can prespecify this horizon via `tau`.
-```{r print_tte_model}
-summary(subgrp.cox)
+The first column gives the mean fitted score in the training sample. The remaining contributions are centered in that sample. Their sum together with the first column gives the predicted score.
+
+## Right-censored survival outcomes {#survival}
+
+Suppose instead that the outcome is the time to an adverse event. We simulate independent censoring and a lower event hazard under treatment 1 for patients with positive marker values. We specify a common horizon of two time units for the comparison of restricted mean survival times within subgroups.
+
+```{r survival}
+set.seed(253)
+rate <- exp(-(2*train$a - 1)*train$x[, "marker"]/2)
+event <- rexp(nrow(train$x), rate)
+censor <- rexp(length(event), 0.25)
+y.time <- survival::Surv(pmin(event, censor), event <= censor)
+cox.fit <- fit.subgroup(train$x, y.time, train$a, propensity.func = assignment,
+                        loss = "cox_loss_lasso", tau = 2, nfolds = 5)
+round(cox.fit$subgroup.trt.effects$avg.outcomes, 2)
 ```
 
-### Efficiency augmentation
-
-When much of the variability in the outcome can be explained by the covariates, we may improve precision by incorporating predictions from an outcome model. With squared error we can subtract a common prediction from each outcome before fitting the benefit score. We illustrate this approach with a penalized regression including quadratic terms.
-
-For logistic and Poisson regression, the distinction between a link offset and a linear correction to the loss affects estimation. See [Chen et al. (2017, Web Appendix B)](https://doi.org/10.1111/biom.12676) and `vignette("efficiency_augmentation_personalized", package = "personalized")`.
-```{r efficiency_func_example}
-adjustment.func <- function(x, y)
-{
-    df.x  <- data.frame(x)
-    
-    # add all squared terms to model
-    form  <- eval(paste(" ~ -1 + ", 
-                paste(paste('poly(', colnames(df.x), ', 2)', sep=''), 
-                      collapse=" + ")))
-    mm    <- model.matrix(as.formula(form), data = df.x)
-    cvmod <- cv.glmnet(y = y, x = mm, nfolds = 5)
-    predictions <- predict(cvmod, newx = mm, s = "lambda.min")
-    predictions
-}
-```
-
-We supply the prediction function to `fit.subgroup()` via `augment.func`.
-```{r efficiency_ex}
-
-subgrp.model.eff <- fit.subgroup(x = x, y = y,
-                             trt = trt,
-                             propensity.func = prop.func,
-                             loss   = "sq_loss_lasso",
-                             augment.func = adjustment.func,
-                             nfolds = 5)              # option for cv.glmnet
-
-summary(subgrp.model.eff)
-```
-
-### Outcomes by treatment and subgroup
-
-Boxplots and density plots display the distribution of outcomes by treatment received within each subgroup. The interaction plot displays the corresponding mean estimates.
-
-```{r plot_ex_model_1}
-plot(subgrp.model)
-```
-
-```{r plot_ex_model_2}
-plot(subgrp.model, type = "density")
-```
-
-```{r plot_ex_model_3}
-plot(subgrp.model, type = "interaction")
-```
-
-We use `plotCompare()` to compare the fits with and without augmentation.
-
-```{r plot_compare_ex2}
-plotCompare(subgrp.model, subgrp.model.eff)
-```
-
-### Covariate distributions within subgroups
-
-The function `summarize.subgroups()` compares covariate distributions across the estimated subgroups. Since these covariates were used to define the subgroups, we view the comparisons as descriptive.
-
-```{r summarize_sub}
-comp <- summarize.subgroups(subgrp.model)
-```
-
-We can restrict the display to covariates with a p-value below a specified threshold.
-
-```{r print_summarize}
-print(comp, p.value = 0.01)
-```
-
-
-The arguments to `summarize.subgroups()` can also be a covariate matrix and a vector of subgroup indicators.
-```{r summarize_sub2}
-comp2 <- summarize.subgroups(x, subgroup = subgrp.model$benefit.scores > 0)
-```
-
-
-
-## Validation of subgroup identification models {#validating-subgroup-identification-models}
-
-
-For each treatment recommendation we compare patients who received that treatment with those who received another treatment. The overall contrast pools patients according to whether they received their recommended treatment. To estimate the mean outcome under a fixed rule in an independent randomized sample, use `policy.value()`.
-### Repeated training and test splits
-
-We refit the rule in each training sample and estimate the subgroup effects in the corresponding test sample. The standard deviations across replications describe variation across splits. We use the original fitted object with `retcall = TRUE`, the default, so that the model can be refitted.
-
-```{r train_test_ex}
-
-# check that the object is an object returned by fit.subgroup()
-class(subgrp.model.eff)
-
-validation.eff <- validate.subgroup(subgrp.model.eff, 
-                                 B = 5L,  # specify the number of replications
-                                 method = "training_test_replication",
-                                 train.fraction = 0.75)
-
-validation.eff
-```
-
-### Bootstrap bias correction
-
-We can also estimate the optimism as in [Harrell, Lee and Mark (1996)](https://pubmed.ncbi.nlm.nih.gov/8668867/). Let $D$ denote the original sample and $D_b$ the $b$th bootstrap sample. Write $d_b(S)$ for the estimated subgroup effect in sample $S$ using the rule fitted in $D_b$. The estimated optimism is
-
-$$\frac{1}{B}\sum_{b=1}^B\{d_b(D_b)-d_b(D)\}.$$
-
-We subtract this quantity from the subgroup effect estimated using the original sample for both fitting and evaluation.
-```{r boot_bias_ex}
-validation3 <- validate.subgroup(subgrp.model, 
-                                 B = 5L,  # specify the number of replications
-                                 method = "boot_bias_correction")
-
-validation3
-```
-
-
-### Distribution of validation estimates
-
-Boxplots and density plots summarize the estimates across replications. With repeated training and test splits, each replication contributes estimates from the test sample.
-
-```{r plot_ex_model_1a}
-plot(validation)
-```
-
-```{r plot_ex_model_1b}
-plot(validation, type = "density")
-```
-
-The following call compares the validation results for `sq_loss_lasso` with and without augmentation.
-
-```{r plot_compare_ex3, eval = FALSE}
-plotCompare(validation, validation.eff)
-```
-
-The two fits can recommend different treatments for the same patient. Consequently, the subgroup estimates can refer to different groups of patients. To compare the mean outcomes under the two rules, we can evaluate both rules in the same independent randomized sample using `policy.value()`.
+A higher [Cox score](methods.html#cox) favors a lower hazard. The entries above are estimates of the [area under the survival curve](methods.html#rmst) through time 2 in the training sample. Estimating subgroup membership from these same survival outcomes can overstate the benefit of following the rule.

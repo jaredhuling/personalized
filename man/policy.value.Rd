@@ -217,7 +217,7 @@ We omit population intervals for targets returned by the weight function.
 A recommendation with a single positive agreement weight precludes
 these intervals. A balance table alone cannot establish the conditions
 for inference.
-See \code{vignette("methods", package = "personalized")} for the formulas,
+See \code{vignette("treatment_rule_evaluation", package = "personalized")} for the formulas,
 assumptions and relation to Athey et al. (2018).
 }
 
@@ -257,6 +257,7 @@ Greifer N (2026). cobalt: Covariate balance tables and plots.
 }
 \seealso{
 \code{\link{policy.compare}} for comparisons with a common
-reference, \link{personalized_methods}, \code{\link{subgroup.effects}},
+reference, \code{\link{subgroup.compare}} for comparisons across
+subgroups, \link{personalized_methods}, \code{\link{subgroup.effects}},
 \code{\link{covariate.balance}}, \code{\link{validate.subgroup}}.
 }

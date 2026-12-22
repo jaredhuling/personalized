@@ -141,7 +141,7 @@
 #' A recommendation with a single positive agreement weight precludes
 #' these intervals. A balance table alone cannot establish the conditions
 #' for inference.
-#' See \code{vignette("methods", package = "personalized")} for the formulas,
+#' See \code{vignette("treatment_rule_evaluation", package = "personalized")} for the formulas,
 #' assumptions and relation to Athey et al. (2018).
 #'
 #' @return A list with the following components.
@@ -175,7 +175,8 @@
 #' \item{foldid}{Fold indicators in the original sample order when
 #' cross-fitting in the evaluation sample.}
 #' @seealso \code{\link{policy.compare}} for comparisons with a common
-#' reference, \link{personalized_methods}, \code{\link{subgroup.effects}},
+#' reference, \code{\link{subgroup.compare}} for comparisons across
+#' subgroups, \link{personalized_methods}, \code{\link{subgroup.effects}},
 #' \code{\link{covariate.balance}}, \code{\link{validate.subgroup}}.
 #' @references Dudik M, Langford J and Li L (2011). Doubly robust policy
 #' evaluation and learning. \url{https://arxiv.org/abs/1103.4601}.
@@ -234,6 +235,17 @@ policy.value <- function(y, trt, rule, pi.x = NULL, outcome.mean = NULL, compara
 # A single evaluation sample, target and set of nuisance predictions for all rules.
 policy_evaluation <- function(y, trt, rules, pi.x, outcome.mean, conf.level, newx, weights,
                               target.weights, subgroup, match.id, balance, inference) {
+    n <- length(trt)
+    if (is.null(subgroup)) subgroup <- rep(TRUE, n)
+    if (!is.logical(subgroup) || !is.null(dim(subgroup)) || length(subgroup) != n ||
+        anyNA(subgroup) || !any(subgroup)) stop("Supply a nonempty logical subgroup indicator")
+    inputs <- policy_inputs(y, trt, rules, pi.x, outcome.mean, conf.level, newx, weights,
+                            target.weights, match.id, inference)
+    policy_subset(inputs, which(subgroup), balance)
+}
+
+policy_inputs <- function(y, trt, rules, pi.x, outcome.mean, conf.level, newx, weights,
+                          target.weights, match.id, inference) {
     if (inference == "conditional" && is.null(weights))
         stop("Conditional inference requires balancing weights")
     n <- length(trt)
@@ -251,12 +263,6 @@ policy_evaluation <- function(y, trt, rules, pi.x, outcome.mean, conf.level, new
         stop("Supply one row of newx per evaluation observation")
     if (!is.null(match.id) && (length(match.id) != n || anyNA(match.id) || !is.null(dim(match.id))))
         stop("Supply one match.id per evaluation observation")
-    if (is.null(subgroup)) subgroup <- rep(TRUE, n)
-    if (!is.logical(subgroup) || !is.null(dim(subgroup)) || length(subgroup) != n ||
-        anyNA(subgroup) || !any(subgroup)) stop("Supply a nonempty logical subgroup indicator")
-    idx <- which(subgroup)
-    size <- length(idx)
-
     d <- lapply(rules, policy_recommendations, newx = newx, trt = trt, arms = arms)
     cv <- rules[vapply(rules, inherits, logical(1), "subgroup_crossfit")]
     if (length(cv) == 2L && !identical(cv[[1L]]$foldid, cv[[2L]]$foldid))
@@ -268,27 +274,44 @@ policy_evaluation <- function(y, trt, rules, pi.x, outcome.mean, conf.level, new
     # propensity scores are predictions from the other folds.
     balanced <- !is.null(weights)
     if (balanced)
-        design <- policy_design(NULL, weights, target.weights, newx, trt, arms, idx, match.id)
+        design <- policy_design(NULL, weights, target.weights, newx, trt, arms, match.id)
     nuisance <- policy_nuisance(pi.x, outcome.mean, newx, y, trt, arms, match.id, cv)
     if (!balanced)
-        design <- policy_design(nuisance$p, NULL, NULL, newx, trt, arms, idx, match.id)
-    u <- nuisance$u
+        design <- policy_design(nuisance$p, NULL, NULL, newx, trt, arms, match.id)
+    list(y = y, trt = trt, arms = arms, d = d, cv = cv, newx = newx, balanced = balanced,
+         design = design, nuisance = nuisance, conf.level = conf.level, inference = inference,
+         matched = !is.null(match.id))
+}
+
+# Normalize the target and agreement weights within each subgroup. The
+# assignment and outcome models always use the full evaluation sample.
+policy_subset <- function(inputs, idx, balance) {
+    size <- length(idx)
+    arms <- inputs$arms
+    d <- inputs$d
+    raw <- inputs$design
+    denominator <- sum(raw$target[idx])
+    if (denominator <= 0) stop("The subgroup has zero target weight")
+    design <- list(weights = raw$weights[idx], target = raw$target[idx] / denominator,
+                   mass = denominator / raw$total, computed.target = raw$computed.target)
+    u <- inputs$nuisance$u
     if (!is.null(u)) u <- u[idx, , drop = FALSE]
-    received <- as.character(trt[idx])
+    received <- as.character(inputs$trt[idx])
+    y <- inputs$y[idx]
     scores <- lapply(d, function(rec) {
-        policy_scores(y[idx], received, rec[idx], as.character(arms),
-                      design$weights, design$target, u, balanced)
+        policy_scores(y, received, rec[idx], as.character(arms),
+                      design$weights, design$target, u, inputs$balanced)
     })
     values <- vapply(scores, function(z) mean(z$score), numeric(1))
     agreements <- vapply(scores, function(z) sum(z$diagnostics$agreements), integer(1))
     diagnostics <- do.call(rbind, lapply(names(scores), function(nm)
         data.frame(rule = nm, scores[[nm]]$diagnostics, stringsAsFactors = FALSE)))
-    residual <- if (!is.null(u)) y[idx] - u[cbind(seq_len(size), match(received, colnames(u)))]
-    tables <- policy_balance(balance, newx, idx, as.character(trt), d, arms, design)
+    residual <- if (!is.null(u)) y - u[cbind(seq_len(size), match(received, colnames(u)))]
+    tables <- policy_balance(balance, inputs$newx, idx, as.character(inputs$trt), d, arms, design)
     list(scores = scores, values = values, agreements = agreements, diagnostics = diagnostics,
-         index = idx, design = design, nuisance = nuisance, residual = residual, balance = tables,
-         conf.level = conf.level, inference = inference, balanced = balanced, cv = cv,
-         matched = !is.null(match.id))
+         index = idx, design = design, nuisance = inputs$nuisance, residual = residual, balance = tables,
+         conf.level = inputs$conf.level, inference = inputs$inference, balanced = inputs$balanced,
+         cv = inputs$cv, matched = inputs$matched)
 }
 
 policy_contrast <- function(ev, rule, comparator = NULL, comparisons = 1L) {
@@ -313,7 +336,7 @@ policy_contrast <- function(ev, rule, comparator = NULL, comparisons = 1L) {
 
 # A balancing weight belongs to an evaluation observation. We compute the
 # design once and retain it across both rules and all outcome model fits.
-policy_design <- function(pi.x, weights, target.weights, newx, trt, arms, idx, match.id) {
+policy_design <- function(pi.x, weights, target.weights, newx, trt, arms, match.id) {
     n <- length(trt)
     computed <- FALSE
     if (is.null(weights)) {
@@ -327,10 +350,7 @@ policy_design <- function(pi.x, weights, target.weights, newx, trt, arms, idx, m
         target <- design$target.weights
         computed <- is.null(target.weights) && design$target == "specified"
     }
-    denominator <- sum(target[idx])
-    if (denominator <= 0) stop("The subgroup has zero target weight")
-    list(weights = w[idx], target = target[idx] / denominator, mass = denominator / sum(target),
-         computed.target = computed)
+    list(weights = w, target = target, total = sum(target), computed.target = computed)
 }
 
 policy_saved_means <- function(rule, newx) {

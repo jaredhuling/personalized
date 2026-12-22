@@ -7,71 +7,118 @@ template:
 
 navbar:
   structure:
-    left: [methods, reference, articles, news]
+    left: [introduction, methods, articles, reference, news]
     right: [search, github]
   components:
+    introduction:
+      text: Introduction
+      href: articles/usage_of_the_personalized_package.html
     methods:
       text: Methods
       href: articles/methods.html
+    articles:
+      text: Examples
+      menu:
+      - text: Propensity scores and outcome augmentation
+        href: articles/efficiency_augmentation_personalized.html
+      - text: Balancing weights
+        href: articles/balancing_weights.html
+      - text: Three or more treatments
+        href: articles/multicategory_treatments_with_personalized.html
+      - text: Boosted trees
+        href: articles/fitting_itrs_with_xgboost.html
+      - text: Subgroup effects and rule evaluation
+        href: articles/treatment_rule_evaluation.html
     github:
       icon: fab fa-github
       href: https://github.com/jaredhuling/personalized
       aria-label: GitHub
 
-reference:
-  - title: Main Functions
+articles:
+  - title: Treatment selection
     contents:
-    - fit.subgroup
+    - usage_of_the_personalized_package
+    - methods
+  - title: Treatment assignment and outcome augmentation
+    contents:
+    - efficiency_augmentation_personalized
+    - balancing_weights
+  - title: Benefit score models
+    contents:
+    - multicategory_treatments_with_personalized
+    - fitting_itrs_with_xgboost
+  - title: Subgroup effects and the value of a rule
+    contents:
+    - treatment_rule_evaluation
+
+reference:
+  - title: Estimation of benefit scores
+    contents:
+    - personalized-package
+    - personalized_methods
     - score.options
-    - crossfit.subgroup
-    - validate.subgroup
+    - fit.subgroup
+
+  - title: Prediction and interpretation
+    contents:
+    - predict.subgroup_fitted
+    - treatment.effects
+    - summarize.subgroups
+    - summary.subgroup_fitted
+    - print.subgroup_fitted
+    - print.individual_treatment_effects
+    - plot.subgroup_fitted
+    - plotCompare
+
+  - title: Propensity scores and outcome augmentation
+    contents:
+    - create.propensity.function
+    - check.overlap
+    - create.augmentation.function
+    - fit.nuisance
+    - linear_augmentation
+
+  - title: Weighting and covariate balance
+    contents:
     - treatment.weights
+    - create.balancing.function
     - covariate.balance
+    - plotBalance
+
+  - title: Subgroup effects and rule evaluation
+    contents:
+    - subgroup.effects
+    - subgroup.compare
     - policy.value
     - policy.compare
 
-  - title: Methods for subgroup identification
+  - title: Internal validation
     contents:
-    - personalized_methods
+    - crossfit.subgroup
+    - validate.subgroup
+
+  - title: Methods for treatment assignment
+    contents:
     - method_weighting
     - method_a_learning
+
+  - title: Models and loss functions
+    contents:
     - method_lasso
     - method_gam
     - method_xgboost
-    - linear_augmentation
     - method_cox
     - method_owl_logistic
     - method_owl_hinge
+    - method_custom
+    - weighted.ksvm
+
+  - title: Angle-based scores for three or more treatments
+    contents:
     - method_angle_multivariate
     - method_angle_scalar
     - method_angle_glm
-    - method_custom
-
-  - title: Plotting
-    contents:
-    - check.overlap
-    - starts_with("plot")
-
-  - title: Summarizing
-    contents:
-    - starts_with("summar")
-    - starts_with("print")
-    - subgroup.effects
-    - treatment.effects
-    - treat.effects
-
-  - title: Predicting
-    contents:
-    - starts_with("predict")
 
   - title: Data
     contents:
     - LaLonde
-
-  - title: Utilities
-    contents:
-    - fit.nuisance
-    - create.propensity.function
-    - create.balancing.function
-    - create.augmentation.function
-    - weighted.ksvm
