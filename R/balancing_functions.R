@@ -215,8 +215,7 @@ create.balancing.function <- function(method = c("energy", "ebal", "stable", "ke
                 fit <- WeightIt::weightit(treatment ~ ., data = data, method = "ebal",
                     estimand = "ATE", s.weights = b, solver = "optim", reltol = 1e-14,
                     include.obj = TRUE, keep.mparts = FALSE)
-                if (length(fit$obj) != length(arms) ||
-                    !all(vapply(fit$obj, function(z) isTRUE(z$convergence == 0), logical(1))))
+                if (!ebal_converged(fit$obj, length(arms)))
                     stop("Entropy balancing did not converge")
                 w <- fit$weights * b
             } else {
@@ -244,6 +243,15 @@ create.balancing.function <- function(method = c("energy", "ebal", "stable", "ke
     }
     if (moments) attr(weight.fun, "balance.spec") <- spec
     weight.fun
+}
+
+# WeightIt stores one optim() result per treatment. Since version 2 the
+# result is in the component opt.out.
+ebal_converged <- function(obj, k) {
+    length(obj) == k && all(vapply(obj, function(z) {
+        if (!is.null(z[["opt.out"]])) z <- z[["opt.out"]]
+        isTRUE(z[["convergence"]] == 0)
+    }, logical(1)))
 }
 
 check_balance_tol <- function(tol, name) {

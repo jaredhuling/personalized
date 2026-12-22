@@ -9,6 +9,8 @@ Models fitted with version 0.2.8 lack the analysis weights required by `predict(
 * With two treatments, a propensity score matrix now yields the same weights as the vector of probabilities for the second treatment level. A-learning now uses the correct probability when the reference treatment is reversed.
 * Centering covariate contributions over the training sample separates smooths from the treatment main effect in additive models. Refitting can change scores and recommendations.
 * `treatment.effects()` now includes fitted offsets when estimating risk differences and differences in mean counts.
+* `create.propensity.function()` now selects the penalty that minimizes the cross-validated deviance. Version 0.2.8 used the AUC for two treatments and the larger penalty `lambda.1se`, which shrank the probabilities toward the marginal proportions and could leave residual confounding. With poor overlap the new default can give larger weights. We recommend examining `weight.diagnostics` in the fitted model.
+* Bootstrap bias correction in `validate.subgroup()` now assigns all copies of a patient to the same fold when selecting tuning parameters. Previously, copies could appear in both the training and validation folds, which favored complex models and overstated the optimism.
 * Validation now uses the training sample cutoff and keeps matched sets together. Only patients with positive weight contribute to the default horizon for restricted mean survival.
 
 ## Benefit score models and penalties
@@ -41,11 +43,14 @@ Models fitted with version 0.2.8 lack the analysis weights required by `predict(
 * `policy.value()` estimates mean outcomes under a rule or differences between rules in a population or subgroup. Options include cross-fitted nuisance models and balance assessment within recommendation groups using `cobalt`.
 * For fixed rules, `policy.value()` provides population confidence intervals and, with augmented balancing weights, intervals conditional on the observed covariates and treatments.
 * `policy.compare()` compares several fixed rules with a common reference and provides simultaneous confidence intervals.
+* `policy.value()` and `policy.compare()` give a warning when a fitted rule is evaluated on its own training data.
 
 ## Computation and documentation
 
 * Scalar angle models use less memory to construct treatment interactions. A compiled solver reduces fitting time for `sq_loss_group_angle`. Installation from source requires a C compiler and the libraries used by R.
 * Stable weighting retries failed fits after rescaling covariates within the affected treatment group, retaining the specified tolerances.
+* Entropy balancing works with versions 1 and 2 of `WeightIt`. Selection plots for validated models work with current versions of `ggplot2` and `plotly`.
+* Cox models specify the Breslow method for tied event times, the method used in earlier versions. With `glmnet` 5 or later, `cox.ties = "efron"` selects the Efron method.
 * `?personalized` lists the vignettes, including new guides to balancing weights and treatment rule evaluation. See `?personalized_methods` for the index of losses, penalties and related help topics.
 
 # personalized 0.2.8

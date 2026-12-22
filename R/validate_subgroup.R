@@ -44,6 +44,14 @@
 #' weights depend on sample characteristics, e.g., stratum frequencies,
 #' compute those quantities within the function.
 #'
+#' A bootstrap sample can include several copies of a patient. We assign
+#' all copies to the same fold when selecting tuning parameters. Otherwise,
+#' the validation error is computed in part on patients used for fitting,
+#' which favors complex models and overstates the optimism. Functions that
+#' accept \code{match.id} receive an identifier for the copies of each patient.
+#' Some optimism can remain after the correction. In simulations with 300
+#' patients and 50 covariates, repeated sample splitting had less bias.
+#'
 #' For propensity score weighting we retain the original design weights
 #' for observations in the evaluation sample. Both weight functions and
 #' propensity score models must exclude outcomes. The standard deviations
@@ -317,7 +325,13 @@ check_refit_weights <- function(model) {
 
 refit_subgroup <- function(model, idx, keep.nuisance = FALSE) {
     args <- model$call
-    if (!is.null(args$match.id)) args$match.id <- droplevels(args$match.id[idx])
+    if (!is.null(args$match.id)) {
+        args$match.id <- droplevels(args$match.id[idx])
+    } else if (anyDuplicated(idx) && is.null(args[["foldid"]]) && is.null(args[["folds"]])) {
+        # Copies of a patient in a bootstrap sample must share a tuning fold.
+        # Prespecified folds already have this property.
+        args$match.id <- factor(idx)
+    }
     args$x <- args$x[idx, , drop = FALSE]
     args$trt <- model$trt.received[idx]
     if (!identical(treatment_levels(args$trt), model$trts)) stop("A resample lacks a treatment arm")

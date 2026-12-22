@@ -55,7 +55,13 @@ gives predictions from a model fitted to the full training sample.
 }
 \details{
 By default we fit logistic regression for two treatments and
-multinomial regression otherwise. We use \code{lambda.1se}. To reuse
+multinomial regression otherwise. We select the penalty that minimizes
+the cross-validated deviance (\code{lambda.min}). Weighting depends on the
+values of the probabilities as well as their order. A larger penalty
+shrinks them toward the marginal proportions and can leave residual
+confounding. With poor overlap, the selected penalty can give large
+weights and a small effective sample size. We recommend examining covariate balance and the effective
+sample sizes with \code{\link{covariate.balance}}. To reuse
 the fitted model, call \code{\link{fit.nuisance}} or extract
 \code{fit$nuisance$propensity} from a subgroup model.
 }

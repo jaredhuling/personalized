@@ -699,70 +699,7 @@ fit.subgroup <- function(x,
         fit.custom.loss <- match.fun(fit.custom.loss)
         loss <- "custom"
 
-        loss_args <- formalArgs(fit.custom.loss)
-
-        if (loss_args[length(loss_args)] != "...")
-        {
-            stop("last argument of 'fit.custom.loss' must be '...'")
-        }
-
-        loss_args <- sort(loss_args)
-
-        if (!(all(c("weights", "x" , "y") %in% loss_args)))
-        {
-            stop("'fit.custom.loss' must have arguments 'x', 'y', and 'weights'")
-        }
-
-        ## a listing of the possible arguments that can be given to fit.custom.loss
-        args_needed <- sort(c("...", "family", "match.id", "n.trts", "offset", "trt", "weights", "x", "y"))
-
-        ## make sure too many args aren't provided
-        if (length(loss_args) > length(args_needed))
-        {
-            args_names <- paste(unname(sapply(args_needed, function(cr) paste0("'", cr, "'"))),
-                                collapse = ", ")
-            stop(c("Too many arguments provided. Arguments allowed are: ", args_names) )
-        } else
-        {
-            ## make sure no invalid args are provided
-            if (any(!(loss_args %in% args_needed)))
-            {
-                stop("Invalid arguments given to 'fit.custom.loss'")
-            }
-        }
-
-        ## get arguments that weren't provided from args_needed
-        args_2_add <- setdiff(args_needed, loss_args)
-
-        ## add arguments to fit.custom.loss which
-        ## were not defined in fit.custom.loss but need to be there
-        if (length(args_2_add))
-        {
-            args_2_use    <- intersect(args_needed, loss_args)
-            args_2_use_nd <- args_2_use[-match("...", args_2_use)]
-
-            ## define new fit function that has all requisite arguments
-            ## but that only actually calls the ones that were provided
-            fit.custom.loss2 <- function(x, y, weights, trt, n.trts, match.id, offset, family, ...)
-            {
-                if ("..." %in% args_2_use)
-                {
-                    dots <- list(...)
-                    arglist <- lapply(args_2_use_nd, function(rg) get(rg, envir = environment()))
-                    names(arglist) <- args_2_use_nd
-                    return( do.call(fit.custom.loss, c(arglist, dots)  ) )
-                } else
-                {
-                    arglist <- lapply(args_2_use_nd, function(rg) get(rg, envir = environment()))
-                    names(arglist) <- args_2_use_nd
-                    return( do.call(fit.custom.loss, arglist) )
-                }
-            }
-        } else
-        {
-            fit.custom.loss2 <- fit.custom.loss
-        }
-
+        fit.custom.loss2 <- custom_loss_function(fit.custom.loss)
     }
 
     if (loss == "custom" & is.null(fit.custom.loss))
@@ -930,44 +867,8 @@ fit.subgroup <- function(x,
         if (!grepl("_(xgboost|gam)$", loss)) x.tilde <- trt.multiplier * x.tilde
     }
 
-    if (n.trts > 2 && !is.owl && !angle)
-    {
-        all.cnames <- numeric(ncol(x.tilde))
-        len.names  <- length(vnames) + 1
-        for (tr in 1:(n.trts - 1))
-        {
-            idx.cur <- ((len.names * (tr - 1)) + 1):(len.names * tr)
-            if (comparison.trts[tr] != 1 & comparison.trts[tr] != "1")
-            {
-                trt.name.cur <- comparison.trts[tr]
-            } else
-            {
-                trt.name.cur <- "Trt1"
-            }
-            all.cnames[idx.cur] <- c( trt.name.cur,
-                                      paste(vnames, tr, sep = ".") )
-        }
-    } else if (!is.null(x.tilde))
-    {
-        if (comparison.trts[1] != 1 & comparison.trts[1] != "1")
-        {
-            trt.name.cur <- comparison.trts[1]
-        } else
-        {
-            trt.name.cur <- "Trt1"
-        }
-        all.cnames <- c( trt.name.cur[1],
-                         vnames )
-
-        if (grepl("owl_", loss) & n.trts > 2)
-        {
-            all.cnames[1] <- "Trt"
-        }
-    }
-
-
-    if (!is.null(x.tilde)) colnames(x.tilde) <- all.cnames
-
+    if (!is.null(x.tilde))
+        colnames(x.tilde) <- design_names(vnames, comparison.trts, n.trts, is.owl, angle)
 
     # extra preparation needed for OWL-type losses
     if (grepl("owl_", loss))
@@ -1002,27 +903,9 @@ fit.subgroup <- function(x,
         }
 
 
-        if (grepl("flip_", loss))
-        {
-            if (n.trts == 2)
-            {
-                trt.y <- trt
-                y.wt  <- abs(y.adj)
-
-                # flip the trtmnt for negative response values
-                idx.flip.1 <- y.adj < 0 & trt == unique.trts[1]
-                idx.flip.2 <- y.adj < 0 & trt == unique.trts[2]
-                trt.y[idx.flip.1] <- unique.trts[2]
-                trt.y[idx.flip.2] <- unique.trts[1]
-            } else
-            {
-                stop("Flipping loss not available for multiple treatments scenarios.")
-            }
-        } else
-        {
-            trt.y <- trt
-            y.wt  <- pmax(0, y.adj - min(y.adj[wts > 0]))
-        }
+        response <- owl_response(y.adj, trt, unique.trts, wts, flip = grepl("flip_", loss))
+        trt.y <- response$trt
+        y.wt <- response$weights
 
         if (!any(y.wt > 0 & wts > 0)) stop("Outcome weights are all zero")
         trt.y <- factor(trt.y, levels = unique.trts)
@@ -1066,31 +949,7 @@ fit.subgroup <- function(x,
                                                              y = y.adj, weights = wts, family = family,
                                                              match.id = match.id), dots, extra.args))
 
-            if (!is.list(fitted.model) || !length(fitted.model) %in% 2:3 ||
-                is.null(names(fitted.model))) stop("A custom fit must return a named list")
-            if (length(fitted.model) == 3)
-            {
-                lst_names <- sort(names(fitted.model))
-                if (any(lst_names != c("coefficients", "model", "predict")))
-                {
-                    stop("'fit.custom.loss' must return a list with elements 'coefficients', 'model', and 'predict'. If
-                         underlying methodology does not return coefficients, the coefficients element can take the value NULL")
-                }
-            } else if (length(fitted.model) == 2)
-            {
-                lst_names <- sort(names(fitted.model))
-                if (any(lst_names != c("model", "predict")))
-                {
-                    stop("'fit.custom.loss' must return a list with elements 'model' and 'predict'")
-                }
-                fitted.model <- c( fitted.model, list(coefficients = NULL) )
-            }
-
-            if (!is.function(fitted.model$predict))
-            {
-                stop("the 'predict' element of the list returned by 'fit.custom.loss' must be a function")
-            }
-
+            fitted.model <- check_custom_fit(fitted.model)
         } else
         {
             # identify correct fitting function and call it
@@ -1200,4 +1059,172 @@ fit.subgroup <- function(x,
     }
     class(fitted.model) <- "subgroup_fitted"
     fitted.model
+}
+
+# Check the arguments of a user-specified loss. The returned function accepts
+# every argument supplied by fit.subgroup() and passes only those requested.
+custom_loss_function <- function(fit.custom.loss)
+{
+    loss_args <- formalArgs(fit.custom.loss)
+
+    if (loss_args[length(loss_args)] != "...")
+    {
+        stop("last argument of 'fit.custom.loss' must be '...'")
+    }
+
+    loss_args <- sort(loss_args)
+
+    if (!(all(c("weights", "x" , "y") %in% loss_args)))
+    {
+        stop("'fit.custom.loss' must have arguments 'x', 'y', and 'weights'")
+    }
+
+    ## a listing of the possible arguments that can be given to fit.custom.loss
+    args_needed <- sort(c("...", "family", "match.id", "n.trts", "offset", "trt", "weights", "x", "y"))
+
+    ## make sure too many args aren't provided
+    if (length(loss_args) > length(args_needed))
+    {
+        args_names <- paste(unname(sapply(args_needed, function(cr) paste0("'", cr, "'"))),
+                            collapse = ", ")
+        stop(c("Too many arguments provided. Arguments allowed are: ", args_names) )
+    } else
+    {
+        ## make sure no invalid args are provided
+        if (any(!(loss_args %in% args_needed)))
+        {
+            stop("Invalid arguments given to 'fit.custom.loss'")
+        }
+    }
+
+    ## get arguments that weren't provided from args_needed
+    args_2_add <- setdiff(args_needed, loss_args)
+
+    ## add arguments to fit.custom.loss which
+    ## were not defined in fit.custom.loss but need to be there
+    if (length(args_2_add))
+    {
+        args_2_use    <- intersect(args_needed, loss_args)
+        args_2_use_nd <- args_2_use[-match("...", args_2_use)]
+
+        ## define new fit function that has all requisite arguments
+        ## but that only actually calls the ones that were provided
+        fit.custom.loss2 <- function(x, y, weights, trt, n.trts, match.id, offset, family, ...)
+        {
+            if ("..." %in% args_2_use)
+            {
+                dots <- list(...)
+                arglist <- lapply(args_2_use_nd, function(rg) get(rg, envir = environment()))
+                names(arglist) <- args_2_use_nd
+                return( do.call(fit.custom.loss, c(arglist, dots)  ) )
+            } else
+            {
+                arglist <- lapply(args_2_use_nd, function(rg) get(rg, envir = environment()))
+                names(arglist) <- args_2_use_nd
+                return( do.call(fit.custom.loss, arglist) )
+            }
+        }
+    } else
+    {
+        fit.custom.loss2 <- fit.custom.loss
+    }
+    fit.custom.loss2
+}
+
+check_custom_fit <- function(fit)
+{
+    if (!is.list(fit) || !length(fit) %in% 2:3 ||
+        is.null(names(fit))) stop("A custom fit must return a named list")
+    if (length(fit) == 3)
+    {
+        lst_names <- sort(names(fit))
+        if (any(lst_names != c("coefficients", "model", "predict")))
+        {
+            stop("'fit.custom.loss' must return a list with elements 'coefficients', 'model', and 'predict'. If ",
+                 "the underlying methodology does not return coefficients, the coefficients element can take the value NULL")
+        }
+    } else if (length(fit) == 2)
+    {
+        lst_names <- sort(names(fit))
+        if (any(lst_names != c("model", "predict")))
+        {
+            stop("'fit.custom.loss' must return a list with elements 'model' and 'predict'")
+        }
+        fit <- c( fit, list(coefficients = NULL) )
+    }
+
+    if (!is.function(fit$predict))
+    {
+        stop("the 'predict' element of the list returned by 'fit.custom.loss' must be a function")
+    }
+    fit
+}
+
+# Column names of the modified design matrix.
+design_names <- function(vnames, comparison.trts, n.trts, is.owl, angle)
+{
+    if (n.trts > 2 && !is.owl && !angle)
+    {
+        all.cnames <- numeric((length(vnames) + 1) * (n.trts - 1))
+        len.names  <- length(vnames) + 1
+        for (tr in 1:(n.trts - 1))
+        {
+            idx.cur <- ((len.names * (tr - 1)) + 1):(len.names * tr)
+            if (comparison.trts[tr] != 1 & comparison.trts[tr] != "1")
+            {
+                trt.name.cur <- comparison.trts[tr]
+            } else
+            {
+                trt.name.cur <- "Trt1"
+            }
+            all.cnames[idx.cur] <- c( trt.name.cur,
+                                      paste(vnames, tr, sep = ".") )
+        }
+    } else
+    {
+        if (comparison.trts[1] != 1 & comparison.trts[1] != "1")
+        {
+            trt.name.cur <- comparison.trts[1]
+        } else
+        {
+            trt.name.cur <- "Trt1"
+        }
+        all.cnames <- c( trt.name.cur[1],
+                         vnames )
+
+        if (is.owl & n.trts > 2)
+        {
+            all.cnames[1] <- "Trt"
+        }
+    }
+    all.cnames
+}
+
+# Outcome weighted learning classifies the treatment received. Flipping
+# exchanges the two treatments for patients with a negative outcome.
+owl_response <- function(y.adj, trt, unique.trts, wts, flip)
+{
+    n.trts <- length(unique.trts)
+    if (flip)
+    {
+        if (n.trts == 2)
+        {
+            trt.y <- trt
+            y.wt  <- abs(y.adj)
+
+            # flip the trtmnt for negative response values
+            idx.flip.1 <- y.adj < 0 & trt == unique.trts[1]
+            idx.flip.2 <- y.adj < 0 & trt == unique.trts[2]
+            trt.y[idx.flip.1] <- unique.trts[2]
+            trt.y[idx.flip.2] <- unique.trts[1]
+        } else
+        {
+            stop("Flipping loss not available for multiple treatments scenarios.")
+        }
+    } else
+    {
+        trt.y <- trt
+        y.wt  <- pmax(0, y.adj - min(y.adj[wts > 0]))
+    }
+    list(trt = trt.y, weights = y.wt)
 }

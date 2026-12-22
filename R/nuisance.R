@@ -159,13 +159,15 @@ nuisance_model <- function(object, spec, x, trt, y, match.id, train) {
         if (ncol(z) == 1L) z <- cbind(z, 1)
         response <- factor(a, levels = object$trts)
     }
-    measure <- if (!outcome && object$family == "binomial") "auc" else "deviance"
-    args <- nuisance_args(spec$args, measure)
+    # Weighting requires calibrated probabilities. The deviance is a proper
+    # criterion for them, whereas the AUC depends only on their ranks.
+    args <- nuisance_args(spec$args, "deviance")
     if (!is.null(args$foldid)) {
         if (length(args$foldid) != nrow(x)) stop("Nuisance foldid must cover the input sample")
         args$foldid <- nuisance_partition(args$foldid[train], length(train), id, 3L, "Nuisance foldid")
         args$nfolds <- max(args$foldid)
     } else if (!is.null(id)) args <- cv_args(args, length(train), id)
+    args <- cox_args(args, object$family)
     fit <- do.call(cv.glmnet, c(list(x = z, y = response, family = object$family), args))
     # do.call() records literal training matrices in the call.
     fit$call <- NULL
@@ -207,7 +209,7 @@ nuisance_predict <- function(object, x) {
         u <- model[rep(1L, n), , drop = FALSE]
     } else if (prop) {
         if (ncol(x) == 1L) x <- cbind(x, 1)
-        p <- predict(model, newx = x, s = "lambda.1se", type = "response")
+        p <- predict(model, newx = x, s = "lambda.min", type = "response")
         if (length(arms) == 2L) {
             u <- as.numeric(p)
         } else {

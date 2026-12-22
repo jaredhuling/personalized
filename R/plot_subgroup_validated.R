@@ -25,7 +25,7 @@
 #' @seealso \code{\link{fit.subgroup}}, \code{\link{validate.subgroup}}
 #' and \code{\link{plotCompare}}.
 #' @rdname plot
-#' @importFrom plotly ggplotly subplot layout
+#' @importFrom plotly plot_ly add_trace subplot layout
 #' @importFrom ggplot2 ggplot aes geom_density geom_rug coord_flip facet_grid theme xlab
 #' @importFrom ggplot2 ylab ggtitle geom_vline geom_boxplot geom_line geom_point geom_smooth geom_errorbar
 #' @importFrom ggplot2 scale_x_discrete scale_color_discrete geom_histogram geom_rect geom_hline xlim geom_bar
@@ -231,9 +231,6 @@ plot.subgroup_validated <- function(x,
                         min.stat = vapply(selected, min, numeric(1)),
                         med.stat = vapply(selected, median, numeric(1)),
                         max.stat = vapply(selected, max, numeric(1)), row.names = rownames(coefmat))
-        bar.type <- Variable <- Selection <- Median <- Range <- min.stat <- med.stat <-
-            max.stat <- pct.selected <- plot.idx <- NULL
-
         # Create label for bar type (Positive/Negative Tendency or Mixed)
         d$bar.type <- factor(ifelse(d$is.consistent, ifelse(d$med.stat > 0,"Positive Tendency","Negative Tendency"),"Mixed"),
                              levels=c("Negative Tendency", "Mixed", "Positive Tendency"))
@@ -245,46 +242,7 @@ plot.subgroup_validated <- function(x,
         d$name <- rownames(d)
         d$plot.idx <- 1:nrow(d)
 
-        # Remove individual bootstrap values from plotting data frame
-        d <- d[,!(names(d) %in% grep("B",names(d),value=TRUE))]
-
-        # Create tooltip statistics
-        d$Variable <- d$name
-        d$Selection <- paste0(d$pct.selected,"%")
-        d$Median <- round(d$med.stat,4)
-        d$Range <- paste0("[",round(d$min.stat,4),",",round(d$max.stat,4),"]")
-
-        # Primary Plot - Range with median points
-        p.primary <- ggplot(d, aes(xmin = plot.idx-0.5, xmax=plot.idx+0.5, ymin = min.stat, ymax = max.stat, x=plot.idx, y = med.stat, fill = bar.type,
-                                   tooltip1 = Variable, tooltip2 = Selection, tooltip3 = Median, tooltip4 = Range )) +
-            geom_rect(color="black", stat="identity") +
-            geom_point(size=2, shape=21, color="black", fill="azure1", stat="identity") +
-            geom_hline(yintercept = 0) +
-            geom_vline(xintercept = c(which.min(d$bar.type=="Negative Tendency") - 0.5, which.max(d$bar.type=="Positive Tendency") - 0.5), linetype = "dashed") +
-            xlim(0,nrow(d)+1)
-
-        # Secondary Plot - Distribution of selection probability
-        p.secondary <- ggplot(d, aes(x = plot.idx, y = pct.selected, fill = bar.type,
-                                     tooltip1 = Variable, tooltip2 = Selection)) +
-            geom_bar(stat="identity") +
-            geom_vline(xintercept = c(which.min(d$bar.type=="Negative Tendency") - 0.5,
-                                      which.max(d$bar.type=="Positive Tendency") - 0.5), linetype = "dashed")
-
-        # Combine plots and create plotly object
-        pl.obj.1 <-
-            plotly::subplot(plotly::ggplotly(p.primary, tooltip = paste0("tooltip",1:4)),
-                            plotly::ggplotly(p.secondary, tooltip = paste0("tooltip",1:2)),
-                            nrows=2,
-                            shareX = TRUE,
-                            titleX = TRUE,
-                            titleY = TRUE
-            )
-
-        pl.obj <- plotly::layout(pl.obj.1, title="Variable Selection Across Bootstrap Iterations",
-                                 showlegend=FALSE,
-                                 xaxis =  list(title = "Plot Index"),
-                                 yaxis =  list(title = "Coefficient Value"),
-                                 yaxis2 = list(title = "Percent of Times Selected"))
+        pl.obj <- selection_plot(d)
     } else
     {
         pl.obj <- ggplot(avg.res.2.plot,
@@ -303,4 +261,33 @@ plot.subgroup_validated <- function(x,
     # Return plot
     pl.obj
 
+}
+
+# Range and median of the nonzero estimates above the selection frequencies.
+# We construct the traces directly since ggplotly() depends on the internal
+# functions of ggplot2, which change between versions.
+selection_plot <- function(d) {
+    frequency <- paste0("Variable: ", d$name, "<br>Selection: ", round(d$pct.selected, 1), "%")
+    label <- paste0(frequency, "<br>Median: ", round(d$med.stat, 4), "<br>Range: [",
+                    round(d$min.stat, 4), ", ", round(d$max.stat, 4), "]")
+    colors <- c("Negative Tendency" = "#F8766D", "Mixed" = "#00BA38", "Positive Tendency" = "#619CFF")
+    fill <- unname(colors[as.character(d$bar.type)])
+    border <- list(color = "black", width = 1)
+    dash <- function(at) list(type = "line", x0 = at, x1 = at, y0 = 0, y1 = 1, yref = "paper",
+                              line = list(color = "black", dash = "dash", width = 1))
+    # Separate the consistently negative and positive estimates.
+    limits <- c(sum(d$bar.type == "Negative Tendency"), sum(d$bar.type != "Positive Tendency")) + 0.5
+    ranges <- plotly::add_trace(plotly::plot_ly(), type = "bar", x = d$plot.idx,
+        y = d$max.stat - d$min.stat, base = d$min.stat, hovertext = label, hoverinfo = "text",
+        textposition = "none", marker = list(color = fill, line = border))
+    ranges <- plotly::add_trace(ranges, type = "scatter", mode = "markers", x = d$plot.idx, y = d$med.stat,
+        hovertext = label, hoverinfo = "text", marker = list(color = "azure", size = 8, line = border))
+    selected <- plotly::add_trace(plotly::plot_ly(), type = "bar", x = d$plot.idx, y = d$pct.selected,
+        hovertext = frequency, hoverinfo = "text", textposition = "none", marker = list(color = fill))
+    plotly::layout(plotly::subplot(ranges, selected, nrows = 2, shareX = TRUE),
+                   title = "Variable Selection Across Resampling Iterations", showlegend = FALSE,
+                   margin = list(t = 50), bargap = 0, shapes = lapply(unique(limits), dash),
+                   xaxis = list(title = "Plot Index", range = c(0, nrow(d) + 1)),
+                   yaxis = list(title = "Coefficient Value", zeroline = TRUE, zerolinecolor = "black"),
+                   yaxis2 = list(title = "Percent of Times Selected"))
 }

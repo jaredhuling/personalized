@@ -118,7 +118,9 @@
 #' of the evaluation data. We assume independent, identically distributed
 #' patients, adequate overlap and finite, nonzero asymptotic variance. For
 #' matched observations and rules cross-fitted in the evaluation sample we
-#' report point estimates only.
+#' report point estimates only. We give a warning if \code{newx} and \code{trt}
+#' are the training data of a fitted rule. Other overlap between the
+#' training and evaluation samples is not detected.
 #'
 #' With assignment probabilities, we divide the sample standard deviation
 #' of the contributions by the square root of the subgroup size. For two
@@ -378,11 +380,24 @@ policy_outcomes <- function(outcome.mean, newx, trt, arms) {
     outcome.mean
 }
 
+# The training covariates are available when retcall = TRUE.
+trained_on <- function(fit, newx, trt) {
+    x <- fit$call$x
+    if (is.null(x) || !identical(dim(x), dim(newx)) ||
+        !identical(as.character(fit$trt.received), as.character(trt))) return(FALSE)
+    if (is.data.frame(newx)) newx <- as.matrix(newx)
+    isTRUE(all(x == newx))
+}
+
 policy_recommendations <- function(rule, newx, trt, arms) {
     if (inherits(rule, "subgroup_fitted")) {
         if (is.null(newx)) stop("Supply newx to evaluate a fitted rule on independent observations")
         if (!setequal(as.character(rule$trts), as.character(arms)))
             stop("Treatment levels differ between training and evaluation")
+        if (trained_on(rule, newx, trt))
+            warning("newx and trt match the training sample of a fitted rule. The estimate can be ",
+                    "optimistic and its interval invalid. Use independent observations or ",
+                    "crossfit.subgroup().", call. = FALSE)
         rule <- predict(rule, newx, type = "trt.group")
     } else if (inherits(rule, "subgroup_crossfit")) {
         if (!identical(as.character(rule$trt.received), as.character(trt)))

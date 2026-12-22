@@ -1,23 +1,18 @@
-## New version for 'personalized' -- 0.2.8
+## New version of 'personalized' -- 0.3.0
 
-* Minor bug fixes
-* Fixes CRAN errors and RD warnings
+* Fixes an error in entropy balancing with WeightIt 2.0.0 or later and in a selection plot with current versions of ggplot2 and plotly
+* Adds loss functions and penalties, balancing weights, cross-fitted nuisance models and inference for the value of a treatment rule
+* Corrects several calculations. NEWS.md lists the changes that affect existing analyses
 
 ## Test environments
 
-* local Mac OSX Sequoia (R 4.5.1)
-* Rhub max-arm64, m1-san, windows
-* R-devel (2025-12-26 r89238)           Fedora Linux 38 
-* R-devel (2025-12-24 r89227)           Ubuntu 22.04.5 LTS
+* local macOS Sequoia, R 4.5.1, with the CRAN versions of all dependencies as of 2026-12-22
+* local macOS Sequoia, R 4.5.1, with WeightIt 1.6.0, glmnet 4.1-10 and ggplot2 4.0.1
 
 ## R CMD check results
 
-* DONE
-Status: OK
+0 errors | 1 warning | 2 notes
 
-
-
-R CMD check results
-0 errors | 0 warnings | 0 notes
-
-R CMD check succeeded
+* The warning reports that several dependencies were built under R 4.5.2, whereas the local version is R 4.5.1.
+* One note lists URLs for new articles on the package website. These pages will be available when the website is updated for this release.
+* The other note reports that the current time could not be verified.

@@ -194,7 +194,9 @@ Intervals apply to rules specified in advance or estimated independently
 of the evaluation data. We assume independent, identically distributed
 patients, adequate overlap and finite, nonzero asymptotic variance. For
 matched observations and rules cross-fitted in the evaluation sample we
-report point estimates only.
+report point estimates only. We give a warning if \code{newx} and \code{trt}
+are the training data of a fitted rule. Other overlap between the
+training and evaluation samples is not detected.
 
 With assignment probabilities, we divide the sample standard deviation
 of the contributions by the square root of the subgroup size. For two

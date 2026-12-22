@@ -31,6 +31,14 @@ cv_args <- function(args, n, match.id, minimum = 3L) {
     args
 }
 
+# Recent versions of glmnet announce a change in the default method for
+# tied event times. Specify the method used to date unless supplied.
+cox_args <- function(args, family) {
+    if (identical(family, "cox") && is.null(args[["cox.ties"]]) &&
+        "cox.ties" %in% names(formals(glmnet))) args$cox.ties <- "breslow"
+    args
+}
+
 # The fitted object already contains the full cross-validation fit. Capture
 # only the selected coefficients for prediction, outside the fitting frame.
 binary_glmnet_predictor <- function(beta, cox, offset) {
@@ -64,6 +72,7 @@ fit_sq_loss_lasso <- function(x, y, trt, n.trts, wts, family, match.id,
     multinomial <- family == "multinomial"
     cox <- family == "cox"
     if (!cox) args$intercept <- intercept
+    args <- cox_args(args, family)
     blocks <- if (multinomial) 1L else n.trts - 1L
     if (is.null(args$penalty.factor)) args$penalty.factor <- rep(1, ncol(x))
     args$penalty.factor[seq(1L, ncol(x), by = ncol(x) / blocks)] <- 0

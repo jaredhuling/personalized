@@ -85,6 +85,14 @@ sample and retain the original weights for the original sample. When
 weights depend on sample characteristics, e.g., stratum frequencies,
 compute those quantities within the function.
 
+A bootstrap sample can include several copies of a patient. We assign
+all copies to the same fold when selecting tuning parameters. Otherwise,
+the validation error is computed in part on patients used for fitting,
+which favors complex models and overstates the optimism. Functions that
+accept \code{match.id} receive an identifier for the copies of each patient.
+Some optimism can remain after the correction. In simulations with 300
+patients and 50 covariates, repeated sample splitting had less bias.
+
 For propensity score weighting we retain the original design weights
 for observations in the evaluation sample. Both weight functions and
 propensity score models must exclude outcomes. The standard deviations
