@@ -7,7 +7,8 @@ output: github_document
 
 ```{r setup, include=FALSE}
 library(knitr)
-opts_chunk$set(message = FALSE, warning=FALSE)
+options(width = 96)
+opts_chunk$set(message = FALSE, warning = FALSE)
 ```
 
 [![version](http://www.r-pkg.org/badges/version/personalized)](https://cran.r-project.org/package=personalized)
@@ -72,7 +73,7 @@ For a local copy of the repository, `R CMD build personalized` followed by insta
 
 # Treatment selection in a randomized trial
 
-In this example disease severity is prognostic under both treatments. The treatment effect depends on a baseline marker. Treatment 1 is preferable for patients with positive marker values and treatment 0 for patients with negative values.
+We simulate a randomized trial of 1,000 patients in which the mean outcome under either treatment is 5. Larger outcomes are preferable. Disease severity is prognostic under both treatments. The conditional mean difference between treatments 1 and 0 is twice the value of a baseline marker. Thus, even though the average treatment effect is zero, patients with positive marker values benefit from treatment 1 and those with negative values benefit from treatment 0.
 
 ```{r trial}
 library(personalized)
@@ -85,30 +86,94 @@ train <- 1:600
 test <- 601:n
 ```
 
-We use the first 600 patients to estimate a linear benefit score. The randomization probability is known. With squared error loss, `augment.func = TRUE` specifies a common outcome prediction for augmentation.
+## Estimation of the benefit score
+
+We use the first 600 patients to estimate a linear benefit score and reserve the remaining 400 for independent evaluation. Each patient has probability 0.5 of receiving treatment 1. We use these known probabilities for weighting and a lasso penalty to select treatment effect modifiers. With squared error loss, `augment.func = TRUE` specifies an outcome regression for estimation of the component of the mean outcome common to the two treatments.
 
 ```{r fit}
 fit <- fit.subgroup(x[train, ], y[train], a[train],
                     propensity.func = create.propensity.function(probabilities = 0.5),
                     loss = "squared", model = "linear", penalty = "lasso",
                     augment.func = TRUE)
+summary(fit, digits = 2)
 ```
 
-The full loss name `loss = "sq_loss_lasso"` gives the same specification. The available combinations depend on the number of treatments and the method of adjustment. For example, `score.options(n.trts = 3, loss = "squared")` lists the options for three treatments.
+With weighting and squared error loss the estimated mean difference is twice the fitted score. The estimated coefficient of the marker is 1.06. Thus, for a one-unit increase in the marker, the estimated benefit of treatment 1 increases by approximately 2.1 units, holding severity fixed. The lasso also retains severity, although its estimated contribution to the score is small.
 
-For each of the remaining patients we estimate the difference in mean outcomes under treatments 1 and 0. With weighting and squared error loss this difference is twice the benefit score.
+The full name `loss = "sq_loss_lasso"` gives the same specification. The available combinations of losses, models and penalties for this study are given by `score.options(trt = a[train])`.
+
+## Characteristics of the estimated subgroups
+
+Patients with a positive fitted score are recommended treatment 1. The remaining patients are recommended treatment 0. We compare the distributions of the two baseline covariates across these subgroups.
+
+```{r characteristics}
+print(summarize.subgroups(fit), p.value = 1, digits = 2)
+```
+
+The mean marker values differ appreciably between subgroups, whereas the mean levels of severity are similar. Setting `p.value = 1` displays both covariates. These comparisons are descriptive since the covariates were used to define the subgroups.
+
+## Internal validation by repeated sample splitting
+
+The outcomes used to estimate the subgroup effects in `summary(fit)` also contributed to identification of the subgroups. Consequently, the estimated benefits of the recommended treatments can be optimistic. We repeatedly split the 600 training patients into samples of 450 and 150. At each split we refit the model on the first sample and estimate subgroup effects on the second.
+
+```{r validation}
+set.seed(252)
+validation <- validate.subgroup(fit, method = "training_test_replication",
+                                train.fraction = 0.75, B = 100)
+print(validation, digits = 2, sample.pct = TRUE)
+```
+
+Within each subgroup we subtract the mean outcome under the alternative treatment from the mean under the recommended treatment. Averaged over the 100 test samples, the estimated advantages of treatments 0 and 1 in their respective subgroups are `r round(validation$avg.results$subgroup.effects[1], 2)` and `r round(validation$avg.results$subgroup.effects[2], 2)`. The resampling standard deviations describe variation across splits.
+
+```{r validation-plot, fig.path="man/figures/README-", fig.width=7, fig.height=3.5, dpi=180, out.width="100%", fig.alt="Mean outcomes by treatment received within each recommendation group. In the training sample and across test samples, treatment 0 has the higher mean in subgroup 0 and treatment 1 has the higher mean in subgroup 1."}
+plotCompare(fit, validation, type = "interaction") +
+    facet_grid(~ Model, labeller = as_labeller(c(fit = "Training sample",
+                                                 validation = "Repeated test samples"))) +
+    scale_colour_manual(values = c("0" = "#BF370C", "1" = "#0056CE")) +
+    labs(x = "Treatment recommended", y = "Mean outcome", colour = "Treatment received") +
+    theme_minimal() +
+    theme(legend.position = "bottom", panel.grid.major.x = element_blank())
+```
+
+In both panels the lines cross since the treatment with the higher mean outcome differs between subgroups. The overall contrast of `r round(validation$avg.results$overall.subgroup.effect, 2)` in the validation output compares patients who received their recommended treatment with those who received the alternative.
+
+## Prediction for new patients
+
+We apply the rule estimated from all 600 training patients to the 400 patients set aside at the outset. For the first six patients we report the benefit score, the estimated mean difference for treatment 1 relative to treatment 0 and the treatment recommendation.
 
 ```{r predictions}
 newx <- x[test, ]
-head(data.frame(marker = newx[, "marker"],
-                difference = treatment.effects(fit, newx = newx)$delta,
-                recommended = predict(fit, newx, type = "trt.group")))
+score <- predict(fit, newx)
+difference <- treatment.effects(fit, newx = newx)$delta
+recommended <- predict(fit, newx, type = "trt.group")
+round(head(data.frame(newx, score, difference, recommended)), 2)
 ```
 
-We estimate the gain in mean outcome from following the fitted rule relative to assigning treatment 0 to all patients. The outcomes of these 400 patients were excluded from estimation of the rule.
+## Treatment effects in the independent sample
+
+To compare treatment effects across subgroups we use the same order of subtraction in both groups, treatment 1 minus treatment 0. For augmentation we use the predicted mean outcomes under each treatment from the outcome regression fitted in the training sample.
+
+```{r subgroup-effects}
+effects <- subgroup.compare(y[test], a[test], subgroups = factor(recommended),
+                            treatment = 1, comparator = 0, reference = "0",
+                            pi.x = 0.5, newx = newx,
+                            outcome.mean = fit$nuisance$outcome)
+print(effects$effects[c("subgroup", "n", "estimate", "lower", "upper")],
+      digits = 3, row.names = FALSE)
+print(effects$comparisons[c("subgroup", "reference", "estimate", "lower", "upper")],
+      digits = 3, row.names = FALSE)
+```
+
+The estimated effect of treatment 1 is `r round(effects$effects$estimate[1], 2)` for patients recommended treatment 0 and `r round(effects$effects$estimate[2], 2)` for patients recommended treatment 1. The estimated difference in treatment effects is `r round(effects$comparisons$estimate, 2)`. The last two columns give the limits of the corresponding 95% confidence intervals.
+
+## Mean outcome under the treatment rule
+
+The value of a rule is the mean outcome if all patients were to receive their recommended treatment. For this comparison the reference rule assigns treatment 0 to all patients. By default `policy.value()` uses the outcome regression retained in `fit` for augmentation.
 
 ```{r gain}
 gain <- policy.value(y[test], a[test], rule = fit, newx = newx,
                      pi.x = 0.5, comparator = 0)
-round(c(gain = gain$estimate, gain$conf.int), 2)
+round(c(gain$values, gain = gain$estimate, gain$conf.int), 2)
 ```
+
+The two rules agree for patients recommended treatment 0. The estimated gain therefore equals the proportion recommended treatment 1 (`r effects$effects$n[2]` of `r length(test)`) times the estimated benefit of treatment 1 in that subgroup (`r round(effects$effects$estimate[2], 2)`). This gives an estimated improvement of `r round(gain$estimate, 2)` units in the population mean outcome (95% confidence interval `r round(gain$conf.int[1], 2)` to `r round(gain$conf.int[2], 2)`).
