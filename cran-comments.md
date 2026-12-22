@@ -6,13 +6,16 @@
 
 ## Test environments
 
+* GitHub Actions, R 4.6.2: Ubuntu 26.04, macOS Tahoe 26.7 (arm64) and Windows Server 2022
 * local macOS Sequoia, R 4.5.1, with the CRAN versions of all dependencies as of 2026-12-22
 * local macOS Sequoia, R 4.5.1, with WeightIt 1.6.0, glmnet 4.1-10 and ggplot2 4.0.1
 
 ## R CMD check results
 
-0 errors | 1 warning | 2 notes
+GitHub Actions (all three platforms): Status OK
+
+Local, with --as-cran: 0 errors | 1 warning | 2 notes
 
 * The warning reports that several dependencies were built under R 4.5.2, whereas the local version is R 4.5.1.
-* One note lists URLs for new articles on the package website. These pages will be available when the website is updated for this release.
+* One note lists the ORCID and PubMed links as possibly invalid (status 403 and 203). Both sites restrict automated requests.
 * The other note reports that the current time could not be verified.
