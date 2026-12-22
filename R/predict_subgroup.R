@@ -90,7 +90,9 @@ predict.subgroup_fitted <- function(object, newx, type = c("benefit.score", "trt
     type <- match.arg(type)
     if (is.null(dim(newx)) || NCOL(newx) != length(object$var.names))
         stop("newx must be a matrix with the training predictors in order")
-    if (is.null(object$weights)) stop("Please refit with the current version of personalized")
+    # Other packages construct objects of this class with their own losses.
+    if (is.null(object$weights) && object$loss %in% c(score_catalogue$id, legacy_augmented))
+        stop("Please refit with the current version of personalized")
     if (!is.null(object$predictor.names) && !is.null(colnames(newx)) &&
         !identical(object$predictor.names, colnames(newx)))
         stop("Supply the training predictors in their original order")

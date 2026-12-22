@@ -108,3 +108,27 @@ test_that("the selection plot is drawn without converting a ggplot", {
         expect_equal(c(low[i], low[i] + size[i]), range(z), ignore_attr = TRUE)
     }
 })
+
+test_that("prediction accepts fitted objects constructed by other packages", {
+    # The personalized2part package supplies its own loss and no weights.
+    set.seed(63)
+    n <- 60
+    x <- matrix(rnorm(n * 2), n)
+    a <- rep(0:1, n / 2)
+    y <- rexp(n)
+    fit <- list(predict = function(x) exp(x[, 1]), var.names = c("V1", "V2"), n.trts = 2L,
+                comparison.trts = 1, reference.trt = 0, trts = 0:1, trt.received = a,
+                pi.x = rep(.5, n), y = y, larger.outcome.better = TRUE, cutpoint = 1,
+                loss = "2part", family = "2part")
+    rec <- personalized:::predict.subgroup_fitted(fit, newx = x, type = "trt.group", cutpoint = 1)
+    expect_equal(as.numeric(rec), as.numeric(x[, 1] > 0))
+    scores <- structure(fit$predict(x), comparison.trts = 1, reference.trt = 0, trts = 0:1)
+    effects <- subgroup.effects(scores, y, a, fit$pi.x, 1, TRUE, reference.trt = 0)
+    expect_equal(effects$avg.outcomes[2, 2], mean(y[a == 1 & x[, 1] > 0]))
+
+    # Fits from earlier versions of this package still require refitting.
+    for (loss in c("sq_loss_lasso", "logistic_loss_lasso_gam", "custom")) {
+        fit$loss <- loss
+        expect_error(personalized:::predict.subgroup_fitted(fit, newx = x), "refit")
+    }
+})

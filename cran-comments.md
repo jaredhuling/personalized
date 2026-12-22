@@ -19,3 +19,7 @@ Local, with --as-cran: 0 errors | 1 warning | 2 notes
 * The warning reports that several dependencies were built under R 4.5.2, whereas the local version is R 4.5.1.
 * One note lists the ORCID and PubMed links as possibly invalid (status 403 and 203). Both sites restrict automated requests.
 * The other note reports that the current time could not be verified.
+
+## Reverse dependencies
+
+personalized2part is the only reverse dependency on CRAN. Its check results are the same with versions 0.2.8 and 0.3.0.
