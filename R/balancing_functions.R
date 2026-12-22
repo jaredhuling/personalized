@@ -1,7 +1,7 @@
 #' Balancing weights for two or more treatments
 #'
-#' @description Creates a function that estimates weights for each treatment
-#' group relative to a common target distribution of the covariates.
+#' @description Creates a function that estimates weights to balance
+#' covariates among treatment groups or relative to a target population.
 #' @param method \code{"energy"} for energy balancing, \code{"ebal"} for
 #' entropy balancing, \code{"stable"} for stable balancing weights or
 #' \code{"kernel"} for balancing with a Gaussian kernel.
@@ -24,6 +24,18 @@
 #' @param bandwidth Positive bandwidth of the Gaussian kernel. The default
 #' is the median positive distance between observations after division of
 #' each nonconstant column by its sample standard deviation.
+#' @param ... Additional arguments are reserved. Specify the following
+#' arguments by name.
+#' @param target For stable weights, a one-sided formula for the functions
+#' whose mean in each treatment group should agree with the target mean.
+#' @param balance For stable weights, a one-sided formula for the functions
+#' whose means should agree across treatment groups. Use \code{target},
+#' \code{balance} or both in place of \code{formula} and \code{tol}.
+#' @param target.tol Largest absolute difference between each treatment
+#' mean and the target mean for the columns of \code{target}.
+#' @param balance.tol Largest absolute difference between any two treatment
+#' means for the columns of \code{balance}. Both tolerances use the units
+#' and column order described for \code{tol} and default to zero.
 #' @details
 #' \strong{Balance of means.} For treatment \eqn{a}, let \eqn{q_i} denote
 #' the target weights normalized to sum to one among patients receiving
@@ -32,9 +44,23 @@
 #' \eqn{\sum_i q_i(r_i-1)^2} and entropy balancing minimizes
 #' \eqn{\sum_i q_i r_i \log r_i} within each treatment. With equal target
 #' weights the former maximizes the effective sample size. A tolerance
-#' of 0.05 permits two treatment means to differ by up to 0.10 sample
+#' of 0.05 relative to the target permits two means to differ by up to 0.10 sample
 #' standard deviations. Estimation stops if the solver fails or a bound
 #' is exceeded by more than \eqn{10^{-5}} sample standard deviations.
+#'
+#' \strong{Balance between treatments.} For stable weights,
+#' \code{target} alone gives the same result as \code{formula} with the
+#' corresponding tolerance. With \code{balance.tol = 0.05}, the entire
+#' range of the treatment means for each column of \code{balance} is at
+#' most 0.05 sample standard deviations. The common mean under exact
+#' balance can differ from the target mean. A column in both formulas
+#' must satisfy both bounds.
+#'
+#' With restrictions on differences between treatment means, the joint
+#' criterion is \eqn{\sum_a n_a^{-1}\sum_{i:A_i=a} q_i(r_i-1)^2}, where
+#' \eqn{n_a} counts patients receiving treatment \eqn{a} with positive
+#' target weight. With equal target weights this choice minimizes the sum
+#' of squared normalized analysis weights over all treatments.
 #'
 #' Exact entropy balancing uses \pkg{WeightIt}. Stable balancing and
 #' approximate entropy balancing use \code{\link[optweight:optweight.svy]{optweight.svy.fit}}
@@ -92,20 +118,39 @@
 #'     a <- rep(0:1, each = 3)
 #'     stable <- create.balancing.function("stable", tol = 0.05)
 #'     covariate.balance(x, a, weights = stable)$by.treatment
+#'     between <- create.balancing.function("stable", balance = ~ z,
+#'                                          balance.tol = 0.05)
+#'     covariate.balance(x, a, weights = between)$constraints$pairwise
 #' }
 #' @export
 create.balancing.function <- function(method = c("energy", "ebal", "stable", "kernel"),
                                       formula = NULL, improved = FALSE, lambda = 1e-4,
-                                      tol = 0, bandwidth = NULL) {
+                                      tol = 0, bandwidth = NULL, ...,
+                                      target = NULL, balance = NULL,
+                                      target.tol = 0, balance.tol = 0) {
+    if (...length()) stop("Unknown balancing option. Supply target and balance by name.")
     method <- match.arg(method)
+    separate <- !is.null(target) || !is.null(balance)
+    if (is.null(target) && !missing(target.tol)) stop("target.tol requires target")
+    if (is.null(balance) && !missing(balance.tol)) stop("balance.tol requires balance")
+    if (separate) {
+        if (method != "stable") stop("target and balance require method = 'stable'")
+        if (!is.null(formula) || !missing(tol))
+            stop("Use formula and tol or the separate target and balance arguments")
+        for (f in list(target, balance))
+            if (!is.null(f) && (!inherits(f, "formula") || length(f) != 2L))
+                stop("Supply one-sided formulas for target and balance")
+        check_balance_tol(target.tol, "target.tol")
+        check_balance_tol(balance.tol, "balance.tol")
+        formula <- target
+        tol <- target.tol
+    }
     moments <- method %in% c("stable", "ebal")
     if (moments && (!missing(improved) || !missing(lambda)))
         stop("improved and lambda are options for energy and kernel balancing")
     if (!moments && !missing(tol))
         stop("tol is an option for stable and entropy balancing")
-    if (!is.numeric(tol) || !length(tol) || !is.null(dim(tol)) ||
-        any(!is.finite(tol)) || any(tol < 0))
-        stop("tol must contain finite nonnegative tolerances")
+    if (!separate) check_balance_tol(tol, "tol")
     if (!is.null(bandwidth)) {
         if (method != "kernel") stop("bandwidth is an option for kernel balancing")
         check_bandwidth(bandwidth)
@@ -115,7 +160,15 @@ create.balancing.function <- function(method = c("energy", "ebal", "stable", "ke
     if (!is.numeric(lambda) || length(lambda) != 1L || !is.finite(lambda) || lambda < 0)
         stop("lambda must be finite and nonnegative")
     force(formula)
-    function(x, trt, target.weights = NULL) {
+    if (moments) {
+        # Formulas are evaluated on x with the same restrictions as score.formula.
+        if (inherits(formula, "formula")) environment(formula) <- asNamespace("stats")
+        if (!is.null(balance)) environment(balance) <- asNamespace("stats")
+        spec <- list(method = method, target = formula, balance = balance,
+                     target.tol = if (!separate || !is.null(target)) tol,
+                     balance.tol = if (!is.null(balance)) balance.tol)
+    }
+    weight.fun <- function(x, trt, target.weights = NULL) {
         x <- as.matrix(nuisance_x(x))
         arms <- treatment_levels(trt)
         n <- nrow(x)
@@ -128,6 +181,7 @@ create.balancing.function <- function(method = c("energy", "ebal", "stable", "ke
             stop("Energy balancing requires equal target weights")
         if (any(tabulate(a[b > 0], length(arms)) == 0L))
             stop("Each treatment must have positive total sampling weight")
+        if (!is.null(balance)) return(stable_joint(x, a, b, spec))
         if (!is.null(formula)) x <- score_design(x, formula, NULL)$x
         spread <- apply(x, 2L, stats::sd)
         keep <- spread > 0
@@ -185,6 +239,14 @@ create.balancing.function <- function(method = c("energy", "ebal", "stable", "ke
         }
         unname(w)
     }
+    if (moments) attr(weight.fun, "balance.spec") <- spec
+    weight.fun
+}
+
+check_balance_tol <- function(tol, name) {
+    if (!is.numeric(tol) || !length(tol) || !is.null(dim(tol)) ||
+        any(!is.finite(tol)) || any(tol < 0))
+        stop(name, " must contain finite nonnegative tolerances")
 }
 
 balance_limits <- function(tol, x) {

@@ -54,7 +54,7 @@ policy_nuisance <- function(pi.x, outcome.mean, newx, y, trt, arms, match.id, cv
 # For a contrast, subtract the coefficients of the two rules before
 # squaring. The same patient's residual can contribute to both values.
 policy_interval <- function(score, estimate, level, inference, balanced, design, nuisance,
-                            cv, matched, diagnostics, r, prediction, residual) {
+                            cv, matched, diagnostics, r, prediction, residual, comparisons = 1L) {
     n <- length(score)
     reason <- if (length(cv)) {
         "cross-fitted rule"
@@ -80,27 +80,30 @@ policy_interval <- function(score, estimate, level, inference, balanced, design,
 
     se <- NA_real_
     ci <- c(lower = NA_real_, upper = NA_real_)
-    components <- NULL
+    components <- contributions <- NULL
     if (is.null(reason)) {
         if (balanced) {
             # Conditional on X and A only the residual term varies. For a
             # fixed population tilt also estimate the variance due to X.
-            noise <- sum((r * residual)^2)
-            covariates <- if (inference == "population")
-                sum((design$target * (prediction - estimate))^2) else 0
-            components <- c(residual = noise, covariates = covariates)
+            noise <- r * residual
+            covariates <- if (inference == "population") design$target * (prediction - estimate)
+            # The conditional residual has mean zero given the covariates
+            # and assignments. Sum the two covariance components separately.
+            contributions <- c(noise, covariates)
+            components <- c(residual = sum(noise^2), covariates = sum(covariates^2))
             se <- sqrt(sum(components))
         } else {
             se <- stats::sd(score) / sqrt(n)
+            contributions <- (score - estimate) / sqrt(n * (n - 1))
         }
         if (is.finite(se) && se > 0) {
-            ci <- estimate + c(lower = -1, upper = 1) * stats::qnorm((1 - level) / 2,
-                                                                  lower.tail = FALSE) * se
+            z <- stats::qnorm((1 - level) / (2 * comparisons), lower.tail = FALSE)
+            ci <- estimate + c(lower = -1, upper = 1) * z * se
         } else {
             se <- NA_real_
             reason <- "degenerate scores"
         }
     }
     list(std.error = se, conf.int = ci, variance.components = components,
-         interval.unavailable = reason)
+         interval.unavailable = reason, contributions = contributions)
 }

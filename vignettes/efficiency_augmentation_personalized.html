@@ -367,13 +367,15 @@ and treatment-specific means</a>
 for new patients</a></li>
 <li><a href="#cross-fitted-and-full-sample-predictions" id="toc-cross-fitted-and-full-sample-predictions"><span class="toc-section-number">5.2</span> Cross-fitted and full sample
 predictions</a></li>
-<li><a href="#user-specified-outcome-regression" id="toc-user-specified-outcome-regression"><span class="toc-section-number">5.3</span> User-specified outcome
+<li><a href="#additive-models-and-boosted-trees" id="toc-additive-models-and-boosted-trees"><span class="toc-section-number">5.3</span> Additive models and boosted
+trees</a></li>
+<li><a href="#user-specified-outcome-regression" id="toc-user-specified-outcome-regression"><span class="toc-section-number">5.4</span> User-specified outcome
 regression</a></li>
-<li><a href="#known-and-estimated-treatment-probabilities" id="toc-known-and-estimated-treatment-probabilities"><span class="toc-section-number">5.4</span> Known and estimated treatment
+<li><a href="#known-and-estimated-treatment-probabilities" id="toc-known-and-estimated-treatment-probabilities"><span class="toc-section-number">5.5</span> Known and estimated treatment
 probabilities</a></li>
-<li><a href="#rule-crossfit" id="toc-rule-crossfit"><span class="toc-section-number">5.5</span> Cross-fitting the treatment
+<li><a href="#rule-crossfit" id="toc-rule-crossfit"><span class="toc-section-number">5.6</span> Cross-fitting the treatment
 rule</a></li>
-<li><a href="#balancing-weights-and-outcome-augmentation" id="toc-balancing-weights-and-outcome-augmentation"><span class="toc-section-number">5.6</span> Balancing weights and outcome
+<li><a href="#balancing-weights-and-outcome-augmentation" id="toc-balancing-weights-and-outcome-augmentation"><span class="toc-section-number">5.7</span> Balancing weights and outcome
 augmentation</a></li>
 </ul></li>
 </ul>
@@ -935,8 +937,71 @@ retains a separate model fitted to the full sample for subsequent
 prediction. Specifying <code>keep.nuisance = FALSE</code> omits the
 additional fit.</p>
 </div>
-<div id="user-specified-outcome-regression" class="section level2" number="5.3">
-<h2><span class="header-section-number">5.3</span> User-specified
+<div id="additive-models-and-boosted-trees" class="section level2" number="5.3">
+<h2><span class="header-section-number">5.3</span> Additive models and
+boosted trees</h2>
+<p>The benefit score, outcome regression and propensity score can have
+different functional forms. For example, a covariate can have a
+nonlinear association with the outcome under both treatments, with
+little variation in the treatment effect attributable to that covariate.
+A linear benefit score may then be adequate even when a linear outcome
+regression is inadequate.</p>
+<p>For the binary outcome above, we fit a separate <a href="https://doi.org/10.1111/j.1467-9868.2010.00749.x">generalized
+additive model</a> to each treatment group. Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">u_a(x)</annotation></semantics></math>
+denote the fitted event probability under treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
+The model for treatment
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>logit</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>u</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>=</mo><msub><mi>β</mi><mrow><mi>a</mi><mn>0</mn></mrow></msub><mo>+</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>s</mi><mrow><mi>a</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">\operatorname{logit}\{u_a(x)\}=\beta_{a0}+\sum_j s_{aj}(x_j),</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>a</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">s_{aj}</annotation></semantics></math>
+is a smooth function of covariate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
+Within each training sample, covariates with fewer than <code>k</code>
+distinct values enter linearly and constant covariates are omitted. The
+basis dimension <code>k</code> limits the complexity of each smooth. The
+smoothing parameters are estimated separately by treatment.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">521</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>folds <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>gam.outcome <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> <span class="st">&quot;gam&quot;</span>,</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>    <span class="at">learner.args =</span> <span class="fu">list</span>(<span class="at">k =</span> <span class="dv">4</span>), <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>, <span class="at">foldid.crossfit =</span> folds)</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>gam.fit <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(gam.outcome, x, trt, event)</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">predict</span>(gam.fit))</span></code></pre></div>
+<pre><code>##                 0         1
+## [1,] 0.9668513817 0.8748520
+## [2,] 0.9584366846 0.6903817
+## [3,] 0.6441636026 0.5547270
+## [4,] 0.9795759968 0.5118867
+## [5,] 0.4645444676 0.6251475
+## [6,] 0.0002206277 0.1677538</code></pre>
+<p>With <a href="https://doi.org/10.1145/2939672.2939785">boosted
+trees</a> the association of one covariate with the outcome can depend
+on the values of other covariates. The number of boosting iterations and
+the maximum tree depth are specified in <code>learner.args</code>. The
+outcome family determines the loss for fitting the trees.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>tree.outcome <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> <span class="st">&quot;xgboost&quot;</span>,</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>    <span class="at">learner.args =</span> <span class="fu">list</span>(<span class="at">nrounds =</span> <span class="dv">60</span>, <span class="at">max_depth =</span> <span class="dv">2</span>),</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>    <span class="at">scale =</span> <span class="st">&quot;arm.means&quot;</span>, <span class="at">foldid.crossfit =</span> folds)</span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>tree.fit <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(tree.outcome, x, trt, event)</span>
+<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">gam =</span> <span class="fu">predict</span>(gam.fit, newx)[, <span class="st">&quot;1&quot;</span>],</span>
+<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>            <span class="at">trees =</span> <span class="fu">predict</span>(tree.fit, newx)[, <span class="st">&quot;1&quot;</span>]), <span class="dv">3</span>)</span></code></pre></div>
+<pre><code>##        gam trees
+## [1,] 0.808 0.745
+## [2,] 0.228 0.394
+## [3,] 0.599 0.204</code></pre>
+<p>Each column above gives estimates of the event probability under
+treatment 1 for the same three new patients. For estimation of a
+logistic benefit score, <code>augment.func = tree.outcome</code> in
+<code>fit.subgroup()</code> specifies a linear correction based on the
+two fitted probabilities. Specifying <code>scale = &quot;link&quot;</code> in the
+helper instead gives a common offset based on the fitted logits.
+Separate regressions by treatment can be imprecise when few patients
+receive a treatment or few events occur in a training fold.</p>
+</div>
+<div id="user-specified-outcome-regression" class="section level2" number="5.4">
+<h2><span class="header-section-number">5.4</span> User-specified
 outcome regression</h2>
 <p>In the following logistic regression we include an interaction of
 treatment with the first covariate and a quadratic term for the second
@@ -944,22 +1009,22 @@ covariate. The function <code>fit.logits()</code> fits the model to the
 supplied observations and returns a function of <code>newx</code>. Each
 column of the resulting matrix gives the fitted log odds under the
 treatment indicated by the column name.</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>fit.logits <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, trt) {</span>
-<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>    dat <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(y, trt, <span class="at">x1 =</span> x[, <span class="dv">1</span>], <span class="at">x2 =</span> x[, <span class="dv">2</span>])</span>
-<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>    fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> trt <span class="sc">*</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> <span class="fu">I</span>(x2<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> <span class="fu">binomial</span>(), <span class="at">data =</span> dat)</span>
-<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>    <span class="cf">function</span>(newx) {</span>
-<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>        d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x1 =</span> newx[, <span class="dv">1</span>], <span class="at">x2 =</span> newx[, <span class="dv">2</span>])</span>
-<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a>        <span class="fu">cbind</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">0</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>),</span>
-<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a>              <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">1</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>))</span>
-<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a>    }</span>
-<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a>}</span>
-<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a></span>
-<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">113</span>)</span>
-<span id="cb25-12"><a href="#cb25-12" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
-<span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a>custom <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> fit.logits,</span>
-<span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a>                                       <span class="at">foldid.crossfit =</span> fold)</span>
-<span id="cb25-15"><a href="#cb25-15" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(custom, x, trt, event)</span>
-<span id="cb25-16"><a href="#cb25-16" tabindex="-1"></a><span class="fu">predict</span>(reg, newx)</span></code></pre></div>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>fit.logits <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, trt) {</span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>    dat <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(y, trt, <span class="at">x1 =</span> x[, <span class="dv">1</span>], <span class="at">x2 =</span> x[, <span class="dv">2</span>])</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>    fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> trt <span class="sc">*</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> <span class="fu">I</span>(x2<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> <span class="fu">binomial</span>(), <span class="at">data =</span> dat)</span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a>    <span class="cf">function</span>(newx) {</span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>        d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x1 =</span> newx[, <span class="dv">1</span>], <span class="at">x2 =</span> newx[, <span class="dv">2</span>])</span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a>        <span class="fu">cbind</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">0</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>),</span>
+<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a>              <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="fu">predict</span>(fit, <span class="fu">transform</span>(d, <span class="at">trt =</span> <span class="dv">1</span>), <span class="at">type =</span> <span class="st">&quot;link&quot;</span>))</span>
+<span id="cb29-8"><a href="#cb29-8" tabindex="-1"></a>    }</span>
+<span id="cb29-9"><a href="#cb29-9" tabindex="-1"></a>}</span>
+<span id="cb29-10"><a href="#cb29-10" tabindex="-1"></a></span>
+<span id="cb29-11"><a href="#cb29-11" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">113</span>)</span>
+<span id="cb29-12"><a href="#cb29-12" tabindex="-1"></a>fold <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(x)))</span>
+<span id="cb29-13"><a href="#cb29-13" tabindex="-1"></a>custom <span class="ot">&lt;-</span> <span class="fu">create.augmentation.function</span>(<span class="st">&quot;binomial&quot;</span>, <span class="at">learner =</span> fit.logits,</span>
+<span id="cb29-14"><a href="#cb29-14" tabindex="-1"></a>                                       <span class="at">foldid.crossfit =</span> fold)</span>
+<span id="cb29-15"><a href="#cb29-15" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">fit.nuisance</span>(custom, x, trt, event)</span>
+<span id="cb29-16"><a href="#cb29-16" tabindex="-1"></a><span class="fu">predict</span>(reg, newx)</span></code></pre></div>
 <pre><code>##              0         1
 ## [1,] 0.6474913 0.5110890
 ## [2,] 0.1355440 0.4367637
@@ -973,9 +1038,16 @@ of the benefit score. Any variable selection or tuning in
 <code>fit.logits()</code> should use only the observations supplied to
 the function.</p>
 </div>
-<div id="known-and-estimated-treatment-probabilities" class="section level2" number="5.4">
-<h2><span class="header-section-number">5.4</span> Known and estimated
+<div id="known-and-estimated-treatment-probabilities" class="section level2" number="5.5">
+<h2><span class="header-section-number">5.5</span> Known and estimated
 treatment probabilities</h2>
+<p>For two treatments,
+<code>create.propensity.function(learner = &quot;gam&quot;)</code> specifies an
+additive logistic regression. With three or more treatments we use <a href="https://doi.org/10.1080/01621459.2016.1180986">multinomial
+logistic regression</a> with an additive predictor for each treatment
+relative to the first. Specifying <code>learner = &quot;xgboost&quot;</code> fits
+a binary or multinomial model using boosted trees. The fitted
+probabilities for all treatments sum to one for each patient.</p>
 <p>A user-specified propensity score model has the same form as the
 outcome model above, except that the fitting function takes
 <code>x</code> and <code>trt</code> as arguments. For two treatments,
@@ -989,8 +1061,8 @@ trial with allocation probabilities of 0.25, 0.25 and 0.50 for
 treatments A, B and C, respectively, the specification is
 <code>create.propensity.function(probabilities = c(A = 0.25, B = 0.25, C = 0.5))</code>.</p>
 </div>
-<div id="rule-crossfit" class="section level2" number="5.5">
-<h2><span class="header-section-number">5.5</span> Cross-fitting the
+<div id="rule-crossfit" class="section level2" number="5.6">
+<h2><span class="header-section-number">5.6</span> Cross-fitting the
 treatment rule</h2>
 <p>Cross-fitting the outcome regression excludes patient
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
@@ -1002,10 +1074,10 @@ patient
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
 from estimation of both nuisance functions, selection of the tuning
 parameters and estimation of the treatment rule.</p>
-<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">919</span>)</span>
-<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>cv <span class="ot">&lt;-</span> <span class="fu">crossfit.subgroup</span>(binary.fit, <span class="at">foldid =</span> fold)</span>
-<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">data.frame</span>(<span class="at">fold =</span> cv<span class="sc">$</span>foldid, <span class="at">risk.difference =</span> cv<span class="sc">$</span>delta,</span>
-<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>                <span class="at">treatment =</span> cv<span class="sc">$</span>recommended.trts))</span></code></pre></div>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">919</span>)</span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a>cv <span class="ot">&lt;-</span> <span class="fu">crossfit.subgroup</span>(binary.fit, <span class="at">foldid =</span> fold)</span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">data.frame</span>(<span class="at">fold =</span> cv<span class="sc">$</span>foldid, <span class="at">risk.difference =</span> cv<span class="sc">$</span>delta,</span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a>                <span class="at">treatment =</span> cv<span class="sc">$</span>recommended.trts))</span></code></pre></div>
 <pre><code>##   fold risk.difference treatment
 ## 1    5      0.01189487         1
 ## 2    2     -0.05795228         0
@@ -1060,8 +1132,8 @@ samples overlap, the confidence interval in <code>policy.value()</code>
 for a fixed rule evaluated on independent data does not apply to the
 pooled predictions.</p>
 </div>
-<div id="balancing-weights-and-outcome-augmentation" class="section level2" number="5.6">
-<h2><span class="header-section-number">5.6</span> Balancing weights and
+<div id="balancing-weights-and-outcome-augmentation" class="section level2" number="5.7">
+<h2><span class="header-section-number">5.7</span> Balancing weights and
 outcome augmentation</h2>
 <p>With
 <code>fit.subgroup(x, y, trt, weights = balance, augment.func = aug)</code>,

@@ -13,7 +13,9 @@ balance_design <- function(x, trt, weights, target.weights = NULL, match.id = NU
         stop("Supply one match.id per observation")
     if (!is.null(target.weights))
         target.weights <- check_balance_weights(target.weights, n, "target.weights")
+    spec <- NULL
     if (is.function(weights)) {
+        spec <- attr(weights, "balance.spec", exact = TRUE)
         if (is.null(x)) stop("A balancing weight function requires the covariate matrix")
         if (!is.null(attr(weights, "nuisance")))
             stop("Supply a balancing weight function, not a nuisance model")
@@ -37,7 +39,9 @@ balance_design <- function(x, trt, weights, target.weights = NULL, match.id = NU
     w <- check_balance_weights(weights, n, "weights")
     target <- if (is.null(target.weights)) "population" else "specified"
     b <- if (is.null(target.weights)) rep(1, n) else target.weights
-    list(weights = w, target = target, target.weights = b)
+    design <- list(weights = w, target = target, target.weights = b)
+    design$balance.spec <- spec
+    design
 }
 
 # Match the scale of inverse weighting with the observed treatment proportions.
@@ -130,6 +134,11 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' standardized mean difference. It is undefined for a constant term.
 #' Balance of the score terms alone need not imply balance of their products.
 #'
+#' For stable and entropy weights from \code{\link{create.balancing.function}},
+#' the full-sample comparisons include the bounds specified for weighting.
+#' Specifying \code{formula} or \code{score} here changes the main tables
+#' and leaves the comparisons with these bounds unchanged. A numeric
+#' weight vector alone supplies no information about the bounds.
 #' Balance in the full sample need not hold within a subgroup.
 #' For balance among patients who received the recommended treatment
 #' relative to the corresponding target group, see \code{balance} in
@@ -160,6 +169,13 @@ balance_table <- function(variables, spread, before, after, ref.before, ref.afte
 #' (\code{first} minus \code{second}) on the original and standardized scales.}
 #' \item{weight.diagnostics}{Number of patients, sum and maximum of the
 #' analysis weights and effective sample size by treatment.}
+#' \item{constraints}{When available, \code{by.treatment} and \code{pairwise}
+#' tables for the columns subject to each type of constraint, or \code{NULL}
+#' for an unspecified comparison. The columns \code{tol}, \code{achieved}
+#' and \code{within.tol} give the bound, the absolute standardized difference
+#' after weighting and whether it is within the bound to numerical precision
+#' (\eqn{10^{-5}}). For constant columns the last two entries are undefined.
+#' Omitted for subgroup comparisons.}
 #' \item{target.mass}{Proportion of the target population in the subgroup.}
 #' \item{energy}{If requested, \code{by.treatment} and \code{pairwise}
 #' tables of energy distances before and after weighting. A distance is
@@ -221,6 +237,10 @@ covariate.balance <- function(x, trt = NULL, weights = NULL, target.weights = NU
         stop("Supply one treatment per row and at least two treatments")
     if (is.null(weights)) weights <- rep(1, n)
     design <- balance_design(x, trt, weights, target.weights, match.id)
+    spec <- if (fitted) fit[["balance.spec"]] else design[["balance.spec"]]
+    if (is.null(subgroup) && !is.null(spec)) {
+        original <- as.matrix(x)
+    } else spec <- NULL
     if (score || !is.null(formula) || !is.null(group)) {
         basis <- if (score) balance_score_basis(fit, x) else
             score_design(as.matrix(x), formula, group)
@@ -238,7 +258,28 @@ covariate.balance <- function(x, trt = NULL, weights = NULL, target.weights = NU
     if (is.null(subgroup)) subgroup <- rep(TRUE, n)
     if (!is.logical(subgroup) || !is.null(dim(subgroup)) || length(subgroup) != n ||
         anyNA(subgroup) || !any(subgroup)) stop("Supply a nonempty logical subgroup indicator")
-    balance_summary(x, trt, arms, design, subgroup, group, energy, kernel)
+    result <- balance_summary(x, trt, arms, design, subgroup, group, energy, kernel)
+    if (!is.null(spec))
+        result$constraints <- balance_constraints(spec, original, trt, arms, design)
+    result
+}
+
+# Audit the fitted weights on the design used for calibration. The covariates
+# displayed in the main tables may be a different expansion of x.
+balance_constraints <- function(spec, x, trt, arms, design) {
+    tabulate_bounds <- function(formula, tol, comparison) {
+        if (is.null(tol)) return(NULL)
+        z <- score_design(x, formula, NULL)$x
+        limits <- balance_limits(tol, z)
+        d <- balance_summary(z, trt, arms, design, rep(TRUE, nrow(z)),
+                             NULL, FALSE, FALSE)[[comparison]]
+        d$tol <- rep_len(limits, nrow(d))
+        d$achieved <- abs(d$weighted.smd)
+        d$within.tol <- d$achieved <= d$tol + 1e-5
+        d
+    }
+    list(by.treatment = tabulate_bounds(spec$target, spec$target.tol, "by.treatment"),
+         pairwise = tabulate_bounds(spec$balance, spec$balance.tol, "pairwise"))
 }
 
 balance_summary <- function(x, trt, arms, design, subgroup, group, energy, kernel) {

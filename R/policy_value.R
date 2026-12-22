@@ -174,7 +174,8 @@
 #' and covariate terms. The latter is zero for conditional inference.}
 #' \item{foldid}{Fold indicators in the original sample order when
 #' cross-fitting in the evaluation sample.}
-#' @seealso \link{personalized_methods}, \code{\link{subgroup.effects}},
+#' @seealso \code{\link{policy.compare}} for comparisons with a common
+#' reference, \link{personalized_methods}, \code{\link{subgroup.effects}},
 #' \code{\link{covariate.balance}}, \code{\link{validate.subgroup}}.
 #' @references Dudik M, Langford J and Li L (2011). Doubly robust policy
 #' evaluation and learning. \url{https://arxiv.org/abs/1103.4601}.
@@ -212,7 +213,27 @@ policy.value <- function(y, trt, rule, pi.x = NULL, outcome.mean = NULL, compara
                          conf.level = 0.95, newx = NULL, weights = NULL, target.weights = NULL,
                          subgroup = NULL, match.id = NULL, balance = FALSE,
                          inference = c("auto", "population", "conditional")) {
+    rules <- list(rule = rule)
+    if (!is.null(comparator)) rules$comparator <- comparator
     inference <- match.arg(inference)
+    use.saved <- missing(outcome.mean)
+    ev <- policy_evaluation(y, trt, rules, pi.x,
+                            if (use.saved) policy_saved_means(rule, newx) else outcome.mean,
+                            conf.level, newx, weights, target.weights, subgroup, match.id,
+                            balance, inference)
+    pair <- policy_contrast(ev, "rule", if (!is.null(comparator)) "comparator")
+    interval <- pair$interval
+    list(estimate = pair$estimate, std.error = interval$std.error, conf.int = interval$conf.int,
+         conf.level = conf.level, scores = pair$score, agreements = ev$agreements, values = ev$values,
+         diagnostics = ev$diagnostics, n = length(ev$index), index = ev$index, target.mass = ev$design$mass,
+         augmented = !is.null(ev$residual), interval.unavailable = interval$interval.unavailable,
+         inference = inference, variance.components = interval$variance.components,
+         residual.weights = pair$r, foldid = ev$nuisance$foldid, balance = ev$balance)
+}
+
+# A single evaluation sample, target and set of nuisance predictions for all rules.
+policy_evaluation <- function(y, trt, rules, pi.x, outcome.mean, conf.level, newx, weights,
+                              target.weights, subgroup, match.id, balance, inference) {
     if (inference == "conditional" && is.null(weights))
         stop("Conditional inference requires balancing weights")
     n <- length(trt)
@@ -236,8 +257,6 @@ policy.value <- function(y, trt, rule, pi.x = NULL, outcome.mean = NULL, compara
     idx <- which(subgroup)
     size <- length(idx)
 
-    rules <- list(rule = rule)
-    if (!is.null(comparator)) rules$comparator <- comparator
     d <- lapply(rules, policy_recommendations, newx = newx, trt = trt, arms = arms)
     cv <- rules[vapply(rules, inherits, logical(1), "subgroup_crossfit")]
     if (length(cv) == 2L && !identical(cv[[1L]]$foldid, cv[[2L]]$foldid))
@@ -250,7 +269,6 @@ policy.value <- function(y, trt, rule, pi.x = NULL, outcome.mean = NULL, compara
     balanced <- !is.null(weights)
     if (balanced)
         design <- policy_design(NULL, weights, target.weights, newx, trt, arms, idx, match.id)
-    if (missing(outcome.mean)) outcome.mean <- policy_saved_means(rule, newx)
     nuisance <- policy_nuisance(pi.x, outcome.mean, newx, y, trt, arms, match.id, cv)
     if (!balanced)
         design <- policy_design(nuisance$p, NULL, NULL, newx, trt, arms, idx, match.id)
@@ -261,31 +279,36 @@ policy.value <- function(y, trt, rule, pi.x = NULL, outcome.mean = NULL, compara
         policy_scores(y[idx], received, rec[idx], as.character(arms),
                       design$weights, design$target, u, balanced)
     })
-    score <- scores$rule$score
-    if (!is.null(comparator)) score <- score - scores$comparator$score
-    if (any(!is.finite(score))) stop("Non-finite policy scores")
-    estimate <- mean(score)
     values <- vapply(scores, function(z) mean(z$score), numeric(1))
     agreements <- vapply(scores, function(z) sum(z$diagnostics$agreements), integer(1))
     diagnostics <- do.call(rbind, lapply(names(scores), function(nm)
         data.frame(rule = nm, scores[[nm]]$diagnostics, stringsAsFactors = FALSE)))
-
-    r <- scores$rule$r
-    prediction <- scores$rule$prediction
-    if (!is.null(comparator)) {
-        r <- r - scores$comparator$r
-        prediction <- prediction - scores$comparator$prediction
-    }
     residual <- if (!is.null(u)) y[idx] - u[cbind(seq_len(size), match(received, colnames(u)))]
-    interval <- policy_interval(score, estimate, conf.level, inference, balanced, design, nuisance,
-                                cv, !is.null(match.id), diagnostics, r, prediction, residual)
     tables <- policy_balance(balance, newx, idx, as.character(trt), d, arms, design)
-    list(estimate = estimate, std.error = interval$std.error, conf.int = interval$conf.int,
-         conf.level = conf.level, scores = score, agreements = agreements, values = values,
-         diagnostics = diagnostics, n = size, index = idx, target.mass = design$mass,
-         augmented = !is.null(u), interval.unavailable = interval$interval.unavailable,
-         inference = inference, variance.components = interval$variance.components,
-         residual.weights = r, foldid = nuisance$foldid, balance = tables)
+    list(scores = scores, values = values, agreements = agreements, diagnostics = diagnostics,
+         index = idx, design = design, nuisance = nuisance, residual = residual, balance = tables,
+         conf.level = conf.level, inference = inference, balanced = balanced, cv = cv,
+         matched = !is.null(match.id))
+}
+
+policy_contrast <- function(ev, rule, comparator = NULL, comparisons = 1L) {
+    first <- ev$scores[[rule]]
+    score <- first$score
+    r <- first$r
+    prediction <- first$prediction
+    if (!is.null(comparator)) {
+        second <- ev$scores[[comparator]]
+        score <- score - second$score
+        r <- r - second$r
+        prediction <- prediction - second$prediction
+    }
+    if (any(!is.finite(score))) stop("Non-finite policy scores")
+    estimate <- mean(score)
+    diagnostics <- ev$diagnostics[ev$diagnostics$rule %in% c(rule, comparator), , drop = FALSE]
+    interval <- policy_interval(score, estimate, ev$conf.level, ev$inference, ev$balanced,
+                                ev$design, ev$nuisance, ev$cv, ev$matched, diagnostics,
+                                r, prediction, ev$residual, comparisons)
+    list(estimate = estimate, score = score, r = r, interval = interval)
 }
 
 # A balancing weight belongs to an evaluation observation. We compute the

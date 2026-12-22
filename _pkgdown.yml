@@ -28,6 +28,7 @@ reference:
     - treatment.weights
     - covariate.balance
     - policy.value
+    - policy.compare
 
   - title: Methods for subgroup identification
     contents:

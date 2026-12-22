@@ -256,6 +256,7 @@ Greifer N (2026). cobalt: Covariate balance tables and plots.
 \doi{10.32614/CRAN.package.cobalt}.
 }
 \seealso{
-\link{personalized_methods}, \code{\link{subgroup.effects}},
+\code{\link{policy.compare}} for comparisons with a common
+reference, \link{personalized_methods}, \code{\link{subgroup.effects}},
 \code{\link{covariate.balance}}, \code{\link{validate.subgroup}}.
 }

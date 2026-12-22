@@ -3,6 +3,8 @@
 #' @description Creates a function that estimates the outcome under each
 #' treatment. With the default learner we fit a penalized regression including
 #' treatment, covariates and their interactions and use \code{lambda.min}.
+#' Additive models and boosted trees are fitted separately by treatment
+#' for Gaussian, binomial and Poisson outcomes.
 #'
 #' @param family One of gaussian, binomial, poisson or cox.
 #' @param scale Average arm predictions on the link scale for a common canonical
@@ -11,9 +13,15 @@
 #' For a linear correction to logistic or Poisson loss,
 #' specify \code{"arm.means"} to return
 #' a matrix of fitted means with columns named for the treatments. The helper
-#' uses deviance by default to tune the outcome model.
-#' @param learner Optional function for fitting a custom model to the training
-#' observations. See \code{\link{fit.nuisance}} for the prediction interface.
+#' uses deviance by default to tune the penalized regression.
+#' @param learner Penalized regression (\code{NULL} or \code{"glmnet"}),
+#' a generalized additive model (\code{"gam"}), boosted trees
+#' (\code{"xgboost"}) or a user-specified fitting function.
+#' @param learner.args Named list of controls for \code{"gam"} or
+#' \code{"xgboost"}, e.g., \code{list(k = 4)} or
+#' \code{list(nrounds = 50, max_depth = 2)}. See
+#' \code{\link{fit.nuisance}} for the available controls and the
+#' interface for user-specified models.
 #' @param foldid.crossfit Optional fold label for each observation. These labels
 #' determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
 #' The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.
@@ -96,12 +104,13 @@
 #' @export
 create.augmentation.function <- function(family, crossfit = TRUE, nfolds.crossfit = 10,
                                            cv.glmnet.args = NULL, scale = c("link", "response", "arm.means"),
-                                           learner = NULL, foldid.crossfit = NULL) {
+                                           learner = NULL, foldid.crossfit = NULL,
+                                           learner.args = list()) {
     family <- match.arg(family, c("gaussian", "binomial", "poisson", "cox"))
     scale <- match.arg(scale)
     if (family == "cox" && scale != "link") stop("Use link scale for Cox offsets")
     nuisance_function(nuisance_spec("outcome", crossfit, nfolds.crossfit, foldid.crossfit,
-                                    cv.glmnet.args, learner, family, scale))
+                                    cv.glmnet.args, learner, family, scale, learner.args = learner.args))
 }
 
 subset_nuisance <- function(fun, index) {
@@ -152,8 +161,14 @@ augmentation_values <- function(fun, x, y, trt, pi.x, match.id, newx = NULL, by.
 #' the fitted model, call \code{\link{fit.nuisance}} or extract
 #' \code{fit$nuisance$propensity} from a subgroup model.
 #'
-#' @param learner Optional function for fitting a custom model to the training
-#' observations. See \code{\link{fit.nuisance}} for the prediction interface.
+#' @param learner Penalized regression (\code{NULL} or \code{"glmnet"}),
+#' a generalized additive model (\code{"gam"}), boosted trees
+#' (\code{"xgboost"}) or a user-specified fitting function.
+#' @param learner.args Named list of controls for \code{"gam"} or
+#' \code{"xgboost"}, e.g., \code{list(k = 4)} or
+#' \code{list(nrounds = 50, max_depth = 2)}. See
+#' \code{\link{fit.nuisance}} for the available controls and the
+#' interface for user-specified models.
 #' @param foldid.crossfit Optional fold label for each observation. These labels
 #' determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
 #' The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.
@@ -219,9 +234,11 @@ augmentation_values <- function(fun, x, y, trt, pi.x, match.id, newx = NULL, by.
 #'
 #' @export
 create.propensity.function <- function(crossfit = TRUE, nfolds.crossfit = 10, cv.glmnet.args = NULL,
-                                       learner = NULL, foldid.crossfit = NULL, probabilities = NULL) {
+                                       learner = NULL, foldid.crossfit = NULL, probabilities = NULL,
+                                       learner.args = list()) {
     nuisance_function(nuisance_spec("propensity", crossfit, nfolds.crossfit, foldid.crossfit,
-                                    cv.glmnet.args, learner, probabilities = probabilities))
+                                    cv.glmnet.args, learner, probabilities = probabilities,
+                                    learner.args = learner.args))
 }
 
 validate_nuisance_args <- function(args) {

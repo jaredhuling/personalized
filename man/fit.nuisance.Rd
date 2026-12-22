@@ -66,6 +66,46 @@ A separate fit to all training observations supplies predictions for
 \code{newx}. Passing the original covariates as \code{newx} therefore
 generally gives different predictions from omitting \code{newx}.
 With \code{crossfit = FALSE}, both use the same fit.
+}
+\section{Built-in models}{
+
+By default, both functions use \code{\link[glmnet]{cv.glmnet}}.
+The outcome regression includes treatment, the covariates and their
+interactions with treatment. With \code{learner = "gam"} or
+\code{learner = "xgboost"}, we fit a separate regression within each
+treatment group. The outcome family determines the conditional mean
+model, with identity, logit and log links for Gaussian, binomial and
+Poisson outcomes, respectively. Cox outcomes require the default
+learner or a user-specified model.
+
+Propensity models estimate the probability of the second treatment
+for two treatments. For three or more treatments we fit a multinomial
+model with one probability per treatment. The first treatment is the
+reference for \code{\link[mgcv]{multinom}}.
+
+For \code{"gam"}, \code{\link[mgcv]{gam}} estimates smoothing parameters
+by restricted maximum likelihood. The controls in \code{learner.args}
+are the cubic regression spline basis dimension \code{k} (default 5,
+minimum 3) and \code{select} (default \code{TRUE}) for an additional
+penalty on the null space of each smooth. Within each training sample,
+a covariate with fewer than \code{k} distinct values enters linearly.
+Constant covariates are omitted.
+
+For \code{"xgboost"}, \code{\link[xgboost]{xgb.train}} fits trees with
+a fixed number of boosting iterations. The controls and defaults are
+\code{nrounds = 100}, \code{max_depth = 3}, \code{eta = 0.05},
+\code{min_child_weight = 1}, \code{subsample = 1},
+\code{colsample_bytree = 1}, \code{lambda = 1}, \code{alpha = 0}
+and \code{nthread = 1}. These settings apply to the nuisance model
+alone. The outcome family or number of treatments determines the loss.
+
+Both learners use dense matrices. If all patients receiving a treatment
+in a training sample have the same outcome, its observed value estimates
+the mean for that treatment. An event probability of zero or one or a
+mean count of zero precludes a finite prediction on the link scale.
+}
+
+\section{User-specified models}{
 
 The helper functions accept a custom \code{learner}. For each training
 sample, the package calls it with named arguments \code{x}, \code{trt},
@@ -76,6 +116,7 @@ requested in the helper. For a binary propensity model it can also return
 a vector of probabilities for the second level. Any additional tuning
 and preprocessing must use the supplied training rows only.
 }
+
 \examples{
 set.seed(104)
 x <- matrix(rnorm(360), 120, 3)
@@ -90,6 +131,16 @@ predict(model, matrix(c(0, 1, 0), nrow = 1))
 \references{
 Chernozhukov et al. (2018), Section 3, for cross-fitting.
 \doi{10.1111/ectj.12097}.
+
+Wood SN (2011). Fast stable restricted maximum likelihood and marginal
+likelihood estimation of semiparametric generalized linear models.
+\doi{10.1111/j.1467-9868.2010.00749.x}.
+
+Wood SN, Pya N and Saefken B (2016). Smoothing parameter and model
+selection for general smooth models. \doi{10.1080/01621459.2016.1180986}.
+
+Chen T and Guestrin C (2016). XGBoost: A scalable tree boosting system.
+\doi{10.1145/2939672.2939785}.
 }
 \seealso{
 \code{\link{fit.subgroup}}, \code{\link{crossfit.subgroup}},

@@ -263,6 +263,38 @@ head(cbind(fold = outcome$foldid,
 
 We use the cross-fitted predictions to form the offsets for estimation of the benefit score. By default, `fit.subgroup()` retains a separate model fitted to the full sample for subsequent prediction. Specifying `keep.nuisance = FALSE` omits the additional fit.
 
+## Additive models and boosted trees
+
+The benefit score, outcome regression and propensity score can have different functional forms. For example, a covariate can have a nonlinear association with the outcome under both treatments, with little variation in the treatment effect attributable to that covariate. A linear benefit score may then be adequate even when a linear outcome regression is inadequate.
+
+For the binary outcome above, we fit a separate [generalized additive model](https://doi.org/10.1111/j.1467-9868.2010.00749.x) to each treatment group. Let $u_a(x)$ denote the fitted event probability under treatment $a$. The model for treatment $a$ is
+
+$$\operatorname{logit}\{u_a(x)\}=\beta_{a0}+\sum_j s_{aj}(x_j),$$
+
+where $s_{aj}$ is a smooth function of covariate $j$. Within each training sample, covariates with fewer than `k` distinct values enter linearly and constant covariates are omitted. The basis dimension `k` limits the complexity of each smooth. The smoothing parameters are estimated separately by treatment.
+
+```{r flexible-nuisance}
+set.seed(521)
+folds <- sample(rep(1:3, length.out = nrow(x)))
+gam.outcome <- create.augmentation.function("binomial", learner = "gam",
+    learner.args = list(k = 4), scale = "arm.means", foldid.crossfit = folds)
+gam.fit <- fit.nuisance(gam.outcome, x, trt, event)
+head(predict(gam.fit))
+```
+
+With [boosted trees](https://doi.org/10.1145/2939672.2939785) the association of one covariate with the outcome can depend on the values of other covariates. The number of boosting iterations and the maximum tree depth are specified in `learner.args`. The outcome family determines the loss for fitting the trees.
+
+```{r tree-nuisance}
+tree.outcome <- create.augmentation.function("binomial", learner = "xgboost",
+    learner.args = list(nrounds = 60, max_depth = 2),
+    scale = "arm.means", foldid.crossfit = folds)
+tree.fit <- fit.nuisance(tree.outcome, x, trt, event)
+round(cbind(gam = predict(gam.fit, newx)[, "1"],
+            trees = predict(tree.fit, newx)[, "1"]), 3)
+```
+
+Each column above gives estimates of the event probability under treatment 1 for the same three new patients. For estimation of a logistic benefit score, `augment.func = tree.outcome` in `fit.subgroup()` specifies a linear correction based on the two fitted probabilities. Specifying `scale = "link"` in the helper instead gives a common offset based on the fitted logits. Separate regressions by treatment can be imprecise when few patients receive a treatment or few events occur in a training fold.
+
 ## User-specified outcome regression
 
 In the following logistic regression we include an interaction of treatment with the first covariate and a quadratic term for the second covariate. The function `fit.logits()` fits the model to the supplied observations and returns a function of `newx`. Each column of the resulting matrix gives the fitted log odds under the treatment indicated by the column name.
@@ -289,6 +321,8 @@ predict(reg, newx)
 The function `fit.nuisance()` fits the outcome regression separately. By default, `predict(reg, newx)` returns probabilities. The argument `type = "link"` gives the fitted log odds. Specifying `augment.func = custom` in `fit.subgroup()` incorporates this regression into estimation of the benefit score. Any variable selection or tuning in `fit.logits()` should use only the observations supplied to the function.
 
 ## Known and estimated treatment probabilities
+
+For two treatments, `create.propensity.function(learner = "gam")` specifies an additive logistic regression. With three or more treatments we use [multinomial logistic regression](https://doi.org/10.1080/01621459.2016.1180986) with an additive predictor for each treatment relative to the first. Specifying `learner = "xgboost"` fits a binary or multinomial model using boosted trees. The fitted probabilities for all treatments sum to one for each patient.
 
 A user-specified propensity score model has the same form as the outcome model above, except that the fitting function takes `x` and `trt` as arguments. For two treatments, the prediction function may return a vector of probabilities of assignment to the second treatment level. For three or more treatments, it returns a matrix with a column named for each treatment.
 

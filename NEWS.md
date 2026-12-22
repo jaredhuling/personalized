@@ -18,12 +18,13 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 * Scalar angle models now allow group elastic net penalties, group-specific penalty factors and standardization within groups for squared error, logistic and Poisson losses.
 * Additive benefit scores now accommodate three or more treatments with shared smoothing parameters across treatment contrasts. `select = "all"` penalizes both smooths and binary covariates.
 * For additive models, `predict()` with `type = "terms"` gives the contribution of each covariate to the estimated benefit score.
-* `create.balancing.function()` estimates energy, kernel, stable and entropy balancing weights. For stable and entropy weights, `tol` bounds differences between treatment and target means in sample standard deviations.
+* `create.balancing.function()` estimates energy, kernel, stable and entropy balancing weights. Stable weights allow separate bounds on differences between treatments and differences from the target mean.
 * `fit.subgroup()` accepts balancing weights and gives each treatment equal total weight. Validation recomputes the weights separately in each training and test sample.
-* `covariate.balance()` compares treatments with each other and with the target population. Options include balance of benefit score terms, comparisons within recommendation groups, energy distances and Gaussian kernel discrepancies.
+* `covariate.balance()` compares treatments with each other and with the target population. It reports specified bounds and achieved differences for stable and entropy weights. Options include balance of benefit score terms, comparisons within recommendation groups, energy distances and Gaussian kernel discrepancies.
 * `plotBalance()` displays covariate balance and weight concentration by treatment and compares balance with effective sample size across weighting procedures.
 * `treatment.effects()` now uses saved outcome and propensity models to estimate risk differences and differences in mean counts for new patients.
 * `fit.nuisance()` returns cross-fitted predictions and a model for new patients. Both nuisance model helpers accept custom learners and prespecified folds.
+* Propensity scores and treatment-specific outcome means can now be estimated with generalized additive models or XGBoost.
 * `create.propensity.function()` accepts known randomization probabilities.
 * `crossfit.subgroup()` estimates each patient's benefit score and recommendation with that patient's fold excluded from fitting and tuning.
 * Added a methods index (`?personalized_methods`) and help for each loss, e.g., `?sq_loss_group_angle`.
@@ -33,6 +34,7 @@ Models saved with 0.2.8 lack the stored weights required by 0.2.9. Rerun `fit.su
 * Added logistic and Poisson losses for XGBoost.
 * Added multinomial propensity scores, overlap weights and effective sample sizes by treatment.
 * `policy.value()` estimates mean outcomes and differences between rules in a population or subgroup. It supports cross-fitted propensity scores and outcome regressions.
+* `policy.compare()` estimates differences in mean outcomes between several fixed rules and a common reference, with simultaneous confidence intervals.
 * `policy.value()` uses `cobalt` to assess balance within each recommendation group when `balance = TRUE`.
 * For fixed rules, `policy.value()` offers population intervals and, with augmented balancing weights, intervals conditional on the observed covariates and treatments.
 

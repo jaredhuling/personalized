@@ -10,7 +10,12 @@ create.balancing.function(
   improved = FALSE,
   lambda = 1e-04,
   tol = 0,
-  bandwidth = NULL
+  bandwidth = NULL,
+  ...,
+  target = NULL,
+  balance = NULL,
+  target.tol = 0,
+  balance.tol = 0
 )
 }
 \arguments{
@@ -41,6 +46,23 @@ covariates. Constant columns impose no constraint.}
 \item{bandwidth}{Positive bandwidth of the Gaussian kernel. The default
 is the median positive distance between observations after division of
 each nonconstant column by its sample standard deviation.}
+
+\item{...}{Additional arguments are reserved. Specify the following
+arguments by name.}
+
+\item{target}{For stable weights, a one-sided formula for the functions
+whose mean in each treatment group should agree with the target mean.}
+
+\item{balance}{For stable weights, a one-sided formula for the functions
+whose means should agree across treatment groups. Use \code{target},
+\code{balance} or both in place of \code{formula} and \code{tol}.}
+
+\item{target.tol}{Largest absolute difference between each treatment
+mean and the target mean for the columns of \code{target}.}
+
+\item{balance.tol}{Largest absolute difference between any two treatment
+means for the columns of \code{balance}. Both tolerances use the units
+and column order described for \code{tol} and default to zero.}
 }
 \value{
 A function of \code{x}, \code{trt} and optional \code{target.weights}
@@ -50,8 +72,8 @@ in \code{\link{fit.subgroup}}, \code{\link{covariate.balance}} or
 to have the same total in each treatment group.
 }
 \description{
-Creates a function that estimates weights for each treatment
-group relative to a common target distribution of the covariates.
+Creates a function that estimates weights to balance
+covariates among treatment groups or relative to a target population.
 }
 \details{
 \strong{Balance of means.} For treatment \eqn{a}, let \eqn{q_i} denote
@@ -61,9 +83,23 @@ to the bounds on the differences in means, stable balancing minimizes
 \eqn{\sum_i q_i(r_i-1)^2} and entropy balancing minimizes
 \eqn{\sum_i q_i r_i \log r_i} within each treatment. With equal target
 weights the former maximizes the effective sample size. A tolerance
-of 0.05 permits two treatment means to differ by up to 0.10 sample
+of 0.05 relative to the target permits two means to differ by up to 0.10 sample
 standard deviations. Estimation stops if the solver fails or a bound
 is exceeded by more than \eqn{10^{-5}} sample standard deviations.
+
+\strong{Balance between treatments.} For stable weights,
+\code{target} alone gives the same result as \code{formula} with the
+corresponding tolerance. With \code{balance.tol = 0.05}, the entire
+range of the treatment means for each column of \code{balance} is at
+most 0.05 sample standard deviations. The common mean under exact
+balance can differ from the target mean. A column in both formulas
+must satisfy both bounds.
+
+With restrictions on differences between treatment means, the joint
+criterion is \eqn{\sum_a n_a^{-1}\sum_{i:A_i=a} q_i(r_i-1)^2}, where
+\eqn{n_a} counts patients receiving treatment \eqn{a} with positive
+target weight. With equal target weights this choice minimizes the sum
+of squared normalized analysis weights over all treatments.
 
 Exact entropy balancing uses \pkg{WeightIt}. Stable balancing and
 approximate entropy balancing use \code{\link[optweight:optweight.svy]{optweight.svy.fit}}
@@ -100,6 +136,9 @@ if (requireNamespace("optweight", quietly = TRUE) &&
     a <- rep(0:1, each = 3)
     stable <- create.balancing.function("stable", tol = 0.05)
     covariate.balance(x, a, weights = stable)$by.treatment
+    between <- create.balancing.function("stable", balance = ~ z,
+                                         balance.tol = 0.05)
+    covariate.balance(x, a, weights = between)$constraints$pairwise
 }
 }
 \references{

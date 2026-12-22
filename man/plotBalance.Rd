@@ -6,7 +6,8 @@
 \usage{
 plotBalance(
   x,
-  type = c("covariates", "terms", "energy", "kernel", "ess", "max.weight", "tradeoff"),
+  type = c("covariates", "terms", "energy", "kernel", "ess", "max.weight", "tradeoff",
+    "constraints"),
   comparison = c("target", "pairwise"),
   reference = NULL,
   top = NULL,
@@ -29,7 +30,7 @@ with effective sample size are defined by treatment.}
 \item{reference}{Optional nonnegative location of a vertical reference line
 on the horizontal axis, in the units of the displayed statistic.}
 
-\item{top}{For covariates and terms, number of rows to retain, in
+\item{top}{For covariates, terms and constraints, number of rows to retain, in
 decreasing order of the largest difference after weighting across panels.
 The default displays all rows.}
 
@@ -49,6 +50,11 @@ displays the effective sample size and concentration of the weights.
 \describe{
 \item{\code{"covariates"}}{Absolute standardized differences in means.
 For a fitted model the default uses the original covariates.}
+\item{\code{"constraints"}}{Absolute standardized differences and the
+bounds specified for stable or entropy balancing. By default all
+requested comparisons appear. Specify \code{comparison} to restrict the
+display to target or pairwise differences. Requires full-sample results
+with stored bounds.}
 \item{\code{"terms"}}{Largest absolute standardized difference over
 linear combinations of columns in each term. A fitted model supplies
 its score terms. For other comparisons use \code{formula}, \code{group}

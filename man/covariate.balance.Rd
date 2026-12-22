@@ -74,6 +74,13 @@ standardized differences. Both comparisons use the same target mean.}
 (\code{first} minus \code{second}) on the original and standardized scales.}
 \item{weight.diagnostics}{Number of patients, sum and maximum of the
 analysis weights and effective sample size by treatment.}
+\item{constraints}{When available, \code{by.treatment} and \code{pairwise}
+tables for the columns subject to each type of constraint, or \code{NULL}
+for an unspecified comparison. The columns \code{tol}, \code{achieved}
+and \code{within.tol} give the bound, the absolute standardized difference
+after weighting and whether it is within the bound to numerical precision
+(\eqn{10^{-5}}). For constant columns the last two entries are undefined.
+Omitted for subgroup comparisons.}
 \item{target.mass}{Proportion of the target population in the subgroup.}
 \item{energy}{If requested, \code{by.treatment} and \code{pairwise}
 tables of energy distances before and after weighting. A distance is
@@ -106,6 +113,11 @@ by the centered columns. For one column it equals the absolute
 standardized mean difference. It is undefined for a constant term.
 Balance of the score terms alone need not imply balance of their products.
 
+For stable and entropy weights from \code{\link{create.balancing.function}},
+the full-sample comparisons include the bounds specified for weighting.
+Specifying \code{formula} or \code{score} here changes the main tables
+and leaves the comparisons with these bounds unchanged. A numeric
+weight vector alone supplies no information about the bounds.
 Balance in the full sample need not hold within a subgroup.
 For balance among patients who received the recommended treatment
 relative to the corresponding target group, see \code{balance} in

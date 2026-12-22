@@ -22,17 +22,25 @@ nuisance_function <- function(spec) {
 }
 
 nuisance_spec <- function(role, crossfit, nfolds, foldid, args, learner,
-                          family = NULL, scale = "response", probabilities = NULL) {
+                          family = NULL, scale = "response", probabilities = NULL,
+                          learner.args = list()) {
     if (!is.logical(crossfit) || length(crossfit) != 1L || is.na(crossfit))
         stop("crossfit must be TRUE or FALSE")
-    if (!is.null(learner) && !is.function(learner)) stop("learner must be a function")
-    if (!is.null(learner) && length(args)) stop("cv.glmnet.args requires the default learner")
-    if (length(args)) validate_nuisance_args(args)
+    if (!is.null(learner) && !is.function(learner) &&
+        !(is.character(learner) && length(learner) == 1L && learner %in% c("glmnet", "gam", "xgboost")))
+        stop("learner must be a function or one of 'glmnet', 'gam' and 'xgboost'")
     if (!is.null(probabilities)) {
         if (!is.null(learner) || length(args) || !is.null(foldid))
             stop("Known probabilities do not require a learner or folds")
         crossfit <- FALSE
     }
+    if (is.character(learner) && learner == "glmnet") learner <- NULL
+    if (!is.null(learner) && length(args)) stop("cv.glmnet.args requires the default learner")
+    if (length(args)) validate_nuisance_args(args)
+    if (is.character(learner)) {
+        if (identical(family, "cox")) stop("Cox outcomes require glmnet or a custom learner")
+        args <- nuisance_controls(learner, learner.args)
+    } else if (length(learner.args)) stop("learner.args requires learner = 'gam' or 'xgboost'")
     if (!crossfit && !is.null(foldid)) stop("foldid.crossfit requires crossfit = TRUE")
     list(role = role, family = family, scale = scale, crossfit = crossfit,
          nfolds = nfolds, foldid = foldid, args = args, learner = learner,
@@ -128,7 +136,11 @@ nuisance_model <- function(object, spec, x, trt, y, match.id, train) {
         response <- if (inherits(y, "Surv")) y[train] else drop(y)[train]
         if (is.factor(response)) response <- as.integer(response) - 1L
     }
-    if (!is.null(spec$learner)) {
+    if (is.character(spec$learner)) {
+        group <- match(a, object$trts)
+        return(fit_nuisance_models(spec, object$family, z, group, if (outcome) response))
+    }
+    if (is.function(spec$learner)) {
         inputs <- list(x = z, trt = a)
         if (outcome) inputs$y <- response
         if ("match.id" %in% names(formals(spec$learner))) inputs$match.id <- id
@@ -182,7 +194,9 @@ nuisance_predict <- function(object, x) {
     model <- object$model
     prop <- object$role == "propensity"
     if (is.null(model)) stop("No fitted nuisance model available for new observations")
-    if (is.function(model)) {
+    if (inherits(model, "nuisance_models")) {
+        u <- predict_nuisance_models(model, x, arms, prop, object$scale)
+    } else if (is.function(model)) {
         u <- model(x)
     } else if (is.matrix(model)) {
         u <- model[rep(1L, n), , drop = FALSE]
@@ -303,6 +317,43 @@ nuisance_values <- function(spec, x, trt, y, match.id, newx) {
 #' generally gives different predictions from omitting \code{newx}.
 #' With \code{crossfit = FALSE}, both use the same fit.
 #'
+#' @section Built-in models:
+#' By default, both functions use \code{\link[glmnet]{cv.glmnet}}.
+#' The outcome regression includes treatment, the covariates and their
+#' interactions with treatment. With \code{learner = "gam"} or
+#' \code{learner = "xgboost"}, we fit a separate regression within each
+#' treatment group. The outcome family determines the conditional mean
+#' model, with identity, logit and log links for Gaussian, binomial and
+#' Poisson outcomes, respectively. Cox outcomes require the default
+#' learner or a user-specified model.
+#'
+#' Propensity models estimate the probability of the second treatment
+#' for two treatments. For three or more treatments we fit a multinomial
+#' model with one probability per treatment. The first treatment is the
+#' reference for \code{\link[mgcv]{multinom}}.
+#'
+#' For \code{"gam"}, \code{\link[mgcv]{gam}} estimates smoothing parameters
+#' by restricted maximum likelihood. The controls in \code{learner.args}
+#' are the cubic regression spline basis dimension \code{k} (default 5,
+#' minimum 3) and \code{select} (default \code{TRUE}) for an additional
+#' penalty on the null space of each smooth. Within each training sample,
+#' a covariate with fewer than \code{k} distinct values enters linearly.
+#' Constant covariates are omitted.
+#'
+#' For \code{"xgboost"}, \code{\link[xgboost]{xgb.train}} fits trees with
+#' a fixed number of boosting iterations. The controls and defaults are
+#' \code{nrounds = 100}, \code{max_depth = 3}, \code{eta = 0.05},
+#' \code{min_child_weight = 1}, \code{subsample = 1},
+#' \code{colsample_bytree = 1}, \code{lambda = 1}, \code{alpha = 0}
+#' and \code{nthread = 1}. These settings apply to the nuisance model
+#' alone. The outcome family or number of treatments determines the loss.
+#'
+#' Both learners use dense matrices. If all patients receiving a treatment
+#' in a training sample have the same outcome, its observed value estimates
+#' the mean for that treatment. An event probability of zero or one or a
+#' mean count of zero precludes a finite prediction on the link scale.
+#'
+#' @section User-specified models:
 #' The helper functions accept a custom \code{learner}. For each training
 #' sample, the package calls it with named arguments \code{x}, \code{trt},
 #' \code{y} for an outcome model, and \code{match.id} if declared.
@@ -320,6 +371,16 @@ nuisance_values <- function(spec, x, trt, y, match.id, newx) {
 #' one row per patient and one named column per treatment.
 #' @references Chernozhukov et al. (2018), Section 3, for cross-fitting.
 #' \doi{10.1111/ectj.12097}.
+#'
+#' Wood SN (2011). Fast stable restricted maximum likelihood and marginal
+#' likelihood estimation of semiparametric generalized linear models.
+#' \doi{10.1111/j.1467-9868.2010.00749.x}.
+#'
+#' Wood SN, Pya N and Saefken B (2016). Smoothing parameter and model
+#' selection for general smooth models. \doi{10.1080/01621459.2016.1180986}.
+#'
+#' Chen T and Guestrin C (2016). XGBoost: A scalable tree boosting system.
+#' \doi{10.1145/2939672.2939785}.
 #' @seealso \code{\link{fit.subgroup}}, \code{\link{crossfit.subgroup}},
 #' \code{\link{treatment.effects}} and
 #' \code{\link{policy.value}}.

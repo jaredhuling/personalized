@@ -121,7 +121,9 @@
 #' fixed rule or compares two rules in a specified target population.
 #' For fixed rules it provides balance diagnostics within recommendation
 #' groups and intervals for rule values and differences. For cross-fitted
-#' rules it reports point estimates.
+#' rules it reports point estimates. \code{\link{policy.compare}} estimates
+#' differences in mean outcomes between several fixed rules and a common
+#' reference and provides simultaneous confidence intervals.
 #'
 #' @references
 #' Huling JD and Yu M (2021). Subgroup identification using the personalized
@@ -184,6 +186,11 @@ NULL
 #' Hainmueller, 2012, Wang and Zubizarreta, 2020).
 #' In \code{\link{fit.subgroup}}, supply the weights directly or specify
 #' a function that computes them, e.g., \code{\link{create.balancing.function}}.
+#' With stable weights, \code{target} in \code{create.balancing.function()}
+#' specifies functions whose means should agree with their target means.
+#' The argument \code{balance} specifies functions whose means should agree
+#' across treatments. The two formulas can include different terms and have
+#' different tolerances.
 #' Given weights \eqn{v_i} for the treatments received, we use
 #' \deqn{w_i = n v_i / \sum_{j:A_j=A_i} v_j,}
 #' where \eqn{n} is the sample size. Each treatment then contributes the

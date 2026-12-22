@@ -11,7 +11,8 @@ create.augmentation.function(
   cv.glmnet.args = NULL,
   scale = c("link", "response", "arm.means"),
   learner = NULL,
-  foldid.crossfit = NULL
+  foldid.crossfit = NULL,
+  learner.args = list()
 )
 }
 \arguments{
@@ -32,14 +33,21 @@ response-scale means. With Gaussian outcomes these coincide.
 For a linear correction to logistic or Poisson loss,
 specify \code{"arm.means"} to return
 a matrix of fitted means with columns named for the treatments. The helper
-uses deviance by default to tune the outcome model.}
+uses deviance by default to tune the penalized regression.}
 
-\item{learner}{Optional function for fitting a custom model to the training
-observations. See \code{\link{fit.nuisance}} for the prediction interface.}
+\item{learner}{Penalized regression (\code{NULL} or \code{"glmnet"}),
+a generalized additive model (\code{"gam"}), boosted trees
+(\code{"xgboost"}) or a user-specified fitting function.}
 
 \item{foldid.crossfit}{Optional fold label for each observation. These labels
 determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
 The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.}
+
+\item{learner.args}{Named list of controls for \code{"gam"} or
+\code{"xgboost"}, e.g., \code{list(k = 4)} or
+\code{list(nrounds = 50, max_depth = 2)}. See
+\code{\link{fit.nuisance}} for the available controls and the
+interface for user-specified models.}
 }
 \value{
 A function for the \code{augment.func} argument of
@@ -49,6 +57,8 @@ A function for the \code{augment.func} argument of
 Creates a function that estimates the outcome under each
 treatment. With the default learner we fit a penalized regression including
 treatment, covariates and their interactions and use \code{lambda.min}.
+Additive models and boosted trees are fitted separately by treatment
+for Gaussian, binomial and Poisson outcomes.
 }
 \details{
 By default the returned function averages predictions equally across

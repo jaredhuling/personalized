@@ -373,6 +373,9 @@ An object of class \code{"subgroup_fitted"}.
 \code{"balancing"}.}
 \item{weights, weight.diagnostics}{Analysis weights and their diagnostics
 by treatment. A-learning uses these weights only for evaluation.}
+\item{balance.spec}{For stable and entropy weights supplied via
+\code{\link{create.balancing.function}}, the method, balance formulas
+and tolerances used by \code{\link{covariate.balance}}.}
 \item{target, target.weights}{Target population and relative mass of each
 patient in the target. For population inverse weighting, equal masses
 are implicit and \code{target.weights} is \code{NULL}.}

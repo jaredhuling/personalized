@@ -329,6 +329,9 @@
 #' \code{"balancing"}.}
 #' \item{weights, weight.diagnostics}{Analysis weights and their diagnostics
 #' by treatment. A-learning uses these weights only for evaluation.}
+#' \item{balance.spec}{For stable and entropy weights supplied via
+#' \code{\link{create.balancing.function}}, the method, balance formulas
+#' and tolerances used by \code{\link{covariate.balance}}.}
 #' \item{target, target.weights}{Target population and relative mass of each
 #' patient in the target. For population inverse weighting, equal masses
 #' are implicit and \code{target.weights} is \code{NULL}.}
@@ -1131,6 +1134,7 @@ fit.subgroup <- function(x,
     fitted.model$weight.type <- if (is.null(weights)) "propensity" else "balancing"
     fitted.model$weights <- weighting$weights
     fitted.model$weight.diagnostics <- weighting$diagnostics
+    fitted.model$balance.spec <- weighting[["balance.spec"]]
     fitted.model$nobs <- dims[1L]
     fitted.model$nvars <- dims[2L]
     bene.scores <- fitted.model$predict(x)

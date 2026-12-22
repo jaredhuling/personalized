@@ -10,7 +10,8 @@ create.propensity.function(
   cv.glmnet.args = NULL,
   learner = NULL,
   foldid.crossfit = NULL,
-  probabilities = NULL
+  probabilities = NULL,
+  learner.args = list()
 )
 }
 \arguments{
@@ -23,8 +24,9 @@ and predict for the omitted observations.}
 for the default learner, e.g., \code{list(nfolds = 5)}. Each training
 sample must contain at least three tuning folds.}
 
-\item{learner}{Optional function for fitting a custom model to the training
-observations. See \code{\link{fit.nuisance}} for the prediction interface.}
+\item{learner}{Penalized regression (\code{NULL} or \code{"glmnet"}),
+a generalized additive model (\code{"gam"}), boosted trees
+(\code{"xgboost"}) or a user-specified fitting function.}
 
 \item{foldid.crossfit}{Optional fold label for each observation. These labels
 determine the omitted sets for cross-fitting and supersede \code{nfolds.crossfit}.
@@ -33,6 +35,12 @@ The \code{foldid} in \code{cv.glmnet.args} controls tuning within each fit.}
 \item{probabilities}{Known randomization probabilities. Supply a scalar for
 the second of two treatment levels or a vector named by treatment. These
 probabilities require no estimation or cross-fitting.}
+
+\item{learner.args}{Named list of controls for \code{"gam"} or
+\code{"xgboost"}, e.g., \code{list(k = 4)} or
+\code{list(nrounds = 50, max_depth = 2)}. See
+\code{\link{fit.nuisance}} for the available controls and the
+interface for user-specified models.}
 }
 \value{
 A function returning probabilities for the second binary level

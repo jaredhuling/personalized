@@ -134,7 +134,9 @@ resampling. \code{\link{policy.value}} estimates the mean outcome under a
 fixed rule or compares two rules in a specified target population.
 For fixed rules it provides balance diagnostics within recommendation
 groups and intervals for rule values and differences. For cross-fitted
-rules it reports point estimates.
+rules it reports point estimates. \code{\link{policy.compare}} estimates
+differences in mean outcomes between several fixed rules and a common
+reference and provides simultaneous confidence intervals.
 }
 
 \examples{
