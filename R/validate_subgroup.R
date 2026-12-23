@@ -27,7 +27,7 @@
 #'
 #' Harrell, F. E., Lee, K. L., and Mark, D. B. (1996). Tutorial in biostatistics multivariable prognostic models: issues in developing models,
 #' evaluating assumptions and adequacy, and measuring and reducing errors. Statistics in medicine, 15, 361-387.
-#' \url{https://pubmed.ncbi.nlm.nih.gov/8668867/}
+#' \doi{10.1002/(SICI)1097-0258(19960229)15:4<361::AID-SIM168>3.0.CO;2-4}
 #' @details We estimate weighted means within combinations of treatment
 #' received and treatment recommended. For each recommendation we compare
 #' patients who received that treatment with patients who received any
